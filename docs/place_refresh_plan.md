@@ -202,7 +202,7 @@
 
 출처:
 - 노션 📍 장소 풀 v0 5개 지역 행 (12/20 오후 SQL 조회, 읽기만 함)
-- 노션 Secret Trip 최종 기획서 (12/18) 5-1·5-2, 세팅 해결본 E (12/20)
+- 노션 Mystery Trip 최종 기획서 (12/18) 5-1·5-2, 세팅 해결본 E (12/20)
 - 행정안전부 인구감소지역 재지정 (2026-10-20) — 12/18 재분류 DB 작업 때 확인한 값
 - docs/schema_draft.md, docs/db_build_plan.md, docs/decisions.md, docs/rules_defaults.md, docs/sample_strings.md
 

@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 CONTRACTS = REPO_ROOT / "packages" / "contracts"
 EXAMPLES_DIR = CONTRACTS / "examples"
 CONFIG_DIR = CONTRACTS / "config"
-OPENAPI_URI = "urn:secret-trip:openapi"
+OPENAPI_URI = "urn:mystery-trip:openapi"
 
 # examples 파일 → openapi.yaml 컴포넌트 이름
 API_EXAMPLES = {
@@ -52,7 +52,6 @@ RULE_KEYS = [
     "return_buffer_min",
     "winter_months",
     "last_entry_default_min",
-    "food_estimate",
     "transfer_buffer_min",
     "estimate.walk_max_km",
     "estimate.detour_factor",

@@ -6,6 +6,8 @@
 - 저장하는 것은 id와 place_url 두 개뿐이다. 카카오의 좌표·이름·주소는 매칭에만 쓰고 버린다
   (파일에도 남기지 않는다). 좌표를 TourAPI·직접 입력 좌표 근처로 좁힐 때만 x·y를 요청에 넣는다.
 - 이름이 하나로 정해지지 않으면 넣지 않고 out/kakao_review.csv (후보 id·url만).
+- 사람이 고른 id는 data/raw/kakao_pick.csv(name,region,kakao_place_id)에 적는다. 이 파일이 검색보다 먼저다
+  (검색을 부르지 않음). 링크는 id로 만든다. data/raw라 커밋하지 않는다.
 - 키: KAKAO_REST_API_KEY (서버 .env). 앱용 네이티브 키와 다르다.
 """
 
@@ -23,6 +25,7 @@ from scripts.ingest.tourapi_coords import REGION_ADDR, name_keys, norm
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent / "out"
+PICKS = REPO / "data" / "raw" / "kakao_pick.csv"
 SEARCH_URL = "https://dapi.kakao.com/v2/local/search/keyword.json"
 
 
@@ -35,10 +38,17 @@ def match_kakao(place_name: str, region: str, docs: list[dict]) -> tuple[dict | 
     if len(exact) == 1:
         return exact[0], in_region
     if not exact:
-        loose = [d for d in in_region if any(k in norm(d.get("place_name", "")) for k in keys)]
+        # 비슷한 이름은 카카오 이름이 우리 이름으로 '시작'할 때만 (지역 이름 머리는 뗀다).
+        # 이름이 가운데 들어 있기만 한 곳(예: '컵넛 청주상당산성점' 카페)은 고르지 않는다 (12/21 점검)
+        loose = [d for d in in_region if any(_strip_region(norm(d.get("place_name", "")), region).startswith(k)
+                                             for k in keys)]
         if len(loose) == 1:
             return loose[0], in_region
     return None, in_region
+
+
+def _strip_region(name: str, region: str) -> str:
+    return name[len(region):] if name.startswith(region) and len(name) > len(region) else name
 
 
 def keep_only_allowed(doc: dict) -> dict:
@@ -66,9 +76,31 @@ def make_fetch(key: str, delay: float = 0.2) -> Callable[[str, float | None, flo
     return fetch
 
 
-def resolve(places: list[dict], fetch) -> tuple[list[dict], list[dict]]:
+def place_url(kakao_id: str) -> str:
+    return f"http://place.map.kakao.com/{kakao_id}"  # 카카오 응답의 place_url과 같은 모양
+
+
+def load_picks(path: Path = PICKS) -> dict[tuple[str, str], str]:
+    """사람이 고른 카카오 id. 숫자가 아닌 id나 빈 칸 줄은 버린다. 이름에 쉼표가 있으면 따옴표로 감싼다."""
+    if not path.exists():
+        return {}
+    out = {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            kid = (r.get("kakao_place_id") or "").strip()
+            if r.get("name") and r.get("region") and kid.isdigit():
+                out[(r["name"].strip(), r["region"].strip())] = kid
+    return out
+
+
+def resolve(places: list[dict], fetch, picks: dict | None = None) -> tuple[list[dict], list[dict]]:
     done, review = [], []
+    picks = picks or {}
     for p in places:
+        if kid := picks.get((p["name"], p["region"])):
+            done.append({"name": p["name"], "region": p["region"], "kakao_place_id": kid,
+                         "kakao_place_url": place_url(kid)})
+            continue
         query = f"{p['region']} {p['name'].split('(')[0].strip()}"
         doc, cands = match_kakao(p["name"], p["region"], fetch(query, p.get("lat"), p.get("lng")))
         if doc:
@@ -86,6 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     load_dotenv(REPO / ".env")
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--picks", type=Path, default=PICKS, help="사람이 고른 id (name,region,kakao_place_id)")
     args = ap.parse_args(argv)
     key, dsn = os.getenv("KAKAO_REST_API_KEY"), os.getenv("DATABASE_URL")
     if not key or not dsn:
@@ -98,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
                             "where kakao_place_id is null and status <> '제외'").fetchall()
     places = [{"name": n, "region": r, "lat": float(a) if a is not None else None,
                "lng": float(b) if b is not None else None} for n, r, a, b in rows]
-    done, review = resolve(places, make_fetch(key))
+    done, review = resolve(places, make_fetch(key), load_picks(args.picks))
     OUT.mkdir(exist_ok=True)
     for path, data, fields in ((OUT / "kakao_ids.csv", done, ["name", "region", "kakao_place_id", "kakao_place_url"]),
                                (OUT / "kakao_review.csv", review, ["name", "region", "reason", "candidates"])):

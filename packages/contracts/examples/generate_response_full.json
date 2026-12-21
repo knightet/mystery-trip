@@ -49,86 +49,93 @@
     },
     {
       "index": 1,
-      "title": "예시 제목 1",
+      "title": "숲길 산림욕과 얼큰한 점심",
       "region": "대전",
       "places": [
         {
           "seq": 1,
-          "place_id": "00000000-0000-4000-8000-000000000102",
-          "name": "성심당 본점",
-          "category": "맛집·카페",
-          "stay_min": 40
+          "place_id": "00000000-0000-4000-8000-000000000104",
+          "name": "상소동 산림욕장",
+          "category": "자연·풍경",
+          "stay_min": 90
         },
         {
           "seq": 2,
-          "place_id": "00000000-0000-4000-8000-000000000101",
-          "name": "소제동 철도관사촌(솔랑시울길)",
-          "category": "역사·유산",
-          "stay_min": 60
+          "place_id": "00000000-0000-4000-8000-000000000105",
+          "name": "대복식당 (얼큰이칼국수)",
+          "category": "맛집·카페",
+          "stay_min": 50
         },
         {
           "seq": 3,
-          "place_id": "00000000-0000-4000-8000-000000000103",
-          "name": "대전 중앙시장",
-          "category": "맛집·카페",
-          "stay_min": 60
+          "place_id": "00000000-0000-4000-8000-000000000106",
+          "name": "보문산 등산(보운대 전망대·보문산성)",
+          "category": "액티비티",
+          "stay_min": 150
         }
       ],
       "cost": {
-        "transit": 1550,
+        "transit": 3000,
         "admission": 0,
-        "total": 1550,
+        "total": 3000,
         "is_estimate": true
       },
-      "duration_min": 225,
+      "duration_min": 409,
       "depart_terminal": "대전역",
       "outbound_bus": null,
       "return_time": null,
-      "leave_last_place_by": "2026-12-28T17:15:00+09:00",
-      "return_alert_at": "2026-12-28T16:45:00+09:00",
+      "leave_last_place_by": "2026-12-28T18:00:00+09:00",
+      "return_alert_at": "2026-12-28T17:30:00+09:00",
       "booking_recommended": false,
       "risk_flags": [],
       "transit_is_estimate": true
     },
     {
       "index": 2,
-      "title": "예시 제목 2",
-      "region": "대전",
+      "title": "옛 왕도 한나절과 칼국수 한 그릇",
+      "region": "공주",
       "places": [
         {
           "seq": 1,
-          "place_id": "00000000-0000-4000-8000-000000000101",
-          "name": "소제동 철도관사촌(솔랑시울길)",
+          "place_id": "00000000-0000-4000-8000-000000000107",
+          "name": "무령왕릉과 왕릉원",
           "category": "역사·유산",
-          "stay_min": 60
+          "stay_min": 80
         },
         {
           "seq": 2,
-          "place_id": "00000000-0000-4000-8000-000000000103",
-          "name": "대전 중앙시장",
+          "place_id": "00000000-0000-4000-8000-000000000108",
+          "name": "고가네칼국수",
           "category": "맛집·카페",
           "stay_min": 60
         },
         {
           "seq": 3,
-          "place_id": "00000000-0000-4000-8000-000000000102",
-          "name": "성심당 본점",
-          "category": "맛집·카페",
-          "stay_min": 40
+          "place_id": "00000000-0000-4000-8000-000000000109",
+          "name": "공산성",
+          "category": "역사·유산",
+          "stay_min": 90
         }
       ],
       "cost": {
-        "transit": 1550,
-        "admission": 0,
-        "total": 1550,
+        "transit": 18200,
+        "admission": 6000,
+        "total": 24200,
         "is_estimate": true
       },
-      "duration_min": 225,
-      "depart_terminal": "대전역",
-      "outbound_bus": null,
-      "return_time": null,
-      "leave_last_place_by": "2026-12-28T17:15:00+09:00",
-      "return_alert_at": "2026-12-28T16:45:00+09:00",
+      "duration_min": 431,
+      "depart_terminal": "대전복합터미널",
+      "outbound_bus": {
+        "mode": "시외버스",
+        "from_terminal": "대전복합터미널",
+        "to_terminal": "공주종합버스터미널",
+        "depart_at": "2026-12-28T10:00:00+09:00",
+        "arrive_at": "2026-12-28T11:00:00+09:00",
+        "fare": 6100
+      },
+      "return_time": "2026-12-28T16:11:00+09:00",
+      "leave_last_place_by": "2026-12-28T16:40:00+09:00",
+      "return_alert_at": "2026-12-28T16:10:00+09:00",
       "booking_recommended": false,
       "risk_flags": [],
       "transit_is_estimate": true
