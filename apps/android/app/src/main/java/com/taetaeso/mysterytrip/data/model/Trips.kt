@@ -1,0 +1,185 @@
+package com.taetaeso.mysterytrip.data.model
+
+import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonContentPolymorphicSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+@Serializable
+enum class TripStatus { READY, IN_PROGRESS, FINISHED }
+
+@Serializable
+enum class StepStatus { LOCKED, OPEN, ARRIVED, DONE, SKIPPED }
+
+@Serializable
+data class TripCreateRequest(
+    @SerialName("generation_id") val generationId: String,
+    @SerialName("plan_index") val planIndex: Int,
+    @SerialName("reveal_mode") val revealMode: RevealMode,
+)
+
+@Serializable
+data class TripCreateResponse(
+    @SerialName("share_code") val shareCode: String,
+    val trip: TripPublic,
+)
+
+@Serializable
+data class TripPublic(
+    @SerialName("share_code") val shareCode: String,
+    @SerialName("trip_date") val tripDate: String,
+    @SerialName("reveal_mode") val revealMode: RevealMode,
+    val region: String,
+    val status: TripStatus,
+    @SerialName("current_seq") val currentSeq: Int,
+    val steps: List<TripStep>,
+    val stamps: Int,
+    @SerialName("leave_last_place_by") val leaveLastPlaceBy: ServerTime,
+    @SerialName("return_alert_at") val returnAlertAt: ServerTime,
+)
+
+/**
+ * A stop of the trip, as much of it as the server lets us know.
+ * Each stage is its own type, so code holding a [Locked] or [Open] step has no name to leak.
+ */
+@Serializable(with = TripStepSerializer::class)
+sealed interface TripStep {
+    val seq: Int
+    val status: StepStatus
+
+    @Serializable
+    data class Locked(
+        override val seq: Int,
+        override val status: StepStatus = StepStatus.LOCKED,
+    ) : TripStep
+
+    /** On the way: tags and a position without a name. */
+    @Serializable
+    data class Open(
+        override val seq: Int,
+        override val status: StepStatus = StepStatus.OPEN,
+        val tags: List<String>,
+        @SerialName("planned_arrive_at") val plannedArriveAt: ServerTime,
+        val lat: Double?,
+        val lng: Double?,
+    ) : TripStep
+
+    /** Arrived, done or skipped: the name and the missions are out. */
+    @Serializable
+    data class Revealed(
+        override val seq: Int,
+        override val status: StepStatus,
+        val tags: List<String>,
+        @SerialName("planned_arrive_at") val plannedArriveAt: ServerTime,
+        val name: String,
+        val lat: Double?,
+        val lng: Double?,
+        @SerialName("alight_stop") val alightStop: String?,
+        @SerialName("kakao_place_url") val kakaoPlaceUrl: String?,
+        val missions: List<Mission>,
+        @SerialName("mission_result") val missionResult: MissionResult?,
+        @SerialName("arrived_at") val arrivedAt: ServerTime?,
+    ) : TripStep
+}
+
+object TripStepSerializer : JsonContentPolymorphicSerializer<TripStep>(TripStep::class) {
+    override fun selectDeserializer(element: JsonElement): DeserializationStrategy<TripStep> =
+        when (val status = element.jsonObject["status"]?.jsonPrimitive?.content) {
+            "LOCKED" -> TripStep.Locked.serializer()
+            "OPEN" -> TripStep.Open.serializer()
+            "ARRIVED", "DONE", "SKIPPED" -> TripStep.Revealed.serializer()
+            else -> throw SerializationException("Unknown step status: $status")
+        }
+}
+
+@Serializable
+enum class ArriveMethod { BUTTON, GEO }
+
+/** [lat] and [lng] go with [ArriveMethod.GEO] only. Never store or log them. */
+@Serializable
+data class ArriveRequest(
+    val method: ArriveMethod = ArriveMethod.BUTTON,
+    val lat: Double? = null,
+    val lng: Double? = null,
+)
+
+@Serializable
+data class ArriveResponse(
+    val step: TripStep.Revealed,
+    @SerialName("leave_last_place_by") val leaveLastPlaceBy: ServerTime,
+    @SerialName("return_alert_at") val returnAlertAt: ServerTime,
+)
+
+@Serializable
+enum class MissionType {
+    @SerialName("사진") PHOTO,
+    @SerialName("찾기") FIND,
+    @SerialName("퀴즈") QUIZ,
+    @SerialName("구매·체험") BUY_OR_TRY,
+    @SerialName("기록") NOTE,
+    @SerialName("게임") GAME,
+}
+
+@Serializable
+enum class MissionResult { PASSED, FAILED, SKIPPED }
+
+@Serializable
+enum class MissionAction { ANSWER, DONE, SKIP }
+
+@Serializable
+data class Mission(
+    @SerialName("mission_id") val missionId: String,
+    val type: MissionType,
+    val prompt: String,
+    val skippable: Boolean,
+)
+
+@Serializable
+data class MissionRequest(
+    @SerialName("mission_id") val missionId: String,
+    val action: MissionAction,
+    val answer: String? = null,
+)
+
+@Serializable
+data class MissionResponse(
+    val result: MissionResult,
+    val stamp: Boolean,
+    val explanation: String?,
+    val step: TripStep.Revealed,
+    @SerialName("next_step") val nextStep: TripStep.Open?,
+    @SerialName("leave_last_place_by") val leaveLastPlaceBy: ServerTime,
+    @SerialName("return_alert_at") val returnAlertAt: ServerTime,
+)
+
+@Serializable
+data class TripSummary(
+    @SerialName("share_code") val shareCode: String,
+    @SerialName("trip_date") val tripDate: String,
+    @SerialName("reveal_mode") val revealMode: RevealMode,
+    val region: String,
+    val status: TripStatus,
+    val stamps: Int,
+    val steps: List<SummaryStep>,
+    @SerialName("leave_last_place_by") val leaveLastPlaceBy: ServerTime,
+    @SerialName("return_alert_at") val returnAlertAt: ServerTime,
+)
+
+@Serializable
+data class SummaryStep(
+    val seq: Int,
+    val status: StepStatus,
+    val name: String,
+    val category: String,
+    val tags: List<String>,
+    val lat: Double?,
+    val lng: Double?,
+    @SerialName("alight_stop") val alightStop: String?,
+    @SerialName("kakao_place_url") val kakaoPlaceUrl: String?,
+    @SerialName("mission_result") val missionResult: MissionResult?,
+    @SerialName("arrived_at") val arrivedAt: ServerTime?,
+)

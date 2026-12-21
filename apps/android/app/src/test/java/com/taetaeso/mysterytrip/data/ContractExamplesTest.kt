@@ -1,0 +1,128 @@
+package com.taetaeso.mysterytrip.data
+
+import com.taetaeso.mysterytrip.data.model.ApiError
+import com.taetaeso.mysterytrip.data.model.ArriveRequest
+import com.taetaeso.mysterytrip.data.model.ArriveResponse
+import com.taetaeso.mysterytrip.data.model.ContractJson
+import com.taetaeso.mysterytrip.data.model.GenerateRequest
+import com.taetaeso.mysterytrip.data.model.GenerateResponse
+import com.taetaeso.mysterytrip.data.model.HealthResponse
+import com.taetaeso.mysterytrip.data.model.MissionAction
+import com.taetaeso.mysterytrip.data.model.MissionRequest
+import com.taetaeso.mysterytrip.data.model.MissionResponse
+import com.taetaeso.mysterytrip.data.model.RegionsResponse
+import com.taetaeso.mysterytrip.data.model.RevealMode
+import com.taetaeso.mysterytrip.data.model.TripCreateRequest
+import com.taetaeso.mysterytrip.data.model.TripCreateResponse
+import com.taetaeso.mysterytrip.data.model.TripPublic
+import com.taetaeso.mysterytrip.data.model.TripStep
+import com.taetaeso.mysterytrip.data.model.TripSummary
+import com.taetaeso.mysterytrip.data.model.inSeoul
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.time.OffsetDateTime
+
+class ContractExamplesTest {
+
+    /** Unlike the app, refuses keys it does not know: a new contract field must be noticed here. */
+    private val strict = Json { explicitNulls = true }
+
+    private inline fun <reified T> parse(name: String): T = strict.decodeFromString(Contracts.example(name))
+
+    @Test
+    fun `every example the app uses fits a model`() {
+        val parsed = mapOf(
+            "health_response" to parse<HealthResponse>("health_response"),
+            "regions_response" to parse<RegionsResponse>("regions_response"),
+            "generate_request" to parse<GenerateRequest>("generate_request"),
+            "generate_response_full" to parse<GenerateResponse>("generate_response_full"),
+            "generate_response_partial" to parse<GenerateResponse>("generate_response_partial"),
+            "generate_response_random" to parse<GenerateResponse>("generate_response_random"),
+            "generate_response_mixed" to parse<GenerateResponse>("generate_response_mixed"),
+            "trip_create_request" to parse<TripCreateRequest>("trip_create_request"),
+            "trip_create_response" to parse<TripCreateResponse>("trip_create_response"),
+            "trip_public" to parse<TripPublic>("trip_public"),
+            "arrive_request" to parse<ArriveRequest>("arrive_request"),
+            "arrive_response" to parse<ArriveResponse>("arrive_response"),
+            "mission_request" to parse<MissionRequest>("mission_request"),
+            "mission_request_skip" to parse<MissionRequest>("mission_request_skip"),
+            "mission_response" to parse<MissionResponse>("mission_response"),
+            "mission_response_skip" to parse<MissionResponse>("mission_response_skip"),
+            "trip_summary" to parse<TripSummary>("trip_summary"),
+            "error" to parse<ApiError>("error"),
+        )
+
+        // agent_io_* is between the server and the AI pipeline, not for the app.
+        val files = File(System.getProperty("contracts.dir"), "examples").list().orEmpty()
+            .filterNot { it.startsWith("agent_io_") }
+            .map { it.removeSuffix(".json") }
+        assertEquals("an example has no model yet", files.toSet(), parsed.keys)
+    }
+
+    @Test
+    fun `a card holds only what its reveal mode allows`() {
+        parse<GenerateResponse>("generate_response_full").cards.forEach {
+            assertNotNull(it.places)
+            assertNull(it.categorySequence)
+        }
+        parse<GenerateResponse>("generate_response_partial").cards.forEach {
+            assertNull(it.places)
+            assertNotNull(it.categorySequence)
+        }
+        parse<GenerateResponse>("generate_response_random").cards.forEach {
+            assertNull(it.places)
+            assertNull(it.categorySequence)
+        }
+    }
+
+    @Test
+    fun `steps are locked, open or revealed`() {
+        val steps = parse<TripPublic>("trip_public").steps
+
+        assertTrue(steps.first() is TripStep.Open)
+        assertTrue(steps.drop(1).all { it is TripStep.Locked })
+        assertEquals("성심당 본점", parse<ArriveResponse>("arrive_response").step.name)
+    }
+
+    @Test
+    fun `requests are written the way the contract asks`() {
+        val request = strict.decodeFromString<GenerateRequest>(Contracts.example("generate_request"))
+        val written = ContractJson.parseToJsonElement(ContractJson.encodeToString(request)).jsonObject
+        val example = ContractJson.parseToJsonElement(Contracts.example("generate_request")).jsonObject
+        assertEquals(example, JsonObject(written - "lang"))
+
+        val skip = ContractJson.encodeToString(MissionRequest("id", MissionAction.SKIP))
+        assertTrue("answer" !in skip && JsonNull.toString() !in skip)
+        assertEquals("""{"method":"BUTTON"}""", ContractJson.encodeToString(ArriveRequest()))
+    }
+
+    @Test
+    fun `an added server field does not break the app`() {
+        val withExtra = Contracts.example("health_response").replace("}", ""","version":"9"}""")
+        assertEquals("ok", ContractJson.decodeFromString<HealthResponse>(withExtra).status)
+    }
+
+    @Test
+    fun `times are shown in Korea even when they arrive in another offset`() {
+        assertEquals("16:45", OffsetDateTime.parse("2026-12-28T07:45:00Z").inSeoul())
+        assertEquals("16:45", parse<TripPublic>("trip_public").returnAlertAt.inSeoul())
+    }
+
+    @Test
+    fun `names of choices come from the team config`() {
+        val catalog = Catalog.load(Contracts::config)
+
+        assertEquals(RevealMode.entries, catalog.revealModes.map { it.code })
+        assertEquals("Buyeo", catalog.region("부여", english = true))
+        assertEquals("맛집·카페", catalog.category("맛집·카페", english = false))
+        assertEquals("a name the config does not know is shown as sent", "새 분류", catalog.category("새 분류", english = true))
+    }
+}
