@@ -14,6 +14,9 @@ info:
     - 12/20 결정 칸이 빈 안건은 기본안으로 썼다: 안건 3 ② (단계가 OPEN이면 좌표만, 이름·하차 정류장은 도착 후),
       안건 4 넣음 (mission에 사진 multipart 선택), 안건 5 카테고리 6개, 안건 6 카드·예산 = 대중교통 + 이용료.
     - /health는 Render health check용으로 루트(/health)에도 같은 응답을 둔다 (서버 구현).
+    - 열린 단계 길 안내(B9-2): 안건 3 ①안을 12/21 이태희가 진행하기로 함 (decisions.md 결정 칸은 3명 합의 후).
+      서버가 ODsay 대중교통 길찾기를 대신 불러 이름을 뺀 경로만 준다 (GET /trips/{code}/steps/{seq}/route).
+      좌표만 주는 ②(TripStepOpen.lat·lng)는 그대로 둔다.
   license:
     name: Proprietary
     url: https://example.invalid/mystery-trip/license
@@ -205,6 +208,37 @@ paths:
         '502':
           $ref: '#/components/responses/BadGateway'
 
+  /trips/{code}/steps/{seq}/route:
+    parameters:
+      - $ref: '#/components/parameters/ShareCode'
+      - $ref: '#/components/parameters/StepSeq'
+    get:
+      tags: [trips]
+      operationId: getStepRoute
+      summary: 열린 단계까지 대중교통 길 안내 (장소·마지막 하차 정류장 이름 없음)
+      description: |
+        B9-2, 안건 3 ①안. 단계가 OPEN일 때만 준다 (LOCKED → STEP_LOCKED, 도착한 뒤 → STEP_NOT_OPEN).
+        - 출발점은 직전 장소 좌표. 1번 단계는 그 지역 도착 터미널·역 좌표 (좌표가 없으면 available=false, NO_ORIGIN).
+          사용자 현재 위치는 받지 않는다.
+        - 서버가 ODsay 대중교통 길찾기를 대신 부른다. 마지막 하차 정류장은 키 자체가 없고,
+          정류장·노선 글자에 장소 이름이 들어 있으면 ○로 가린다 (서버 serialize_route 한 곳).
+        - ODsay 결과는 DB에 저장하지 않는다. 서버 메모리에만 rules.json route_cache_min 분 둔다.
+        - 키가 없거나, 하루 한도(odsay_daily_cap)를 넘었거나, 결과가 없거나, ODsay 오류면 오류 대신 200 + available=false.
+        - 직선거리가 route_walk_only_m 이하면 ODsay를 부르지 않고 도보 추정 한 구간 (provider=ESTIMATE).
+      responses:
+        '200':
+          description: 길 안내 (없으면 available=false, legs=[])
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepRoute'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /trips/{code}/advance:
     parameters:
       - $ref: '#/components/parameters/ShareCode'
@@ -277,7 +311,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: STEP_LOCKED, SUMMARY_NOT_READY 등 지금 상태에서 할 수 없는 요청
+      description: STEP_LOCKED, STEP_NOT_OPEN, SUMMARY_NOT_READY 등 지금 상태에서 할 수 없는 요청
       content:
         application/json:
           schema:
@@ -364,7 +398,7 @@ components:
             VALIDATION_ERROR(422), TRIP_NOT_FOUND(404), STEP_LOCKED(409), MISSION_NOT_FOUND(404),
             NO_COURSE(422), GENERATION_TIMEOUT(504), PHOTO_TOO_LARGE(413), PHOTO_JUDGE_FAILED(502),
             INTERNAL_ERROR(500). B2 제안 추가: STEP_NOT_FOUND(404), GENERATION_NOT_FOUND(404),
-            REVEAL_MODE_MISMATCH(422), SUMMARY_NOT_READY(409).
+            REVEAL_MODE_MISMATCH(422), SUMMARY_NOT_READY(409). B9-2 제안 추가: STEP_NOT_OPEN(409).
           examples: [GENERATION_TIMEOUT]
         message_ko:
           type: string
@@ -750,6 +784,87 @@ components:
         - $ref: '#/components/schemas/TripStepLocked'
         - $ref: '#/components/schemas/TripStepOpen'
         - $ref: '#/components/schemas/TripStepRevealed'
+    RouteMode:
+      type: string
+      enum: [WALK, BUS, SUBWAY, TRAIN]
+      description: TRAIN은 열차 구간 (도시내 길찾기에서는 거의 없음)
+    RouteLeg:
+      type: object
+      additionalProperties: false
+      description: |
+        길 안내 한 구간. 내리는 정류장 이름(alight_stop) 키는 없다 (갈아탈 곳은 다음 구간의 board_stop으로 보인다).
+        WALK 구간에는 line·board_stop·stops 키가 없다.
+      required: [mode, minutes, distance_m, path]
+      properties:
+        mode:
+          $ref: '#/components/schemas/RouteMode'
+        minutes:
+          type: integer
+          minimum: 0
+        distance_m:
+          type: integer
+          minimum: 0
+        line:
+          type: string
+          description: 버스 번호 또는 지하철·열차 노선 이름. 장소 이름이 들어 있으면 ○로 가림
+          examples: ['102']
+        board_stop:
+          type: string
+          description: 타는 정류장·역 이름. 장소 이름이 들어 있으면 ○로 가림
+        stops:
+          type: integer
+          minimum: 0
+          description: 타고 가는 정거장 수
+        headway_min:
+          type: [integer, 'null']
+          minimum: 0
+          description: 평균 배차 간격(분)
+        path:
+          type: array
+          minItems: 2
+          description: 경로선 [[lat, lng], ...]
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: number
+    StepRoute:
+      type: object
+      additionalProperties: false
+      description: |
+        열린 단계까지의 길 안내 (B9-2). 장소 이름·하차 정류장 이름 키가 없다.
+        available=false이면 legs는 [], total_minutes·fare는 null이고 reason이 있다. 앱은 지금처럼 좌표만으로 그린다.
+      required: [seq, available, provider, attribution, total_minutes, fare, legs]
+      properties:
+        seq:
+          type: integer
+          minimum: 1
+        available:
+          type: boolean
+        reason:
+          type: string
+          enum: [NO_KEY, NO_ORIGIN, NO_COORDS, NOT_FOUND, LIMIT, UPSTREAM_ERROR]
+          description: |
+            available=false일 때만. NO_KEY 서버에 ODsay 키 없음, NO_ORIGIN 출발점 좌표 없음(대전 시내 코스 1번 단계 등),
+            NO_COORDS 장소 좌표 없음, NOT_FOUND 경로 없음, LIMIT 하루 한도, UPSTREAM_ERROR ODsay 오류·시간 초과
+        provider:
+          type: string
+          enum: [ODSAY, ESTIMATE, NONE]
+        attribution:
+          type: [string, 'null']
+          description: provider=ODSAY이면 "powered by www.ODsay.com" (ODsay 상표사용가이드). 앱은 경로 근처에 그대로 보여 준다
+        total_minutes:
+          type: [integer, 'null']
+          minimum: 0
+        fare:
+          type: [integer, 'null']
+          minimum: 0
+          description: 원, 1인 (ODsay 총 요금. 도보·추정은 0)
+        legs:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteLeg'
     TripStatus:
       type: string
       enum: [READY, IN_PROGRESS, FINISHED]
