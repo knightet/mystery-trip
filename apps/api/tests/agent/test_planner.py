@@ -17,7 +17,8 @@ def test_valid_answer_gives_plan_drafts_and_separate_focus(request_normal, regio
     assert all(isinstance(p, PlanDraft) for p in res.plans)
     assert "focus" not in res.plans[0].model_dump()
     assert res.focus == [["역사·유산"]] * 3
-    assert "plan_count" in res.unresolved
+    assert "plan_count" not in res.unresolved  # A2에서 채움
+    assert "sunset_time" in res.unresolved  # 값 출처가 없어 비워 둠 (보고 사항)
 
 
 def test_unknown_place_id_is_dropped_and_asked_again(request_normal, region_candidates):

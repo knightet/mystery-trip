@@ -34,6 +34,8 @@ class PlannerResult:
     plans: list[PlanDraft] = field(default_factory=list)
     focus: list[list[str]] = field(default_factory=list)  # 로그용. plans와 같은 순서
     error: str | None = None
+    # LLMError.kind(config·transport·json·schema) 또는 'check'(후보·장소 수 검사)
+    error_kind: str | None = None
     attempts: int = 0
     unresolved: list[str] = field(default_factory=list)  # 채우지 못한 프롬프트 자리
 
@@ -64,8 +66,13 @@ def compose_plans(
     *,
     client: LLMClient | None = None,
     extra: dict[str, str] | None = None,
+    notes: str | None = None,
 ) -> PlannerResult:
-    """후보(지역 1곳)로 코스 조합안을 받는다. 못 받으면 ok=False와 이유."""
+    """후보(지역 1곳)로 코스 조합안을 받는다. 못 받으면 ok=False와 이유.
+
+    notes: 검증 실패 이유 등 재조합 메모(pipeline이 만든다). 사용자 프롬프트 뒤에 붙는다.
+    attempts는 이 호출 안의 LLM 호출 수(형식 재요청 포함)다.
+    """
     regions = {c.region for c in candidates}
     if len(regions) != 1:
         return PlannerResult(ok=False, error=f"후보는 지역 1곳이어야 한다 (받은 지역 {len(regions)}곳)")
@@ -73,14 +80,17 @@ def compose_plans(
 
     prompt = render_prompts(request, candidates, region, extra)
     max_attempts = int(rules()["max_retries"])
-    user = prompt.user
+    base_user = prompt.user if not notes else f"{prompt.user}\n\n{notes}"
+    user = base_user
     last_error = "알 수 없는 오류"
+    last_kind = "check"
     attempt = 0
     while attempt < max_attempts:
         attempt += 1
         out = complete_json(prompt.system, user, PlannerOutput, client=client)
         if isinstance(out, LLMError):
             last_error = out.message
+            last_kind = out.kind
             if out.kind in ("config", "transport"):
                 break  # 다시 물어도 소용없다
             problems = [out.message]
@@ -95,6 +105,9 @@ def compose_plans(
                     unresolved=prompt.unresolved,
                 )
             last_error = "; ".join(problems)
-        notes = "\n".join(f"- {p}" for p in problems)
-        user = f"{prompt.user}\n\n[이전 답의 문제 — 고쳐서 JSON만 다시 답하라]\n{notes}"
-    return PlannerResult(ok=False, error=last_error, attempts=attempt, unresolved=prompt.unresolved)
+            last_kind = "check"
+        lines = "\n".join(f"- {p}" for p in problems)
+        user = f"{base_user}\n\n[이전 답의 문제 — 고쳐서 JSON만 다시 답하라]\n{lines}"
+    return PlannerResult(
+        ok=False, error=last_error, error_kind=last_kind, attempts=attempt, unresolved=prompt.unresolved
+    )
