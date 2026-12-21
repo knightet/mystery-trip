@@ -14,9 +14,10 @@ info:
     - 12/20 결정 칸이 빈 안건은 기본안으로 썼다: 안건 3 ② (단계가 OPEN이면 좌표만, 이름·하차 정류장은 도착 후),
       안건 4 넣음 (mission에 사진 multipart 선택), 안건 5 카테고리 6개, 안건 6 카드·예산 = 대중교통 + 이용료.
     - /health는 Render health check용으로 루트(/health)에도 같은 응답을 둔다 (서버 구현).
-    - 열린 단계 길 안내(B9-2): 안건 3 ①안을 12/21 이태희가 진행하기로 함 (decisions.md 결정 칸은 3명 합의 후).
-      서버가 ODsay 대중교통 길찾기를 대신 불러 이름을 뺀 경로만 준다 (GET /trips/{code}/steps/{seq}/route).
-      좌표만 주는 ②(TripStepOpen.lat·lng)는 그대로 둔다.
+    - 열린 단계 버스 번호(B9-2 ②'): 12/21 이태희 결정으로 외부 경로 API(ODsay) 없이, 열린 단계에 '탈 버스 번호'만 준다
+      (TripStepOpen.bus_numbers). 정류장 이름·거리·주소는 주지 않는다. decisions.md 안건 3 결정 칸은 3명 합의 후.
+    - 열린 단계 길 안내(B9-2 ①): 12/21 팀 요청으로 카카오 대중교통·도보 경로 API를 서버가 대신 불러
+      이름을 뺀 경로만 준다 (GET /trips/{code}/steps/{seq}/route). bus_numbers와 좌표(②)는 그대로 둔다.
   license:
     name: Proprietary
     url: https://example.invalid/mystery-trip/license
@@ -218,17 +219,18 @@ paths:
       summary: 열린 단계까지 대중교통 길 안내 (장소·마지막 하차 정류장 이름 없음)
       description: |
         B9-2, 안건 3 ①안. 단계가 OPEN일 때만 준다 (LOCKED → STEP_LOCKED, 도착한 뒤 → STEP_NOT_OPEN).
-        - 출발점은 직전 장소 좌표. 1번 단계는 그 지역 도착 터미널·역 좌표 (좌표가 없으면 available=false, NO_ORIGIN).
+        - 출발점은 이 단계 앞에서 마지막으로 도착한 장소 좌표 (건너뛴 단계는 출발점이 아니다).
+          앞에 도착한 장소가 없으면 그 지역 도착 터미널·역 좌표 (좌표가 없으면 available=false, NO_ORIGIN).
           사용자 현재 위치는 받지 않는다.
-        - 서버가 ODsay 대중교통 길찾기를 대신 부른다. 마지막 하차 정류장은 키 자체가 없고,
+        - 서버가 카카오 대중교통 경로(/v2/routing/publictraffic)를 대신 부른다. 서버에서만 부르고(REST 키는 서버에만),
+          도착지 이름(e_name)은 보내지 않는다. 마지막 하차 정류장은 키 자체가 없고, 카카오 landingURL·안내 문장도 주지 않는다.
           정류장·노선 글자에 장소 이름이 들어 있으면 ○로 가린다 (서버 serialize_route 한 곳).
-        - ODsay 결과는 DB에 저장하지 않는다. 서버 메모리에만 rules.json route_cache_min 분 둔다.
-        - 길 안내 한 번에 ODsay 길찾기 1건. 경로선(loadLane)은 rules.json odsay_load_lane=true일 때만 (+1건).
-          끄면 path는 정류장 좌표를 이은 선이다.
+        - 카카오 결과는 DB에도 메모리에도 저장하지 않는다 (요청마다 새로 부른다).
+        - 직선거리가 route_walk_only_m 이하면 대중교통 대신 카카오 도보 경로(/v2/routing/walk)를 부른다 (WALK 한 구간).
+        - 길 안내 한 번에 카카오 1건. 하루 한도는 API마다 kakao_route_daily_cap (서버 메모리에서 셈).
         - 같은 지역 안 이동만 부른다. 대전 → 지역 시외 구간은 부르지 않는다 (transit_routes 문구).
-          ODsay가 도시간 결과를 주면 도시 안 경로를 더 부르지 않고 available=false (NOT_FOUND).
-        - 키가 없거나, 하루 한도(odsay_daily_cap)를 넘었거나, 결과가 없거나, ODsay 오류면 오류 대신 200 + available=false.
-        - 직선거리가 route_walk_only_m 이하면 ODsay를 부르지 않고 도보 추정 한 구간 (provider=ESTIMATE).
+        - 키가 없거나, 하루 한도를 넘었거나, 결과가 없거나, 카카오 오류면 오류 대신 200 + available=false.
+        - path 좌표는 [lat, lng] 순서다 (카카오 원본 [경도, 위도]를 서버가 바꾼다).
       responses:
         '200':
           description: 길 안내 (없으면 available=false, legs=[])
@@ -709,7 +711,7 @@ components:
       type: object
       additionalProperties: false
       description: |
-        열린 단계 (도착 전). 태그·도착 예정 시각과 좌표만 (12/20 안건 3 기본안 ②).
+        열린 단계 (도착 전). 태그·도착 예정 시각·좌표 (12/20 안건 3 기본안 ②)와 탈 버스 번호 (B9-2 ②').
         name·alight_stop·missions 키는 없다.
       required: [seq, status, tags, planned_arrive_at, lat, lng]
       properties:
@@ -730,6 +732,16 @@ components:
           $ref: '#/components/schemas/NullableCoordinate'
         lng:
           $ref: '#/components/schemas/NullableCoordinate'
+        bus_numbers:
+          type: array
+          description: |
+            그 장소 근처 정류장에 서는 지역 안 시내버스 번호 (도착 전 열린 단계에만).
+            서버가 장소의 하차 정류장 칸 글에서 번호만 뽑는다. 정류장 이름·거리·주소는 없다 (하차 정류장은 도착 전 숨김).
+            못 뽑으면 빈 목록 (키가 없어도 같은 뜻). 앱은 그때 안내를 보여 주지 않는다. 대전 → 지역 시외 구간은 카드의 outbound_bus 문구를 쓴다.
+          items:
+            type: string
+            pattern: '^(급행|광역|마을|외곽|특구|지선|간선|순환|A)?[0-9]{1,4}(-[0-9]{1,2})?$'
+          examples: [['31', '604', '급행3']]
     TripStepRevealed:
       type: object
       additionalProperties: false
@@ -822,11 +834,11 @@ components:
         headway_min:
           type: [integer, 'null']
           minimum: 0
-          description: 평균 배차 간격(분)
+          description: 평균 배차 간격(분). 카카오는 주지 않아 null
         path:
           type: array
           minItems: 2
-          description: 경로선 [[lat, lng], ...]. odsay_load_lane=false면 타고 내리는 정류장 좌표를 이은 선
+          description: 경로선 [[lat, lng], ...]. 카카오 경로선(실제 도로·선로를 따라감)
           items:
             type: array
             minItems: 2
@@ -850,21 +862,22 @@ components:
           type: string
           enum: [NO_KEY, NO_ORIGIN, NO_COORDS, NOT_FOUND, LIMIT, UPSTREAM_ERROR]
           description: |
-            available=false일 때만. NO_KEY 서버에 ODsay 키 없음, NO_ORIGIN 출발점 좌표 없음(대전 시내 코스 1번 단계 등),
-            NO_COORDS 장소 좌표 없음, NOT_FOUND 경로 없음, LIMIT 하루 한도, UPSTREAM_ERROR ODsay 오류·시간 초과
+            available=false일 때만. NO_KEY 서버에 카카오 REST 키 없음, NO_ORIGIN 출발점 좌표 없음(대전 시내 코스 1번 단계 등),
+            NO_COORDS 장소 좌표 없음, NOT_FOUND 경로 없음, LIMIT 하루 한도, UPSTREAM_ERROR 카카오 오류·시간 초과
         provider:
           type: string
-          enum: [ODSAY, ESTIMATE, NONE]
+          enum: [KAKAO, ODSAY, ESTIMATE, NONE]
+          description: KAKAO 카카오 경로. ODSAY는 쓰지 않지만 값은 남겨 둔다. ESTIMATE 직선거리 추정, NONE 길 안내 없음
         attribution:
           type: [string, 'null']
-          description: provider=ODSAY이면 "powered by www.ODsay.com" (ODsay 상표사용가이드). 앱은 경로 근처에 그대로 보여 준다
+          description: 출처 표기 문구. 값이 있으면 앱이 경로 근처에 그대로 보여 준다. KAKAO는 정해진 문구가 없어 null (지도 위 카카오 로고는 가리지 않는다)
         total_minutes:
           type: [integer, 'null']
           minimum: 0
         fare:
           type: [integer, 'null']
           minimum: 0
-          description: 원, 1인 (ODsay 총 요금. 도보·추정은 0)
+          description: 원, 1인 (카카오 총 요금 fare.value. 도보·추정은 0)
         legs:
           type: array
           items:

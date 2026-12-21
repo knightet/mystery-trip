@@ -17,7 +17,13 @@
       ],
       "planned_arrive_at": "2026-12-28T10:15:00+09:00",
       "lat": null,
-      "lng": null
+      "lng": null,
+      "bus_numbers": [
+        "2",
+        "30",
+        "33-1",
+        "102"
+      ]
     },
     {
       "seq": 2,

@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from agent_io import Candidate, GenerateRequest
 
+from app.agent.planner import food_category
 from tests.agent.sample import load_sample
 
 
@@ -43,11 +44,23 @@ def request_normal(sample) -> GenerateRequest:
     )
 
 
+def _with_meal(picks: list[Candidate], candidates: list[Candidate]) -> list[Candidate]:
+    """식사 개수 검사를 통과하게: 맛집·카페가 없으면 마지막 장소를 맛집·카페 후보로 바꾼다."""
+    food_name = food_category()
+    # 뒤쪽 후보부터 쓴다 (앞쪽은 테스트가 휴무로 잡는다)
+    food = [c for c in reversed(candidates) if food_name in c.categories]
+    if any(food_name in c.categories for c in picks):
+        return picks
+    taken = {c.place_id for c in picks}
+    spare = [c for c in food if c.place_id not in taken] or food
+    return [*picks[:-1], spare[0]]
+
+
 def plans_json(candidates: list[Candidate], region: str, counts: int, plans: int = 3) -> str:
     """가짜 LLM 답: 후보를 돌려 가며 장소 counts곳짜리 코스 plans개."""
     out = []
     for k in range(plans):
-        picks = [candidates[(k + i) % len(candidates)] for i in range(counts)]
+        picks = _with_meal([candidates[(k + i) % len(candidates)] for i in range(counts)], candidates)
         out.append(
             {
                 "region": region,
@@ -79,6 +92,7 @@ def disjoint_plans(
     out = []
     for k in range(plans):
         picks = [candidates[(start + k * counts + i) % len(candidates)] for i in range(counts)]
+        picks = _with_meal(picks, candidates)
         out.append(
             {
                 "region": region,
