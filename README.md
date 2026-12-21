@@ -61,7 +61,8 @@ flowchart LR
 ```
 
 - **Generation engine (A).** An LLM builds a course, but only from place IDs the server hands it. It cannot invent
-  places. When validation fails, the engine gets the failure reasons and tries again, up to `max_retries` times.
+  places. When validation fails, the engine gets the failure reasons and tries again, up to `max_retries` rounds in
+  total.
 - **Validation engine (B).** Pure rule code in `apps/api/app/validator`. It checks six things: closed days, opening
   hours and last entry, the return trip (leave at least 30 minutes before the last bus), the budget (public transport
   plus admission), travel legs, and places outside the pool. All numbers come from
