@@ -488,7 +488,7 @@ timeline 항목 (제안):
 | start_at, end_at | string (date-time) | |
 | is_estimate | boolean | 거리 추정이면 true |
 
-- food_estimate는 rules.json(한 끼 10,000원)에 두지만, 안건 6 기본안은 "대중교통 + 이용료만"이라 예산 검증에 쓰지 않는다.
+- 안건 6 결정(12/21): 예산 = 대중교통 + 이용료만. 식비 추정은 쓰지 않아 rules.json에서 food_estimate를 뺐고, cost.food_estimate는 항상 0이다. 맛집·카페의 이용료 빈칸은 서버가 0원으로 내려준다.
 
 ### 4-4. 도구 3개
 
@@ -606,7 +606,7 @@ ValidationResult (대전 중앙시장이 '확인필요'라 실패):
     { "kind": "STAY", "place_id": "00000000-0000-4000-8000-000000000103", "from_id": null, "to_id": null, "mode": null, "start_at": "2026-12-28T12:30:00+09:00", "end_at": "2026-12-28T13:30:00+09:00", "is_estimate": false },
     { "kind": "MOVE", "place_id": null, "from_id": "00000000-0000-4000-8000-000000000103", "to_id": "terminal:대전역", "mode": "도보", "start_at": "2026-12-28T13:30:00+09:00", "end_at": "2026-12-28T13:45:00+09:00", "is_estimate": true }
   ],
-  "cost": { "transit": 1550, "admission": 0, "food_estimate": 10000, "total": 11550, "is_estimate": true },
+  "cost": { "transit": 1550, "admission": 0, "food_estimate": 0, "total": 1550, "is_estimate": true },
   "leave_last_place_by": "2026-12-28T17:15:00+09:00",
   "return_alert_at": "2026-12-28T16:45:00+09:00"
 }
