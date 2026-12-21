@@ -40,11 +40,7 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 **지도가 안 나올 때**
 
 - 컴퓨터마다 디버그 키가 다르다. 5장의 방법으로 키 해시를 구해 카카오 콘솔에 추가한다.
-- 보통의 에뮬레이터(x86)에는 카카오 지도 라이브러리가 없다. ARM용으로 설치하면 나온다. 처음에는 지도가 늦게 채워진다.
-
-```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install --abi arm64-v8a -r app\build\outputs\apk\debug\app-debug.apk
-```
+- 에뮬레이터는 Android 11(API 30) 이상, Google 시스템 이미지를 쓴다. 카카오 지도 라이브러리가 ARM용뿐이라 앱에도 ARM용만 넣었고, 이 에뮬레이터들이 ARM용 앱을 돌릴 수 있다. 처음에는 지도가 늦게 채워진다.
 
 **예시 대신 내 컴퓨터의 서버로 돌릴 때**
 

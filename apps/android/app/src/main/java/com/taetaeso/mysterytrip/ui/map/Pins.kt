@@ -3,6 +3,9 @@ package com.taetaeso.mysterytrip.ui.map
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.TripSummary
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /**
  * A place that may be on the map: its name is out already.
@@ -28,6 +31,29 @@ val TripPublic.way: Way?
         val ahead = steps.filterIsInstance<TripStep.Open>().firstOrNull() ?: return null
         return Way(from.lat, from.lng, ahead.lat ?: return null, ahead.lng ?: return null)
     }
+
+/**
+ * The pieces of a dotted line, each as its two ends. The map shows all of [pins] at once, so a way that is short
+ * next to the rest gets fewer dashes: they would run into each other on the screen.
+ */
+fun Way.dashes(pins: List<Pin>): List<Way> {
+    // A degree of longitude is shorter than one of latitude.
+    val narrow = cos(Math.toRadians(fromLat))
+    val lats = pins.map { it.lat } + fromLat + toLat
+    val lngs = pins.map { it.lng } + fromLng + toLng
+    val shown = hypot(lats.max() - lats.min(), (lngs.max() - lngs.min()) * narrow)
+    val length = hypot(toLat - fromLat, (toLng - fromLng) * narrow)
+    if (length == 0.0) return emptyList()
+
+    val count = (MOST_DASHES * length / shown).roundToInt().coerceAtLeast(FEWEST_DASHES)
+    val pieces = 2.0 * count - 1
+    fun lat(piece: Int) = fromLat + (toLat - fromLat) * piece / pieces
+    fun lng(piece: Int) = fromLng + (toLng - fromLng) * piece / pieces
+    return List(count) { Way(lat(2 * it), lng(2 * it), lat(2 * it + 1), lng(2 * it + 1)) }
+}
+
+private const val MOST_DASHES = 7
+private const val FEWEST_DASHES = 3
 
 private fun pin(seq: Int, name: String, lat: Double?, lng: Double?, visited: Boolean): Pin? =
     if (lat == null || lng == null) null else Pin(seq, name, lat, lng, visited)
