@@ -85,14 +85,9 @@ internal fun KakaoMapView(
 private const val CLOSE = 15
 private const val PIN_DP = 30
 private const val LINE_DP = 4
+private const val EDGE_DP = 1.5f
 
-private const val DASHES = 12
-
-private fun Way.dashes(): List<List<LatLng>> {
-    fun at(part: Double) = LatLng.from(fromLat + (toLat - fromLat) * part, fromLng + (toLng - fromLng) * part)
-    val pieces = 2.0 * DASHES - 1
-    return List(DASHES) { listOf(at(2 * it / pieces), at((2 * it + 1) / pieces)) }
-}
+private fun Way.ends(): List<LatLng> = listOf(LatLng.from(fromLat, fromLng), LatLng.from(toLat, toLng))
 
 private fun Pin.position(): LatLng = LatLng.from(lat, lng)
 
@@ -106,9 +101,10 @@ private fun KakaoMap.show(pins: List<Pin>, way: Way?, context: Context, visited:
             val style = RouteLineStyle.from(LINE_DP * density, visited.toArgb())
             addRouteLine(RouteLineOptions.from(RouteLineSegment.from(walked, style)))
         }
-        way?.dashes()?.forEach { dash ->
-            val style = RouteLineStyle.from(LINE_DP * density, visited.toArgb())
-            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(dash, style)))
+        way?.dashes(pins)?.forEach { dash ->
+            // The edge keeps it apart from the line already walked, when the way leads back along it.
+            val style = RouteLineStyle.from(LINE_DP * density, visited.toArgb(), EDGE_DP * density, Color.White.toArgb())
+            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(dash.ends(), style)))
         }
     }
     labelManager?.layer?.run {

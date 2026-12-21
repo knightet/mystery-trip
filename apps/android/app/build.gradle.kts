@@ -27,6 +27,11 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
+        // The Kakao map comes for ARM only. With libraries for other processors in the app, an emulator picks
+        // those and has no map. With ARM alone it translates.
+        //noinspection ChromeOsAbiSupport
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+
         buildConfigField("String", "KAKAO_NATIVE_APP_KEY", quoted(local("KAKAO_NATIVE_APP_KEY")))
         buildConfigField("String", "API_BASE_URL", quoted(local("API_BASE_URL")))
     }

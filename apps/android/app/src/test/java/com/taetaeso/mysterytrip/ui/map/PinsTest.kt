@@ -38,6 +38,24 @@ class PinsTest {
     }
 
     @Test
+    fun `a dotted line starts and ends where the way does and has gaps`() {
+        val way = Way(36.0, 127.0, 36.1, 127.1)
+        val dashes = way.dashes(listOf(Pin(1, "", 36.0, 127.0, visited = true)))
+        assertEquals(way.fromLat, dashes.first().fromLat, 1e-9)
+        assertEquals(way.toLng, dashes.last().toLng, 1e-9)
+        dashes.zipWithNext { one, next -> assertTrue(next.fromLat > one.toLat) }
+    }
+
+    @Test
+    fun `a way that is short on the screen gets fewer dashes`() {
+        val start = Pin(1, "", 36.0, 127.0, visited = true)
+        val far = Pin(2, "", 37.0, 127.0, visited = true)
+        val way = Way(36.0, 127.0, 36.1, 127.0)
+        assertTrue(way.dashes(listOf(start, far)).size < way.dashes(listOf(start)).size)
+        assertTrue("two places at one spot", Way(36.0, 127.0, 36.0, 127.0).dashes(listOf(start)).isEmpty())
+    }
+
+    @Test
     fun `a revealed place is on the map`() {
         val steps = trip.steps.map { if (it.seq == 1) arrived.copy(seq = 1, lat = 36.1, lng = 127.1) else it }
         assertEquals(listOf(Pin(1, arrived.name, 36.1, 127.1, visited = true)), trip.copy(steps = steps).pins)
