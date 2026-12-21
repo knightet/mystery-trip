@@ -145,10 +145,16 @@ def test_schema_rejects_hidden_keys_on_locked_step(registry):
 def test_schema_rejects_name_on_open_step(registry):
     v = component_validator(registry, "TripStepPublic")
     base = {"seq": 1, "status": "OPEN", "tags": ["a"], "planned_arrive_at": "2026-12-28T10:15:00+09:00",
-            "lat": 36.3, "lng": 127.4}
+            "lat": 36.3, "lng": 127.4, "bus_numbers": ["30-1", "급행3", "A5"]}
     assert v.is_valid(base)
+    assert v.is_valid({**base, "bus_numbers": []})
     assert not v.is_valid({**base, "name": "성심당 본점"})
     assert not v.is_valid({**base, "alight_stop": "x"})
+    # 버스 번호 칸에는 번호만 (정류장 이름·거리가 들어가면 스키마에서 떨어진다)
+    for bad in ("대흥동성당", "31번", "250m", "용두사지철당간 30-1"):
+        assert not v.is_valid({**base, "bus_numbers": [bad]}), bad
+    locked = {"seq": 2, "status": "LOCKED"}
+    assert not v.is_valid({**locked, "bus_numbers": ["31"]})  # 잠긴 단계에는 키 자체가 없다
 
 
 def test_schema_trip_return_bus(registry):

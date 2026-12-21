@@ -14,6 +14,8 @@ info:
     - 12/20 결정 칸이 빈 안건은 기본안으로 썼다: 안건 3 ② (단계가 OPEN이면 좌표만, 이름·하차 정류장은 도착 후),
       안건 4 넣음 (mission에 사진 multipart 선택), 안건 5 카테고리 6개, 안건 6 카드·예산 = 대중교통 + 이용료.
     - /health는 Render health check용으로 루트(/health)에도 같은 응답을 둔다 (서버 구현).
+    - 열린 단계 버스 번호(B9-2 ②'): 12/21 이태희 결정으로 외부 경로 API(ODsay) 없이, 열린 단계에 '탈 버스 번호'만 준다
+      (TripStepOpen.bus_numbers). 정류장 이름·거리·주소는 주지 않는다. decisions.md 안건 3 결정 칸은 3명 합의 후.
     - 돌아가는 길 터미널 안내: TripPublic.return_bus (12/21 에뮬레이터 실사용 점검 후 추가).
       어느 터미널에서 몇 시 차를 타면 되는지 앱이 보여 줄 수 있게, 카드의 return_time을 여행에도 같이 준다.
   license:
@@ -699,7 +701,7 @@ components:
       type: object
       additionalProperties: false
       description: |
-        열린 단계 (도착 전). 태그·도착 예정 시각과 좌표만 (12/20 안건 3 기본안 ②).
+        열린 단계 (도착 전). 태그·도착 예정 시각·좌표 (12/20 안건 3 기본안 ②)와 탈 버스 번호 (B9-2 ②').
         name·alight_stop·missions 키는 없다.
       required: [seq, status, tags, planned_arrive_at, lat, lng]
       properties:
@@ -720,6 +722,16 @@ components:
           $ref: '#/components/schemas/NullableCoordinate'
         lng:
           $ref: '#/components/schemas/NullableCoordinate'
+        bus_numbers:
+          type: array
+          description: |
+            그 장소 근처 정류장에 서는 지역 안 시내버스 번호 (도착 전 열린 단계에만).
+            서버가 장소의 하차 정류장 칸 글에서 번호만 뽑는다. 정류장 이름·거리·주소는 없다 (하차 정류장은 도착 전 숨김).
+            못 뽑으면 빈 목록 (키가 없어도 같은 뜻). 앱은 그때 안내를 보여 주지 않는다. 대전 → 지역 시외 구간은 카드의 outbound_bus 문구를 쓴다.
+          items:
+            type: string
+            pattern: '^(급행|광역|마을|외곽|특구|지선|간선|순환|A)?[0-9]{1,4}(-[0-9]{1,2})?$'
+          examples: [['31', '604', '급행3']]
     TripStepRevealed:
       type: object
       additionalProperties: false
