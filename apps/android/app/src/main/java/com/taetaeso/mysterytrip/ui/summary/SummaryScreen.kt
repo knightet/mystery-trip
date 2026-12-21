@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.Catalog
-import com.taetaeso.mysterytrip.data.TripDiary
+import com.taetaeso.mysterytrip.data.TripDiary.PastTrip
 import com.taetaeso.mysterytrip.data.model.MissionResult
 import com.taetaeso.mysterytrip.data.model.SummaryStep
 import com.taetaeso.mysterytrip.data.model.TripSummary
@@ -32,32 +32,34 @@ import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
 import com.taetaeso.mysterytrip.ui.parts.StampCount
 import com.taetaeso.mysterytrip.ui.parts.WaitingScreen
+import com.taetaeso.mysterytrip.ui.parts.dayText
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import java.time.LocalDate
 
 /** Everything revealed at the end. */
 @Composable
 fun SummaryScreen(code: String, onNext: () -> Unit) {
     val app = mysteryTripApp()
-    val model = viewModel { SummaryViewModel(app.tripApi, code) }
+    val model = viewModel { SummaryViewModel(app.tripApi, app.diary, code) }
     val summary = model.summary
     if (summary == null) {
         WaitingScreen(model.failure, onRetry = model::load, onGone = onNext)
     } else {
-        Memories(summary, app.diary, app.catalog, onNext)
+        Memories(summary, app.diary.past.find { it.code == code }, app.catalog, onNext)
     }
 }
 
 @Composable
-private fun Memories(summary: TripSummary, diary: TripDiary, catalog: Catalog, onNext: () -> Unit) {
+private fun Memories(summary: TripSummary, kept: PastTrip?, catalog: Catalog, onNext: () -> Unit) {
     val colors = SecretTheme.colors
     val english = screenLanguage() == "en"
     val region = catalog.region(summary.region, english)
 
     ScreenFrame(
         headline = stringResource(if (summary.complete) R.string.summary_headline else R.string.summary_headline_partly),
-        note = stringResource(R.string.summary_visited, region, summary.visited),
+        note = stringResource(R.string.summary_visited, dayText(LocalDate.parse(summary.tripDate)), region, summary.visited),
         top = { PlaceMap(summary.pins) },
         buttons = { MainButton(stringResource(R.string.summary_next), onNext, Modifier.weight(1f)) },
     ) {
@@ -73,7 +75,7 @@ private fun Memories(summary: TripSummary, diary: TripDiary, catalog: Catalog, o
                 }
             }
         }
-        diary.course?.let { course ->
+        kept?.course?.let { course ->
             PlainCard {
                 Row {
                     Text(
@@ -88,9 +90,9 @@ private fun Memories(summary: TripSummary, diary: TripDiary, catalog: Catalog, o
         }
         Section(stringResource(R.string.summary_places))
         summary.steps.sortedBy { it.seq }.forEach { Place(it, catalog.category(it.category, english)) }
-        if (diary.notes.isNotEmpty()) {
+        if (!kept?.notes.isNullOrEmpty()) {
             Section(stringResource(R.string.summary_notes))
-            diary.notes.values.forEach { PlainCard { Text(it, style = Lettering.body) } }
+            kept.notes.values.forEach { PlainCard { Text(it, style = Lettering.body) } }
         }
     }
 }

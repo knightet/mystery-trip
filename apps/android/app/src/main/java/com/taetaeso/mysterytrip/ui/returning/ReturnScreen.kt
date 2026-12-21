@@ -35,7 +35,7 @@ import com.taetaeso.mysterytrip.ui.trip.secretsLeft
 
 /** When to leave for home. Opens after the last place, or earlier from the banner. */
 @Composable
-fun ReturnScreen(code: String, onBack: (() -> Unit)?, onFinished: () -> Unit, onGone: () -> Unit) {
+fun ReturnScreen(code: String, onBack: () -> Unit, onFinished: () -> Unit, onGone: () -> Unit) {
     val app = mysteryTripApp()
     val model = viewModel { ReturnViewModel(app.tripApi, app.returnAlert, code) }
     val trip = model.trip
@@ -50,7 +50,7 @@ fun ReturnScreen(code: String, onBack: (() -> Unit)?, onFinished: () -> Unit, on
 }
 
 @Composable
-private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard?, onBack: (() -> Unit)?) {
+private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard?, onBack: () -> Unit) {
     val left = trip.secretsLeft
     val done = trip.status == TripStatus.FINISHED
     val late = trip.returnAlertAt.isPast()
