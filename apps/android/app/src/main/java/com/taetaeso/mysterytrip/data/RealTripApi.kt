@@ -34,6 +34,9 @@ import java.time.Duration
  */
 class RealTripApi(baseUrl: String) : TripApi {
 
+    // The server takes no pictures yet (B9-1).
+    override val takesPhotos = false
+
     private val routes = Retrofit.Builder()
         .baseUrl(baseUrl)
         .client(

@@ -31,7 +31,7 @@ import com.taetaeso.mysterytrip.ui.parts.WaitingScreen
 import com.taetaeso.mysterytrip.ui.parts.isPast
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
-import com.taetaeso.mysterytrip.ui.trip.finishedSteps
+import com.taetaeso.mysterytrip.ui.trip.secretsLeft
 
 /** When to leave for home. Opens after the last place, or earlier from the banner. */
 @Composable
@@ -51,7 +51,7 @@ fun ReturnScreen(code: String, onBack: (() -> Unit)?, onFinished: () -> Unit, on
 
 @Composable
 private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard?, onBack: (() -> Unit)?) {
-    val left = trip.steps.size - trip.finishedSteps
+    val left = trip.secretsLeft
     val done = trip.status == TripStatus.FINISHED
     val late = trip.returnAlertAt.isPast()
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -66,11 +66,11 @@ private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard
                 else -> R.string.return_headline_early
             },
         ),
-        note = if (done) null else stringResource(R.string.return_left, left),
+        note = if (left == 0) null else stringResource(R.string.return_left, left),
         buttons = {
             MainButton(
                 stringResource(R.string.return_next),
-                { if (done) model.finish() else asking = true },
+                { if (left == 0) model.finish() else asking = true },
                 Modifier.weight(1f),
                 enabled = !model.working,
             )

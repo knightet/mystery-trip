@@ -15,6 +15,9 @@ data class Failure(val error: ApiError? = null, val offline: Boolean = false) {
 
     /** The server does not know the trip (any more). Asking again will not help. */
     val tripGone: Boolean get() = error?.code == "TRIP_NOT_FOUND"
+
+    /** The trip is further along than this phone knows, as when an answer of the server got lost on the way. */
+    val behind: Boolean get() = error?.code in setOf("STEP_ALREADY_DONE", "STEP_LOCKED", "TRIP_FINISHED")
 }
 
 /** Runs [ask] and returns what went wrong, or null when it went well. */

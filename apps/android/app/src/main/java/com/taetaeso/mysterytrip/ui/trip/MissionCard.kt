@@ -76,10 +76,13 @@ fun MissionCard(mission: Mission, model: TripViewModel, open: Boolean) {
 
         if (open) {
             when (mission.type) {
-                MissionType.PHOTO, MissionType.FIND, MissionType.BUY_OR_TRY -> {
-                    PhotoInput(enabled = idle) { read -> model.sendPhoto(mission, read) }
-                    Text(stringResource(R.string.photo_not_kept), style = Lettering.chip, color = colors.textSoft)
+                MissionType.PHOTO -> {
+                    if (model.takesPhotos) PhotoInput(enabled = idle) { read -> model.sendPhoto(mission, read) }
+                    val note = if (model.takesPhotos) R.string.photo_not_kept else R.string.photo_not_yet
+                    Text(stringResource(note), style = Lettering.chip, color = colors.textSoft)
                 }
+                MissionType.FIND -> DoneButton(R.string.find_done, idle) { model.done(mission) }
+                MissionType.BUY_OR_TRY -> DoneButton(R.string.buy_done, idle) { model.done(mission) }
                 MissionType.QUIZ -> LineInput(R.string.quiz_answer, idle) { model.answer(mission, it) }
                 MissionType.NOTE -> LineInput(R.string.note_line, idle) { model.write(mission, it) }
                 MissionType.GAME -> LineInput(R.string.game_winner, idle) { model.write(mission, it) }
@@ -89,7 +92,8 @@ fun MissionCard(mission: Mission, model: TripViewModel, open: Boolean) {
         val news = when {
             model.work == Work.SENDING && open -> stringResource(R.string.mission_checking)
             verdict?.result == MissionResult.PASSED -> stringResource(R.string.mission_passed)
-            verdict?.result == MissionResult.FAILED -> stringResource(R.string.mission_failed)
+            verdict?.result == MissionResult.FAILED ->
+                stringResource(if (open) R.string.mission_failed else R.string.mission_missed)
             model.photoUnreadable -> stringResource(R.string.photo_unreadable)
             else -> null
         }
@@ -103,6 +107,10 @@ fun MissionCard(mission: Mission, model: TripViewModel, open: Boolean) {
         }
     }
 }
+
+@Composable
+private fun DoneButton(text: Int, enabled: Boolean, onClick: () -> Unit) =
+    SideButton(stringResource(text), onClick, Modifier.fillMaxWidth(), enabled = enabled)
 
 @Composable
 private fun LineInput(hint: Int, enabled: Boolean, onSend: (String) -> Unit) {

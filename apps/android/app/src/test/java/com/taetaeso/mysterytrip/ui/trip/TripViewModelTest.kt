@@ -42,6 +42,8 @@ class TripViewModelTest {
     private class Server(private val fake: TripApi = FakeTripApi(readExample = Contracts::example)) : TripApi by fake {
         var online = true
         var strict = false
+        var wrong = false
+        var losesAnswer = false
         var alertAt: ServerTime? = null
         val sent = mutableListOf<MissionRequest>()
         var photo: ByteArray? = null
@@ -56,7 +58,11 @@ class TripViewModelTest {
             if (!online) throw IOException()
             sent += request
             this.photo = photo
-            if (!strict) return fake.submitMission(code, seq, request, photo)
+            if (!strict) {
+                val answer = fake.submitMission(code, seq, request, photo)
+                if (losesAnswer) throw IOException()
+                return if (wrong) answer.copy(result = MissionResult.FAILED, stamp = false, explanation = "정답: 1956") else answer
+            }
             // Not good enough: the step stays as it was.
             val step = fake.arriveStep(code, seq).step
             val trip = fake.getTrip(code)
@@ -153,6 +159,46 @@ class TripViewModelTest {
     }
 
     @Test
+    fun `a wrong answer ends the step without a stamp`() = runTest {
+        val model = depart()
+        model.arrive()
+        server.wrong = true
+        model.answer(model.mission(), "1957")
+        assertEquals("정답: 1956", model.verdict!!.explanation)
+        assertEquals(StepStatus.DONE, model.place!!.status)
+        assertEquals(0, model.trip!!.stamps)
+        model.goOn()
+        assertEquals(2, model.trip!!.heading!!.seq)
+    }
+
+    @Test
+    fun `saying it is done sends no picture`() = runTest {
+        val model = depart()
+        model.arrive()
+        model.done(model.mission())
+        assertEquals(MissionAction.DONE, server.sent.single().action)
+        assertNull(server.photo)
+        assertEquals(MissionResult.PASSED, model.verdict!!.result)
+    }
+
+    @Test
+    fun `when the answer got lost, trying again catches up with the server`() = runTest {
+        val model = depart()
+        model.arrive()
+        server.losesAnswer = true
+        model.done(model.mission())
+        assertTrue(model.failure!!.offline)
+        assertEquals(StepStatus.ARRIVED, model.place!!.status)
+
+        model.skipStep()
+        assertNull(model.failure)
+        assertNull(model.place)
+        assertEquals(server.getTrip(model.code), model.trip)
+        assertEquals(2, model.trip!!.heading!!.seq)
+        assertEquals(1, model.trip!!.stamps)
+    }
+
+    @Test
     fun `written lines stay on the phone, quiz answers go out`() = runTest {
         val model = depart()
         model.arrive()
@@ -196,6 +242,7 @@ class TripViewModelTest {
         model.arrive()
         val home = ReturnViewModel(server, alert, model.code)
         assertEquals(1, home.trip!!.currentSeq)
+        assertEquals("the place reached is no secret any more", 2, home.trip!!.secretsLeft)
         home.finish()
 
         assertTrue(home.over)
