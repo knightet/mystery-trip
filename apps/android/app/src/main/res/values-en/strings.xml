@@ -2,33 +2,159 @@
 <resources>
     <!-- Shared parts -->
     <string name="step_locked">Stop %1$d is still a secret</string>
-    <string name="step_progress">Visited %1$d of %2$d</string>
+    <string name="step_progress">%1$d of %2$d stops behind you</string>
     <string name="last_ride_later">We are watching the last ride home</string>
     <string name="last_ride_now">Time to head back</string>
+    <string name="map_places">Map of the places so far: %1$s</string>
+    <string name="map_failed">The map could not be loaded. Everything else still works</string>
+    <string name="map_way">The dotted line points towards the next stop</string>
+    <string name="alert_channel">Time to head home</string>
+    <string name="alert_off">Notifications are off. We can only tell you when to head home while the app is open</string>
+    <string name="turn_on">Turn on</string>
+    <string name="alert_later">Later</string>
+    <string name="alert_way_home">See the way home</string>
     <string name="last_ride_leave_by">Leave the last stop by %1$s</string>
+    <string name="loading">Loading</string>
+    <string name="loading_failed">We could not load this</string>
+    <string name="last_ride_show">View</string>
+    <string name="stamps">Stamps: %1$d</string>
+    <string name="back">Back</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="try_again">Try again</string>
+    <string name="no_connection">We could not connect. Please try again in a moment</string>
+    <string name="no_answer">The server is not answering. Please try again in a moment</string>
+    <string name="trip_gone">We could not find this trip</string>
+    <string name="about">about %1$s</string>
+    <string name="per_person">%1$s each</string>
+    <string name="won">₩%1$,d</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="day_pattern">EEE, MMM d</string>
+    <string name="language_code">en</string>
 
     <!-- Start -->
     <string name="start_headline">What kind of day would you like?</string>
     <string name="start_note">Tell us a little. We pick the course and keep the destination secret.</string>
     <string name="start_next">Get my courses</string>
+    <string name="start_title">Your trip</string>
+    <string name="start_people">People</string>
+    <string name="start_men">Men</string>
+    <string name="start_women">Women</string>
+    <string name="count_people">%1$d</string>
+    <string name="count_less">%1$s: one less</string>
+    <string name="count_more">%1$s: one more</string>
+    <string name="problem_nobody">Choose at least one person</string>
+    <string name="start_budget">Budget per person</string>
+    <string name="start_budget_is">Budget per person %1$s</string>
+    <string name="start_date">Date</string>
+    <string name="date_today">Today</string>
+    <string name="date_tomorrow">Tomorrow</string>
+    <string name="date_days_ahead">Days from now: %1$d</string>
+    <string name="start_hours">Hours</string>
+    <string name="start_departure">Leave Daejeon</string>
+    <string name="start_return">Back in Daejeon</string>
+    <string name="problem_past">That time has already passed. Change the time or the date</string>
+    <string name="problem_return">You need to come back after you leave</string>
+    <string name="start_pace">Pace</string>
+    <string name="pace_hard">See as much as we can</string>
+    <string name="pace_normal">A bit of everything</string>
+    <string name="pace_relaxed">Take it slow</string>
+    <string name="start_reveal">How much to reveal</string>
+    <string name="reveal_full">Tell us the whole course</string>
+    <string name="reveal_partial">Only the region and kinds of places</string>
+    <string name="reveal_random">Only the region</string>
 
     <!-- Generating -->
     <string name="generating_headline">Putting your courses together</string>
-    <string name="generating_next">Next</string>
+    <string name="generating_note">This can take up to a minute</string>
+    <string name="generating_picking">Picking places that go together</string>
+    <string name="generating_checking">Checking hours, budget and the last ride home</string>
+    <string name="generating_almost">Just a little longer</string>
+    <string name="generating_failed">We could not make your courses</string>
+    <string name="generating_change">Change the plan</string>
 
     <!-- Courses -->
     <string name="courses_headline">Pick one hat</string>
     <string name="courses_next">Go with this course</string>
+    <string name="courses_title">Choose a course</string>
+    <string name="courses_full">You see the name of every place</string>
+    <string name="courses_partial">You see the region and the kinds of places</string>
+    <string name="courses_random">You see only the region</string>
+    <string name="courses_fallback">Nothing matched exactly, so these are sample courses</string>
+    <string name="courses_redraw">Draw again (%1$d)</string>
+    <string name="courses_redrawing">Shuffling the hats</string>
+    <string name="hat_name">Hat %1$s</string>
+    <string name="hat_spoken">Hat %1$s, look inside</string>
+    <string name="hat_seen_label">%1$s · %2$s</string>
+    <string name="hat_seen_spoken">Hat %1$s, %2$s, look again</string>
+    <string name="course_name">%1$s · %2$s</string>
+    <string name="course_stops">Stops: %1$d</string>
+    <string name="course_outbound">%1$s %3$s from %2$s</string>
+    <string name="course_return">Ride back at %1$s</string>
+    <string name="course_cost_note">Transport and admission only</string>
+    <string name="course_close">Other hats</string>
 
     <!-- Trip -->
-    <string name="trip_headline">On the way to the next stop</string>
-    <string name="trip_next">I\'m here</string>
+    <string name="trip_heading">On the way to stop %1$d</string>
+    <string name="trip_planned_arrival">You should be there around %1$s</string>
+    <string name="trip_arrived">I\'m here</string>
+    <string name="arrival_not_allowed">Turn on location and the place opens when you get there. We use it only for that and never store it</string>
+    <string name="arrival_switched_off">Location is off on this phone. With it on, the place opens when you get there</string>
+    <string name="arrival_watching">It opens by itself when you get close</string>
+    <string name="arrival_nearby">It is close by. Once you are there, press the button below</string>
+    <string name="trip_skip">Skip</string>
+    <string name="trip_skip_title">Skip this stop?</string>
+    <string name="trip_skip_text">The tags of the next stop open right away. You cannot come back to this one</string>
+    <string name="place_revealed">Revealed: stop %1$d</string>
+    <string name="place_alight_stop">Get off at %1$s</string>
+    <string name="place_next">Next stop</string>
+    <string name="place_finish">To the end of the trip</string>
+    <string name="mission_optional">Missions are up to you</string>
+    <string name="mission_skip">Skip the mission and go on</string>
+    <string name="mission_photo">Photo mission</string>
+    <string name="mission_find">Find it</string>
+    <string name="mission_quiz">Quiz</string>
+    <string name="mission_buy">Taste or try</string>
+    <string name="mission_note">One line</string>
+    <string name="mission_game">Group challenge</string>
+    <string name="mission_checking">Checking</string>
+    <string name="mission_passed">You did it! Here is your stamp</string>
+    <string name="mission_failed">Not quite. Try again or skip it</string>
+    <string name="mission_missed">Not quite. No stamp this time</string>
+    <string name="find_done">Found it</string>
+    <string name="buy_done">I tried it</string>
+    <string name="photo_take">Take a photo</string>
+    <string name="photo_pick">Choose a photo</string>
+    <string name="photo_not_kept">Photos are only checked, never kept</string>
+    <string name="photo_not_yet">We cannot check photos yet. Please skip this one for now</string>
+    <string name="photo_unreadable">We could not open that photo. Please use another one</string>
+    <string name="quiz_answer">Your answer</string>
+    <string name="note_line">Write one line</string>
+    <string name="game_winner">Who won?</string>
 
     <!-- Return -->
-    <string name="return_headline">Time to head back</string>
+    <string name="return_title">The way home</string>
+    <string name="return_headline_done">That was the last stop. Time to head back</string>
+    <string name="return_headline_late">Time to head back</string>
+    <string name="return_headline_early">There is still time</string>
+    <string name="return_left">Stops not visited yet: %1$d</string>
+    <string name="return_leave_by">Leave the last stop by</string>
+    <string name="return_ride">Ride home leaves at</string>
     <string name="return_next">Finish the trip</string>
+    <string name="return_ask_title">Finish the trip here?</string>
+    <string name="return_ask_text">The remaining stops (%1$d) are skipped and all names are revealed. This cannot be undone</string>
 
     <!-- Summary -->
     <string name="summary_headline">Mystery Trip complete!</string>
+    <string name="summary_headline_partly">That was today\'s trip</string>
+    <string name="summary_visited">%1$s, places visited: %2$d</string>
+    <string name="summary_badge">%1$s badge</string>
+    <string name="summary_cost">Transport and admission</string>
+    <string name="summary_places">Today\'s places</string>
+    <string name="summary_notes">What you wrote</string>
+    <string name="summary_stamp">Stamp earned</string>
+    <string name="summary_not_visited">Skipped</string>
     <string name="summary_next">Back to start</string>
 </resources>

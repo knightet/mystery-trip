@@ -1,0 +1,40 @@
+package com.taetaeso.mysterytrip.data
+
+import com.taetaeso.mysterytrip.data.model.GenerateResponse
+import kotlin.random.Random
+
+/** Carries the wish and the courses made for it from one planning screen to the next. */
+class CoursePlanner(private val api: TripApi) {
+
+    private var wish: TripWish? = null
+
+    /** The courses last received, null until there are any. */
+    var offer: GenerateResponse? = null
+        private set
+
+    var redrawsLeft = REDRAWS
+        private set
+
+    fun begin(wish: TripWish) {
+        this.wish = wish
+        offer = null
+        redrawsLeft = REDRAWS
+    }
+
+    /**
+     * Asks for three courses. Asking again for the same wish is a redraw: it sends a new seed, and
+     * uses up a redraw only when new courses arrive. Until then the old ones stay.
+     */
+    suspend fun generate(lang: String) {
+        val wish = checkNotNull(wish) { "begin() comes first" }
+        val redraw = offer != null
+        offer = api.generateCourses(wish.toRequest(lang, seed = if (redraw) Random.nextInt(0, Int.MAX_VALUE) else null))
+        if (redraw) redrawsLeft--
+    }
+
+    val hasWish: Boolean get() = wish != null
+
+    private companion object {
+        const val REDRAWS = 3
+    }
+}

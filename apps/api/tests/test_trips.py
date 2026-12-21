@@ -1,0 +1,282 @@
+"""B9 여행 진행: 만들기 → 조회 → 도착 → 미션·건너뛰기 → 앞당기기 → 요약, 숨김 규칙. 네트워크·DB 없음.
+
+데이터: tests/fixtures/validator_places.json (test_generate와 같음) + 태그·미션 재료를 여기서 붙인다.
+코스는 POST /courses/generate(가짜 파이프라인)로 만들고 같은 메모리 기록에서 여행을 만든다.
+"""
+
+import json
+from dataclasses import replace
+from datetime import datetime, timedelta
+
+import pytest
+from agent_io import PlanResult, StepTagsMissions
+from fastapi.testclient import TestClient
+
+from app.clock import KST
+from app.main import app
+from app.repo import FakePlaceRepo, MissionRow
+from app.repo.examples import FakeExampleRepo
+from app.repo.trips import MemoryTripRepo
+from app.routes import get_generate_deps, get_trip_deps
+from app.services import step_content
+from app.services.generate import GenerateDeps, MemoryGenerationStore
+from app.services.trips import TripDeps, is_correct
+from tests.test_contracts import component_validator
+from tests.test_generate import FIX, body, good_plans, registry, walk  # noqa: F401  (registry는 fixture)
+
+NOON = datetime(2026, 12, 22, 10, 0, tzinfo=KST)  # test_generate DAY(화) 10:00
+
+
+def quiz(prompt, answers, verified=True):
+    return MissionRow("퀴즈", prompt, tuple(answers), verified)
+
+
+@pytest.fixture(scope="module")
+def repo():
+    """첫 코스(이응노 → 성심당 → 상소동)에 태그·미션 재료를 붙인다."""
+    base = FakePlaceRepo.from_json(FIX)
+    extra = {
+        "이응노": dict(sub_tags=("미술관", "대전 원도심", "추상화"),  # 지역 이름이 든 태그는 빠져야 함
+                     missions=(quiz("화가의 호는?", ["고암(顧菴)"]), quiz("확인 전 퀴즈", ["x"], False)),
+                     nearest_stop="시립미술관 정류장", kakao_place_url="http://place.map.kakao.com/1"),
+        "성심당": dict(sub_tags=("빵집·디저트", "노포"),
+                     missions=(MissionRow("사진", "대표 빵 인증샷", None, False),), nearest_stop="중앙로역"),
+        "상소동": dict(missions=(quiz("확인 전 퀴즈", ["y"], False),)),  # sub_tags 없음 → 카테고리 이름
+    }
+    places = []
+    for p in base.places(verified_only=False):
+        p = replace(p, fee_adult=0) if p.fee_adult is None else p
+        for prefix, kw in extra.items():
+            if p.name.startswith(prefix):
+                p = replace(p, **kw)
+        places.append(p)
+    return FakePlaceRepo(places, base.holidays(), base.transit_routes())
+
+
+@pytest.fixture
+def client(repo, monkeypatch):
+    monkeypatch.setenv("DEMO_REGION", "대전")
+    monkeypatch.setattr("app.services.trips.now_kst", lambda: NOON)
+    store = MemoryGenerationStore()
+    plans = good_plans(repo)
+    gen = GenerateDeps(conn=repo, examples=FakeExampleRepo(), store=store, pipeline_name="fake", travel=walk,
+                       pipeline=lambda req, tools: PlanResult(
+                           ok=True, plans=plans, checks=[tools.validate_plan(p) for p in plans], attempts=1))
+    trips = TripDeps(trips=MemoryTripRepo(store), places=repo, tags_fn=None)
+    app.dependency_overrides[get_generate_deps] = lambda: gen
+    app.dependency_overrides[get_trip_deps] = lambda: trips
+    c = TestClient(app)
+    c.trips = trips
+    c.now = monkeypatch
+    yield c
+    app.dependency_overrides.clear()
+
+
+def start(client, mode="FULL"):
+    g = client.post("/api/v1/courses/generate", json=body(mode))
+    assert g.status_code == 200, g.text
+    r = client.post("/api/v1/trips", json={"generation_id": g.json()["generation_id"], "plan_index": 0,
+                                           "reveal_mode": mode})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def valid(registry, name, data):  # noqa: F811
+    v = component_validator(registry, name)
+    assert v.is_valid(data), [e.message for e in v.iter_errors(data)][:3]
+
+
+NAMES = ("이응노", "성심당", "상소동", "시립미술관", "중앙로역", "kakao")
+
+
+# ---------------------------------------------------------------- 만들기·숨김
+@pytest.mark.parametrize("mode", ["FULL", "PARTIAL", "RANDOM"])
+def test_create_trip_hides_locked_and_open_steps(client, registry, mode):  # noqa: F811
+    data = start(client, mode)
+    valid(registry, "TripCreateResponse", data)
+    trip = data["trip"]
+    assert len(data["share_code"]) == 8 and trip["share_code"] == data["share_code"]
+    assert trip["status"] == "IN_PROGRESS" and trip["current_seq"] == 1 and trip["stamps"] == 0
+    assert trip["region"] == "대전" and trip["reveal_mode"] == mode
+    first, *rest = trip["steps"]
+    assert first["status"] == "OPEN" and first["tags"]
+    assert set(first) == {"seq", "status", "tags", "planned_arrive_at", "lat", "lng"}  # 안건 3 ②
+    assert first["lat"] is not None
+    assert first["tags"] == ["미술관", "추상화"]  # '대전 원도심'은 지역 이름이라 빠짐
+    assert all(s == {"seq": s["seq"], "status": "LOCKED"} for s in rest)
+    text = json.dumps(data, ensure_ascii=False)
+    assert not any(n in text for n in NAMES) and "accepted_answers" not in text and "고암" not in text
+    assert client.get(f"/api/v1/trips/{data['share_code']}").json() == trip
+
+
+def test_template_tags_and_missions(client):
+    trip = client.trips.trips.load(start(client)["share_code"])
+    s1, s2, s3 = trip.steps
+    assert [m["type"] for m in s1.missions] == ["퀴즈"]  # 확인된 퀴즈만 (확인 전 퀴즈는 안 씀)
+    assert s1.missions[0]["accepted_answers"] == ["고암(顧菴)"]
+    assert s2.tags == ["빵집·디저트", "노포"] and [m["type"] for m in s2.missions] == ["사진"]
+    assert s3.tags == list(client.trips.places.place(s3.place_id).categories)  # sub_tags 없음 → 카테고리
+    assert [m["type"] for m in s3.missions] == ["기록"]  # 쓸 미션이 없으면 기록 미션
+    assert all(s.planned_arrive_at is not None for s in trip.steps)
+
+
+def test_create_errors(client, registry):  # noqa: F811
+    gid = client.post("/api/v1/courses/generate", json=body("FULL")).json()["generation_id"]
+    missing = "6f1d2c3a-0000-4000-8000-000000000001"
+    cases = [({"generation_id": missing, "plan_index": 0, "reveal_mode": "FULL"}, 404,
+              "GENERATION_NOT_FOUND"),
+             ({"generation_id": gid, "plan_index": 0, "reveal_mode": "RANDOM"}, 422, "REVEAL_MODE_MISMATCH"),
+             ({"generation_id": gid, "plan_index": 3, "reveal_mode": "FULL"}, 422, "VALIDATION_ERROR"),
+             ({"generation_id": "nope", "plan_index": 0, "reveal_mode": "FULL"}, 422, "VALIDATION_ERROR")]
+    for req, status, code in cases:
+        r = client.post("/api/v1/trips", json=req)
+        assert (r.status_code, r.json()["code"]) == (status, code), r.text
+        valid(registry, "Error", r.json())
+    assert client.get("/api/v1/trips/ZZZZZZZZ").json()["code"] == "TRIP_NOT_FOUND"
+
+
+# ---------------------------------------------------------------- 진행 흐름
+def test_full_flow_arrive_mission_skip_advance_summary(client, registry):  # noqa: F811
+    code = start(client)["share_code"]
+    base = f"/api/v1/trips/{code}"
+
+    assert client.post(f"{base}/steps/2/arrive").json()["code"] == "STEP_LOCKED"
+    assert client.post(f"{base}/steps/9/arrive").json()["code"] == "STEP_NOT_FOUND"
+
+    r = client.post(f"{base}/steps/1/arrive")  # 본문 없음 = BUTTON
+    assert r.status_code == 200, r.text
+    valid(registry, "ArriveResponse", r.json())
+    step = r.json()["step"]
+    assert step["status"] == "ARRIVED" and step["name"] == "이응노미술관"
+    assert step["alight_stop"] == "시립미술관 정류장" and step["kakao_place_url"].endswith("/1")
+    assert step["arrived_at"].endswith("+09:00") and "accepted_answers" not in json.dumps(step)
+    assert client.post(f"{base}/steps/1/arrive").json()["step"] == step  # 다시 보내도 같음
+
+    mid = step["missions"][0]["mission_id"]
+    r = client.post(f"{base}/steps/1/mission", json={"mission_id": mid, "action": "ANSWER",
+                                                       "answer": " 고 암 "})
+    assert r.status_code == 200, r.text
+    valid(registry, "MissionResponse", r.json())
+    m = r.json()
+    assert (m["result"], m["stamp"], m["step"]["status"]) == ("PASSED", True, "DONE")
+    assert m["next_step"]["seq"] == 2 and m["next_step"]["status"] == "OPEN" and "name" not in m["next_step"]
+    again = client.post(f"{base}/steps/1/mission", json={"mission_id": mid, "action": "SKIP"})
+    assert (again.status_code, again.json()["code"]) == (409, "STEP_ALREADY_DONE")
+
+    trip = client.get(base).json()
+    assert trip["stamps"] == 1 and trip["current_seq"] == 2 and trip["steps"][2]["status"] == "LOCKED"
+    valid(registry, "TripPublic", trip)
+
+    # 2단계: 좌표 도착 (반경 밖 → 409, 안 → 열림). 위치는 저장하지 않는다
+    s2 = client.trips.trips.load(code).step(2)
+
+    def geo(dlat):
+        where = {"method": "GEO", "lat": s2.lat + dlat, "lng": s2.lng}
+        return client.post(f"{base}/steps/2/arrive", json=where)
+
+    far = geo(0.01)
+    assert (far.status_code, far.json()["code"]) == (409, "TOO_FAR")
+    near = geo(0.0003)  # 약 33m
+    assert near.status_code == 200 and near.json()["step"]["name"] == "성심당 본점"
+    assert client.trips.trips.load(code).step(2).arrive_method == "GEO"
+    photo = near.json()["step"]["missions"][0]["mission_id"]
+    r = client.post(f"{base}/steps/2/mission", json={"mission_id": photo, "action": "DONE"})
+    assert (r.status_code, r.json()["code"]) == (422, "PHOTO_MISSION_SKIP_ONLY")  # 사진 제출은 B9-1
+    r = client.post(f"{base}/steps/2/mission", json={"mission_id": photo, "action": "SKIP"})
+    m = r.json()
+    assert (m["result"], m["stamp"], m["step"]["status"]) == ("SKIPPED", False, "SKIPPED")
+    valid(registry, "MissionResponse", r.json())
+
+    assert client.get(f"{base}/summary").json()["code"] == "SUMMARY_NOT_READY"
+
+    # 3단계: 도착 없이 앞당기기 → SKIPPED, arrived_at null, 여행 끝
+    r = client.post(f"{base}/advance")
+    assert r.status_code == 200, r.text
+    valid(registry, "TripPublic", r.json())
+    last = r.json()["steps"][2]
+    assert r.json()["status"] == "FINISHED" and last["status"] == "SKIPPED" and last["arrived_at"] is None
+    assert client.post(f"{base}/advance").json()["code"] == "TRIP_FINISHED"
+
+    s = client.get(f"{base}/summary")
+    assert s.status_code == 200, s.text
+    valid(registry, "TripSummary", s.json())
+    assert [x["name"] for x in s.json()["steps"]] == ["이응노미술관", "성심당 본점", "상소동 산림욕장"]
+    assert s.json()["stamps"] == 1
+
+
+def test_wrong_quiz_answer_fails_without_stamp(client):
+    code = start(client)["share_code"]
+    mid = client.post(f"/api/v1/trips/{code}/steps/1/arrive").json()["step"]["missions"][0]["mission_id"]
+    r = client.post(f"/api/v1/trips/{code}/steps/1/mission",
+                    json={"mission_id": mid, "action": "ANSWER", "answer": "모름"}).json()
+    assert (r["result"], r["stamp"], r["step"]["status"]) == ("FAILED", False, "DONE")
+    assert "고암" in r["explanation"] and r["next_step"]["seq"] == 2
+
+
+def test_mission_before_arrive_and_unknown_mission(client):
+    code = start(client)["share_code"]
+    base = f"/api/v1/trips/{code}/steps/1"
+    any_id = "00000000-0000-4000-8000-000000000202"
+    assert client.post(f"{base}/mission", json={"mission_id": any_id, "action": "SKIP"}).json()["code"] \
+        == "STEP_LOCKED"
+    client.post(f"{base}/arrive", json={"method": "BUTTON"})
+    r = client.post(f"{base}/mission", json={"mission_id": any_id, "action": "SKIP"})
+    assert (r.status_code, r.json()["code"]) == (404, "MISSION_NOT_FOUND")
+
+
+def test_summary_opens_after_leave_time(client):
+    data = start(client)
+    late = datetime.fromisoformat(data["trip"]["leave_last_place_by"]) + timedelta(minutes=1)
+    client.now.setattr("app.services.trips.now_kst", lambda: late)
+    r = client.get(f"/api/v1/trips/{data['share_code']}/summary")
+    assert r.status_code == 200 and r.json()["status"] == "IN_PROGRESS"
+
+
+def test_advance_pulls_remaining_times_earlier(client):
+    code = start(client)["share_code"]
+    before = client.trips.trips.load(code)
+    planned = [s.planned_arrive_at for s in before.steps]
+    early = before.step(1).planned_leave_at - NOON
+    assert early > timedelta(0)
+    r = client.post(f"/api/v1/trips/{code}/advance").json()
+    assert r["current_seq"] == 2
+    assert [s["status"] for s in r["steps"]] == ["SKIPPED", "OPEN", "LOCKED"]
+    after = client.trips.trips.load(code)
+    assert [s.planned_arrive_at for s in after.steps[1:]] == [p - early for p in planned[1:]]
+
+
+# ---------------------------------------------------------------- A6 연결 · 정답 비교
+def test_agent_tags_used_and_name_filtered(repo):
+    places = [p for p in repo.places(verified_only=False) if p.name.startswith(("이응노", "성심당"))]
+
+    def fake_a6(steps, party, lang):
+        assert party == 2 and lang == "ko" and steps[0].missions  # StepMaterial로 넘어옴
+        return [StepTagsMissions(seq=1, tags=["이응노미술관 가기", "추상화"], missions=[]),
+                {"seq": 2, "tags": ["성심당"], "missions": [
+                    {"mission_id": "m1", "type": "찾기", "prompt": "빵 찾기", "skippable": True}]}]
+
+    out = step_content.build_step_content(places, 2, "ko", fake_a6)
+    assert out[0][0] == ["추상화"] and out[0][1][0]["type"] == "퀴즈"  # 미션이 비면 템플릿
+    assert out[1][0] == ["빵집·디저트", "노포"]  # 이름이 든 태그만 있으면 템플릿 태그
+    assert out[1][1][0]["type"] == "찾기" and out[1][1][0]["mission_id"] != "m1"  # uuid로 바꿈
+
+
+def test_agent_timeout_or_error_falls_back(repo):
+    places = [p for p in repo.places(verified_only=False) if p.name.startswith("성심당")]
+
+    def slow(*_):
+        import time
+        time.sleep(1)
+
+    def boom(*_):
+        raise RuntimeError("x")
+
+    for fn in (slow, boom):
+        out = step_content.build_step_content(places, 1, "ko", fn, timeout=0.05)
+        assert out[0][0] == ["빵집·디저트", "노포"]
+
+
+def test_answer_compare_ignores_space_case_and_variants():
+    assert is_correct(" 고 암", ["고암(顧菴)"]) and is_correct("顧菴", ["고암(顧菴)"])
+    assert is_correct("1937", ["1937년"]) and is_correct("무령왕", ["사마왕, 무령왕"])
+    assert is_correct("ABC", ["abc"]) and not is_correct("", ["abc"]) and not is_correct("고", ["고암"])

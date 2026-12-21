@@ -1,0 +1,126 @@
+package com.taetaeso.mysterytrip.ui.trip
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.taetaeso.mysterytrip.R
+import com.taetaeso.mysterytrip.data.model.StepStatus
+import com.taetaeso.mysterytrip.data.model.TripPublic
+import com.taetaeso.mysterytrip.data.model.TripStatus
+import com.taetaeso.mysterytrip.data.model.TripStep
+import com.taetaeso.mysterytrip.ui.parts.FactChip
+import com.taetaeso.mysterytrip.ui.parts.FailureText
+import com.taetaeso.mysterytrip.ui.parts.LastRideBanner
+import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.ui.parts.SideButton
+import com.taetaeso.mysterytrip.ui.parts.StampCount
+import com.taetaeso.mysterytrip.ui.parts.isPast
+import com.taetaeso.mysterytrip.ui.theme.Lettering
+import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import com.taetaeso.mysterytrip.ui.trip.TripViewModel.Work
+
+/** The place the traveller has arrived at: its name, and missions nobody has to do. */
+@Composable
+fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, onWayHome: () -> Unit) {
+    val colors = SecretTheme.colors
+    val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+    ) {
+        // Stays when the rest scrolls, so the white icons of the status bar can always be read.
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.safeDrawing)
+                .background(colors.secret),
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            NameHeader(place)
+            Column(
+                Modifier
+                    .offset(y = -SheetOverlap)
+                    .fillMaxWidth()
+                    .background(colors.background, RoundedCornerShape(topStart = SheetOverlap, topEnd = SheetOverlap))
+                    .windowInsetsPadding(sides)
+                    .padding(start = 18.dp, end = 18.dp, top = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                place.alightStop?.let { FactChip(stringResource(R.string.place_alight_stop, it)) }
+                StampCount(trip.stamps)
+                if (place.status == StepStatus.ARRIVED && place.missions.isNotEmpty()) {
+                    Text(stringResource(R.string.mission_optional), style = Lettering.note, color = colors.textSoft)
+                }
+                place.missions.forEach { mission ->
+                    MissionCard(mission, model, open = place.status == StepStatus.ARRIVED)
+                }
+                FailureText(model.failure)
+                LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
+            }
+        }
+        Row(
+            Modifier
+                .windowInsetsPadding(sides)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+        ) {
+            val idle = model.work == Work.NONE
+            if (place.status == StepStatus.ARRIVED) {
+                val text = if (place.missions.isEmpty()) R.string.place_next else R.string.mission_skip
+                SideButton(stringResource(text), model::skipStep, Modifier.weight(1f), enabled = idle)
+            } else {
+                val text = if (trip.status == TripStatus.FINISHED) R.string.place_finish else R.string.place_next
+                MainButton(stringResource(text), model::goOn, Modifier.weight(1f), enabled = idle)
+            }
+        }
+    }
+}
+
+private val SheetOverlap = 24.dp
+
+@Composable
+private fun NameHeader(place: TripStep.Revealed) {
+    val colors = SecretTheme.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(colors.secret, colors.text)))
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .heightIn(min = 170.dp)
+            .padding(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 20.dp + SheetOverlap),
+        verticalArrangement = Arrangement.Bottom,
+    ) {
+        Text(stringResource(R.string.place_revealed, place.seq), style = Lettering.cardTitle, color = colors.onSecret)
+        Text(place.name, Modifier.semantics { heading() }, style = Lettering.placeName, color = colors.onSecret)
+        Text(place.tags.joinToString("  ") { "#$it" }, style = Lettering.note, color = colors.onSecret)
+    }
+}
