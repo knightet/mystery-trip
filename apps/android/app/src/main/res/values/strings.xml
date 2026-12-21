@@ -13,7 +13,7 @@
     <string name="map_way">점선은 다음 장소가 있는 방향이에요</string>
     <string name="alert_channel">돌아갈 시간 알림</string>
     <string name="alert_off">알림이 꺼져 있어요. 앱을 켜 뒀을 때만 알려 드려요</string>
-    <string name="alert_turn_on">켜기</string>
+    <string name="turn_on">켜기</string>
     <string name="alert_later">나중에</string>
     <string name="alert_way_home">돌아가는 길 보기</string>
     <string name="last_ride_leave_by">마지막 장소를 %1$s까지 떠나요</string>
@@ -101,6 +101,10 @@
     <string name="trip_heading">%1$d번째 장소로 가는 중</string>
     <string name="trip_planned_arrival">%1$s쯤 도착할 예정이에요</string>
     <string name="trip_arrived">도착했어요</string>
+    <string name="arrival_not_allowed">위치를 켜면 도착했을 때 저절로 열려요. 도착 확인에만 쓰고 저장하지 않아요</string>
+    <string name="arrival_switched_off">휴대폰의 위치 기능이 꺼져 있어요. 켜면 도착했을 때 저절로 열려요</string>
+    <string name="arrival_watching">가까이 가면 저절로 열려요</string>
+    <string name="arrival_nearby">바로 근처예요. 도착했다면 아래 버튼을 눌러 주세요</string>
     <string name="trip_skip">건너뛰기</string>
     <string name="trip_skip_title">이 장소를 건너뛸까요?</string>
     <string name="trip_skip_text">바로 다음 장소의 태그를 열어요. 건너뛴 장소로는 다시 돌아올 수 없어요</string>

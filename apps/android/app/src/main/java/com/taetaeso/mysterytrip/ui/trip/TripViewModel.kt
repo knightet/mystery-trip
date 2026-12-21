@@ -10,6 +10,8 @@ import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.TripDiary
 import com.taetaeso.mysterytrip.data.attempt
+import com.taetaeso.mysterytrip.data.model.ArriveMethod
+import com.taetaeso.mysterytrip.data.model.ArriveRequest
 import com.taetaeso.mysterytrip.data.model.Mission
 import com.taetaeso.mysterytrip.data.model.MissionAction
 import com.taetaeso.mysterytrip.data.model.MissionRequest
@@ -19,6 +21,7 @@ import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.TripStep
+import com.taetaeso.mysterytrip.location.Position
 import kotlinx.coroutines.launch
 
 /** The trip while it is going on: either on the way to a secret place, or at [place]. */
@@ -26,6 +29,7 @@ class TripViewModel(
     private val api: TripApi,
     private val diary: TripDiary,
     private val alert: ReturnAlert,
+    private val arrivalRadius: Int,
     val code: String,
 ) : ViewModel() {
 
@@ -53,6 +57,13 @@ class TripViewModel(
     var failure by mutableStateOf<Failure?>(null)
         private set
 
+    /** The step last seen to be within reach, and the one the traveller was seen to be on the way to. */
+    private var reached by mutableStateOf<Int?>(null)
+    private var approaching: Int? = null
+
+    /** The place is close by, but it is up to the traveller to open it. */
+    val nearby: Boolean get() = reached != null && reached == trip?.heading?.seq
+
     init {
         load()
     }
@@ -66,16 +77,37 @@ class TripViewModel(
 
     fun arrive() {
         val heading = trip?.heading ?: return
-        working(Work.MOVING_ON) {
-            val answer = api.arriveStep(code, heading.seq)
-            trip = trip?.with(answer.step)?.copy(
-                leaveLastPlaceBy = answer.leaveLastPlaceBy,
-                returnAlertAt = answer.returnAlertAt,
-            )
-            verdict = null
-            place = answer.step
-            sealed = true
+        working(Work.MOVING_ON) { open(heading.seq, ArriveRequest()) }
+    }
+
+    /**
+     * Opens the place when the traveller has come from outside its radius. Whoever was inside all along, as with
+     * two places next to each other, gets to see the tags first and presses the button.
+     */
+    fun moved(here: Position) {
+        val heading = trip?.heading ?: return
+        if (place != null || work != Work.NONE || here.accuracy > arrivalRadius) return
+        val distance = here.distanceTo(heading.lat ?: return, heading.lng ?: return)
+        reached = heading.seq.takeIf { distance <= arrivalRadius }
+        if (reached == null) {
+            if (distance > arrivalRadius + here.accuracy) approaching = heading.seq
+            return
         }
+        if (approaching != heading.seq) return
+        approaching = null
+        // Nobody asked for this, so nobody is told when it fails. The button is still there.
+        working(Work.MOVING_ON) { attempt { open(heading.seq, ArriveRequest(ArriveMethod.GEO, here.lat, here.lng)) } }
+    }
+
+    private suspend fun open(seq: Int, request: ArriveRequest) {
+        val answer = api.arriveStep(code, seq, request)
+        trip = trip?.with(answer.step)?.copy(
+            leaveLastPlaceBy = answer.leaveLastPlaceBy,
+            returnAlertAt = answer.returnAlertAt,
+        )
+        verdict = null
+        place = answer.step
+        sealed = true
     }
 
     fun sealOpened() {

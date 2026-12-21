@@ -75,7 +75,7 @@ class TripViewModelTest {
 
     private suspend fun depart(): TripViewModel {
         val code = server.createTrip(TripCreateRequest("any", 0, RevealMode.PARTIAL)).shareCode
-        return TripViewModel(server, diary, alert, code)
+        return TripViewModel(server, diary, alert, 100, code)
     }
 
     private fun TripViewModel.mission() = place!!.missions.first()
@@ -184,7 +184,7 @@ class TripViewModelTest {
     fun `opening the app again comes back to the same place`() = runTest {
         val model = depart()
         model.arrive()
-        val again = TripViewModel(server, diary, alert, model.code)
+        val again = TripViewModel(server, diary, alert, 100, model.code)
         assertEquals(model.place, again.place)
         assertFalse("the seal opens only once", again.sealed)
     }
