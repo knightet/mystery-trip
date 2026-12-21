@@ -153,11 +153,19 @@ class FakeTripApi(
 
     private fun open(seq: Int): TripStep.Open {
         val place = placeOf(seq)
-        val planned = example<MissionResponse>("mission_response").nextStep?.takeIf { it.seq == seq }?.plannedArriveAt
+        val next = example<MissionResponse>("mission_response").nextStep?.takeIf { it.seq == seq }
+        val planned = next?.plannedArriveAt
             ?: example<ArriveResponse>("arrive_response").step.takeIf { it.seq == seq }?.plannedArriveAt
             ?: place.arrivedAt
             ?: fail("STEP_NOT_FOUND")
-        return TripStep.Open(seq, tags = place.tags, plannedArriveAt = planned, lat = place.lat, lng = place.lng)
+        return TripStep.Open(
+            seq,
+            tags = place.tags,
+            plannedArriveAt = planned,
+            lat = place.lat,
+            lng = place.lng,
+            busNumbers = next?.busNumbers.orEmpty(),
+        )
     }
 
     private fun reveal(step: TripStep.Open): TripStep.Revealed {

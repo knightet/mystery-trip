@@ -88,6 +88,7 @@ class ContractExamplesTest {
         val steps = parse<TripPublic>("trip_public").steps
 
         assertTrue(steps.first() is TripStep.Open)
+        assertEquals(listOf("2", "30", "33-1", "102"), (steps.first() as TripStep.Open).busNumbers)
         assertTrue(steps.drop(1).all { it is TripStep.Locked })
         assertEquals("성심당 본점", parse<ArriveResponse>("arrive_response").step.name)
     }
