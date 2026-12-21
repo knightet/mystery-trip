@@ -1,13 +1,25 @@
-"""계약의 Error{code, message_ko, message_en, request_id} 응답. (B10에서 모든 엔드포인트로 넓힌다)"""
+"""계약의 Error{code, message_ko, message_en, request_id} 응답과 요청 id 로그 (B10).
+
+- 오류는 모두 이 모양으로 나간다: ApiError, 요청 모양 오류(422), 없는 주소(404), 안 되는 메서드(405),
+  그 밖의 HTTP 오류, 처리하지 못한 예외(500).
+- 요청마다 request_id를 만들어 응답 헤더 X-Request-Id와 오류 본문에 넣는다.
+- 로그에는 request_id, 메서드, 경로 틀(/api/v1/trips/{code}), 상태, 걸린 시간, 오류 코드만 남긴다.
+  위치(lat·lng), 키, 요청 본문, 쿼리, 여행 코드 원문은 남기지 않는다.
+  uvicorn 접근 로그는 실제 경로(여행 코드 포함)를 찍어서 끈다.
+"""
 
 from __future__ import annotations
 
 import logging
+import re
+import time
+import traceback
 import uuid
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger(__name__)
 
@@ -42,41 +54,105 @@ MESSAGES: dict[str, tuple[int, str, str]] = {
                 "It opens within {m} m of the place. If your location is off, tap 'I'm here'."),
     "PHOTO_MISSION_SKIP_ONLY": (422, "사진 제출은 아직 준비 중이에요. 이번에는 건너뛰기를 눌러 주세요.",
                                 "Photo upload isn't ready yet. Please skip this mission for now."),
+    # ---- B10: 주소·메서드가 틀린 요청 (FastAPI 기본 {"detail": ...} 대신)
+    "BAD_REQUEST": (400, "요청을 처리할 수 없어요. 앱을 최신으로 바꿔 다시 시도해 주세요.",
+                    "We couldn't process this request. Please update the app and try again."),
+    "NOT_FOUND": (404, "없는 주소예요. 앱을 최신으로 바꿔 다시 시도해 주세요.",
+                  "This address doesn't exist. Please update the app and try again."),
+    "METHOD_NOT_ALLOWED": (405, "이 주소에서는 쓸 수 없는 요청 방식이에요.",
+                           "This request method isn't allowed for this address."),
     "INTERNAL_ERROR": (500, "서버에 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.",
                        "Something went wrong on the server. Please try again in a moment."),
 }
 
 
 class ApiError(Exception):
-    def __init__(self, code: str, detail: str = "", **fmt):
-        status, ko, en = MESSAGES[code]
+    def __init__(self, code: str, detail: str = "", *, status: int | None = None, **fmt):
+        default_status, ko, en = MESSAGES[code]
         super().__init__(f"{code}: {detail}" if detail else code)
-        self.code, self.status = code, status
+        self.code, self.status = code, status or default_status
         self.message_ko, self.message_en = ko.format(**fmt), en.format(**fmt)
-        self.detail = detail  # 로그용 (응답에는 넣지 않는다)
+        self.detail = detail  # 로그용 (응답에는 넣지 않는다). 위치·키·여행 코드 원문을 넣지 않는다
+
+
+REQUEST_ID_HEADER = "X-Request-Id"
+_CLIENT_ID = re.compile(r"[A-Za-z0-9_.-]{6,64}")  # 앱이 보낸 id는 이 모양일 때만 이어 쓴다
+_HTTP_CODES = {400: "BAD_REQUEST", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}
 
 
 def new_request_id() -> str:
     return "req_" + uuid.uuid4().hex[:12]
 
 
-def error_response(err: ApiError) -> JSONResponse:
-    rid = new_request_id()
-    log.warning("%s %s %s", rid, err.code, err.detail)
+def request_id_of(request: Request) -> str:
+    rid = getattr(request.state, "request_id", None)
+    if rid is None:  # 미들웨어를 거치지 않은 경우
+        rid = request.state.request_id = new_request_id()
+    return rid
+
+
+def error_response(err: ApiError, request: Request) -> JSONResponse:
+    rid = request_id_of(request)
+    log.warning("%s %s %s %s", rid, err.status, err.code, err.detail)
     return JSONResponse(
         status_code=err.status,
         content={"code": err.code, "message_ko": err.message_ko, "message_en": err.message_en,
                  "request_id": rid},
+        headers={REQUEST_ID_HEADER: rid},
     )
 
 
+def route_template(request: Request) -> str:
+    """실제 경로 대신 경로 틀. 맞는 주소가 없으면 '-' (들어온 경로 문자열은 로그에 남기지 않는다)."""
+    return getattr(request.scope.get("route"), "path", None) or "-"
+
+
+def _where(exc: BaseException) -> str:
+    """처리 못 한 예외는 종류와 마지막 위치만 (메시지에는 DB 값·요청 값이 섞일 수 있다)."""
+    frames = traceback.extract_tb(exc.__traceback__)
+    if not frames:
+        return type(exc).__name__
+    last = frames[-1]
+    path = last.filename.replace("\\", "/").rsplit("/apps/api/", 1)[-1]
+    return f"{type(exc).__name__} at {path}:{last.lineno}"
+
+
 def install_error_handlers(app: FastAPI) -> None:
+    # uvicorn 접근 로그는 실제 경로(여행 코드)를 찍는다 → 끄고 아래 미들웨어가 경로 틀로 남긴다.
+    # uvicorn은 앱을 불러오기 전에 로그 설정을 하므로 여기서 꺼도 유지된다.
+    logging.getLogger("uvicorn.access").disabled = True
+
+    @app.middleware("http")
+    async def _request_id(request: Request, call_next):
+        sent = request.headers.get(REQUEST_ID_HEADER, "")
+        rid = request.state.request_id = sent if _CLIENT_ID.fullmatch(sent) else new_request_id()
+        t0 = time.monotonic()
+        try:
+            response = await call_next(request)
+        except Exception as e:  # 어떤 예외든 계약 모양 500으로 (메시지는 로그에도 남기지 않는다)
+            log.error("%s 500 INTERNAL_ERROR %s", rid, _where(e))
+            response = error_response(ApiError("INTERNAL_ERROR"), request)
+        response.headers[REQUEST_ID_HEADER] = rid
+        log.info("%s %s %s %s %dms", rid, request.method, route_template(request), response.status_code,
+                 (time.monotonic() - t0) * 1000)
+        return response
+
     @app.exception_handler(ApiError)
-    async def _api_error(_: Request, exc: ApiError):
-        return error_response(exc)
+    async def _api_error(request: Request, exc: ApiError):
+        return error_response(exc, request)
 
     @app.exception_handler(RequestValidationError)
-    async def _bad_request(_: Request, exc: RequestValidationError):
+    async def _bad_request(request: Request, exc: RequestValidationError):
         # 어느 칸이 틀렸는지만 로그에 (값은 남기지 않는다)
         where = ", ".join(".".join(str(p) for p in e.get("loc", ())) for e in exc.errors())
-        return error_response(ApiError("VALIDATION_ERROR", where))
+        return error_response(ApiError("VALIDATION_ERROR", where), request)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_error(request: Request, exc: StarletteHTTPException):
+        code = _HTTP_CODES.get(exc.status_code)
+        if code is None:
+            code = "INTERNAL_ERROR" if exc.status_code >= 500 else "BAD_REQUEST"
+        response = error_response(ApiError(code, f"http {exc.status_code}", status=exc.status_code), request)
+        for k, v in (exc.headers or {}).items():  # 405의 Allow 헤더 등
+            response.headers.setdefault(k, v)
+        return response
