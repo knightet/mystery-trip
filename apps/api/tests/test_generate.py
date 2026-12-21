@@ -325,6 +325,38 @@ def test_with_llm_settings_tries_agent_pipeline(monkeypatch):
     assert gen.load_pipeline() == (fake.generate_courses, "agent")
 
 
+def test_agent_pipeline_is_called_through_run_generation(client, repo, monkeypatch):
+    """AI 파이프라인은 같은 모듈의 run_generation으로 부른다 (남은 시간 넘기기, 기록 남기기)."""
+    import sys
+    import types
+    from types import SimpleNamespace
+
+    good = good_plans(repo)
+    seen = {}
+    fake = types.ModuleType("fake_agent_pipeline")
+
+    def generate_courses(request, tools):
+        raise AssertionError("run_generation이 있으면 이건 부르지 않는다")
+
+    def run_generation(request, tools, *, deadline_sec=None):
+        seen["deadline_sec"] = deadline_sec
+        checks = [tools.validate_plan(p) for p in good]
+        glog = SimpleNamespace(model="m-1", prompt_version="course_planner_system.v2", seed=777,
+                               reason=None, reason_ko=None, llm_calls=2, replan_notes=["휴관으로 교체"])
+        return SimpleNamespace(result=PlanResult(ok=True, plans=good, checks=checks, attempts=2), log=glog)
+
+    generate_courses.__module__ = fake.__name__
+    fake.generate_courses, fake.run_generation = generate_courses, run_generation
+    monkeypatch.setitem(sys.modules, fake.__name__, fake)
+    client.deps.pipeline, client.deps.pipeline_name, client.deps.timeout_sec = generate_courses, "agent", 30
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 200, r.text
+    assert 0 < seen["deadline_sec"] <= 30
+    row = client.deps.store.rows[r.json()["generation_id"]]
+    assert (row["model"], row["prompt_version"], row["seed"]) == ("m-1", "course_planner_system.v2", 777)
+    assert row["attempts"] == 2
+
+
 # ---------------------------------------------------------------- 다음 지역으로 다시
 def test_region_without_three_courses_moves_to_next_region(client, repo, monkeypatch):
     """DEMO_REGION이 없으면 뽑힌 지역에서 3개가 안 나올 때 다른 지역을 이어서 해 본다."""
