@@ -69,3 +69,16 @@ def test_place_rows_marks_monday_closure_and_age():
     assert rows["엑스포다리·엑스포시민광장 야경"]["status"] == "장소 풀에 없음"  # 테스트 장소 묶음에 없음
     text = dc.render(list(rows.values()), days, ["- D2 …"], [], date(2026, 12, 24))
     assert "14일 전 ⚠️ 다시 확인" in text and "| D2 | 이응노미술관 |" in text
+
+
+def test_clean_stops_moves_source_to_note():
+    from scripts.ingest.clean_stops import plan_change
+
+    src = "시민천문대 정류장(604번) (출처: https://djstar.kr/theme/s007/index/about_04.php)"
+    assert plan_change(src, "좌표 출처: TourAPI") == (
+        "시민천문대 정류장(604번)",
+        "좌표 출처: TourAPI; 하차 정류장 출처: https://djstar.kr/theme/s007/index/about_04.php")
+    assert plan_change(src, None)[1] == "하차 정류장 출처: https://djstar.kr/theme/s007/index/about_04.php"
+    assert plan_change("공주시 봉황산1길 1-2. 정류장 확인 필요", None) is None  # 사람이 조사
+    assert plan_change("대흥동성당 정류장(31번)", None) is None  # 이미 깨끗함
+    assert plan_change(None, None) is None
