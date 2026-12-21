@@ -8,6 +8,12 @@
     <string name="map_places">Map of the places so far: %1$s</string>
     <string name="map_failed">The map could not be loaded. Everything else still works</string>
     <string name="map_way">The dotted line points towards the next stop</string>
+    <string name="map_closer">Zoom in</string>
+    <string name="map_farther">Zoom out</string>
+    <string name="map_whole">Show everything</string>
+    <string name="map_size">Map size</string>
+    <string name="map_larger">make larger</string>
+    <string name="map_smaller">make smaller</string>
     <string name="alert_channel">Time to head home</string>
     <string name="alert_off">Notifications are off. We can only tell you when to head home while the app is open</string>
     <string name="turn_on">Turn on</string>
@@ -119,6 +125,8 @@
     <!-- Trip -->
     <string name="trip_heading">On the way to stop %1$d</string>
     <string name="trip_planned_arrival">You should be there around %1$s</string>
+    <string name="trip_buses">Buses stopping nearby: %1$s</string>
+    <string name="trip_buses_more">Buses stopping nearby: %1$s and %2$d more</string>
     <string name="trip_arrived">I\'m here</string>
     <string name="arrival_not_allowed">Turn on location and the place opens when you get there. We use it only for that and never store it</string>
     <string name="arrival_switched_off">Location is off on this phone. With it on, the place opens when you get there</string>
