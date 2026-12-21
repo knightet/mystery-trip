@@ -3,6 +3,7 @@ package com.taetaeso.mysterytrip.ui.generating
 import com.taetaeso.mysterytrip.data.ApiException
 import com.taetaeso.mysterytrip.data.Contracts
 import com.taetaeso.mysterytrip.data.CoursePlanner
+import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.FakeTripApi
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.TripWish
@@ -74,7 +75,7 @@ class GeneratingViewModelTest {
         server.problem = IOException()
         val model = open()
         advanceTimeBy(21.seconds)
-        assertEquals(State.Failed(null), model.state)
+        assertEquals(State.Failed(Failure(offline = true)), model.state)
 
         server.problem = null
         model.generate()
@@ -89,7 +90,7 @@ class GeneratingViewModelTest {
         server.problem = ApiException(error)
         val model = open()
         advanceTimeBy(21.seconds)
-        assertEquals(State.Failed(error), model.state)
+        assertEquals(State.Failed(Failure(error)), model.state)
     }
 
     @Test

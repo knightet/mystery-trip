@@ -3,6 +3,7 @@ package com.taetaeso.mysterytrip.ui.trip
 import com.taetaeso.mysterytrip.alert.ReturnAlert
 import com.taetaeso.mysterytrip.data.Contracts
 import com.taetaeso.mysterytrip.data.FakeTripApi
+import com.taetaeso.mysterytrip.data.MemoryStore
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.TripDiary
 import com.taetaeso.mysterytrip.data.model.ArriveRequest
@@ -71,7 +72,7 @@ class TripViewModelTest {
 
     private val server = Server()
     private val alert = Alert()
-    private val diary = TripDiary()
+    private val diary = TripDiary(MemoryStore(TripDiary.Page()))
 
     private suspend fun depart(): TripViewModel {
         val code = server.createTrip(TripCreateRequest("any", 0, RevealMode.PARTIAL)).shareCode

@@ -35,14 +35,18 @@ import com.taetaeso.mysterytrip.ui.trip.finishedSteps
 
 /** When to leave for home. Opens after the last place, or earlier from the banner. */
 @Composable
-fun ReturnScreen(code: String, onBack: (() -> Unit)?, onFinished: () -> Unit) {
+fun ReturnScreen(code: String, onBack: (() -> Unit)?, onFinished: () -> Unit, onGone: () -> Unit) {
     val app = mysteryTripApp()
     val model = viewModel { ReturnViewModel(app.tripApi, app.returnAlert, code) }
     val trip = model.trip
 
     LaunchedEffect(model.over) { if (model.over) onFinished() }
 
-    if (trip == null) WaitingScreen(model.failure, onRetry = model::load) else WayHome(model, trip, app.diary.course, onBack)
+    if (trip == null) {
+        WaitingScreen(model.failure, onRetry = model::load, onGone = onGone)
+    } else {
+        WayHome(model, trip, app.diary.course, onBack)
+    }
 }
 
 @Composable

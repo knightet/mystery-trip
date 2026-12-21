@@ -10,7 +10,7 @@ API_BASE_URL=http://10.0.2.2:8000/api/v1/
 USE_FAKE_API=true
 
 # Release builds only, and only on the computer that builds the APK to hand in. See docs/android_build.md.
-# Use / in the path, also on Windows. Keep the key file outside this repository.
+# Write the path like C\:/Users/me/mysterytrip-release.jks. Keep the key file outside this repository.
 RELEASE_STORE_FILE=
 RELEASE_STORE_PASSWORD=
 RELEASE_KEY_ALIAS=mysterytrip

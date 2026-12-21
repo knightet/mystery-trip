@@ -149,7 +149,7 @@ class TripViewModel(
         action: MissionAction,
         answer: String? = null,
         read: (suspend () -> ByteArray?)? = null,
-        onPassed: () -> Unit = {},
+        onPassed: suspend () -> Unit = {},
     ) {
         val seq = place?.seq ?: return
         working(Work.SENDING) {

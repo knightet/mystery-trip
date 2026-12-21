@@ -6,8 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.taetaeso.mysterytrip.data.CoursePlanner
+import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.attempt
-import com.taetaeso.mysterytrip.data.model.ApiError
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -19,8 +19,7 @@ class GeneratingViewModel(private val planner: CoursePlanner, private val lang: 
         /** The server reports no progress, so [stage] only follows the time that has passed. */
         data class Working(val stage: Stage) : State
 
-        /** [error] is what the server said, null when it could not be reached at all. */
-        data class Failed(val error: ApiError?) : State
+        data class Failed(val failure: Failure) : State
         data object Done : State
 
         /** Android closed the app in between, and the wish is gone. */
@@ -47,7 +46,7 @@ class GeneratingViewModel(private val planner: CoursePlanner, private val lang: 
             }
             val failure = attempt { planner.generate(lang) }
             clock.cancel()
-            state = if (failure == null) State.Done else State.Failed(failure.error)
+            state = if (failure == null) State.Done else State.Failed(failure)
         }
     }
 

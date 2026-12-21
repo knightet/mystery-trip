@@ -3,7 +3,7 @@ package com.taetaeso.mysterytrip.ui.parts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.taetaeso.mysterytrip.R
-import com.taetaeso.mysterytrip.data.model.ApiError
+import com.taetaeso.mysterytrip.data.Failure
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -30,10 +30,10 @@ fun duration(minutes: Int): String {
 fun dayText(date: LocalDate): String =
     date.format(DateTimeFormatter.ofPattern(stringResource(R.string.day_pattern), Locale.forLanguageTag(screenLanguage())))
 
-/** What to tell the traveller about a failure. Null means the server could not be reached. */
+/** What to tell the traveller. The server writes its own messages. */
 @Composable
-fun ApiError?.message(): String = when {
-    this == null -> stringResource(R.string.no_connection)
-    screenLanguage() == "en" -> messageEn
-    else -> messageKo
+fun Failure.message(): String = when {
+    error == null -> stringResource(if (offline) R.string.no_connection else R.string.no_answer)
+    screenLanguage() == "en" -> error.messageEn
+    else -> error.messageKo
 }

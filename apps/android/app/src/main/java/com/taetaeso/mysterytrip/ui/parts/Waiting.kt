@@ -26,13 +26,27 @@ import java.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** In place of a screen that has nothing to show yet: still asking, or it went wrong. */
+/**
+ * In place of a trip screen that has nothing to show yet: still asking, or it went wrong.
+ *
+ * @param onGone leads away from a trip the server no longer knows
+ */
 @Composable
-fun WaitingScreen(failure: Failure?, onRetry: () -> Unit) {
+fun WaitingScreen(failure: Failure?, onRetry: () -> Unit, onGone: () -> Unit) {
     ScreenFrame(
-        headline = stringResource(if (failure == null) R.string.loading else R.string.loading_failed),
+        headline = stringResource(
+            when {
+                failure == null -> R.string.loading
+                failure.tripGone -> R.string.trip_gone
+                else -> R.string.loading_failed
+            },
+        ),
         buttons = {
-            if (failure != null) MainButton(stringResource(R.string.try_again), onRetry, Modifier.weight(1f))
+            when {
+                failure == null -> Unit
+                failure.tripGone -> MainButton(stringResource(R.string.summary_next), onGone, Modifier.weight(1f))
+                else -> MainButton(stringResource(R.string.try_again), onRetry, Modifier.weight(1f))
+            }
         },
     ) {
         if (failure == null) {
@@ -51,7 +65,7 @@ fun WaitingScreen(failure: Failure?, onRetry: () -> Unit) {
 fun FailureText(failure: Failure?) {
     if (failure == null) return
     Text(
-        failure.error.message(),
+        failure.message(),
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         style = Lettering.note,
         color = SecretTheme.colors.warning,

@@ -46,7 +46,7 @@ import com.taetaeso.mysterytrip.ui.trip.TripViewModel.Work
 
 /** Night on the way to a secret place, day once the traveller is there. */
 @Composable
-fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit) {
+fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit, onGone: () -> Unit) {
     val app = mysteryTripApp()
     val model = viewModel { TripViewModel(app.tripApi, app.diary, app.returnAlert, app.catalog.arrivalRadius, code) }
     val trip = model.trip
@@ -56,7 +56,7 @@ fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit) {
     LaunchedEffect(finished) { if (finished) onFinished() }
 
     when {
-        trip == null -> SecretTheme(Night) { WaitingScreen(model.failure, onRetry = model::load) }
+        trip == null -> SecretTheme(Night) { WaitingScreen(model.failure, onRetry = model::load, onGone = onGone) }
         place == null -> SecretTheme(Night) { OnTheWay(model, trip, onWayHome) }
         else -> Box {
             SecretTheme(Day, darkTop = true) { PlacePage(model, trip, place, onWayHome) }

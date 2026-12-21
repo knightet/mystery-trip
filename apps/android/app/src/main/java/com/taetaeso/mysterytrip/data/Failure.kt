@@ -2,9 +2,20 @@ package com.taetaeso.mysterytrip.data
 
 import com.taetaeso.mysterytrip.data.model.ApiError
 import kotlinx.coroutines.CancellationException
+import java.io.IOException
+import java.net.SocketTimeoutException
 
-/** Something asked of the server went wrong. [error] is what it said, null when it could not be reached. */
-data class Failure(val error: ApiError?)
+/**
+ * Something asked of the server went wrong.
+ *
+ * @param error what the server said, null when it did not say anything we understand
+ * @param offline the server could not be reached at all
+ */
+data class Failure(val error: ApiError? = null, val offline: Boolean = false) {
+
+    /** The server does not know the trip (any more). Asking again will not help. */
+    val tripGone: Boolean get() = error?.code == "TRIP_NOT_FOUND"
+}
 
 /** Runs [ask] and returns what went wrong, or null when it went well. */
 suspend fun attempt(ask: suspend () -> Unit): Failure? =
@@ -15,6 +26,10 @@ suspend fun attempt(ask: suspend () -> Unit): Failure? =
         throw e
     } catch (e: ApiException) {
         Failure(e.error)
+    } catch (_: SocketTimeoutException) {
+        Failure()
+    } catch (_: IOException) {
+        Failure(offline = true)
     } catch (_: Exception) {
-        Failure(null)
+        Failure()
     }

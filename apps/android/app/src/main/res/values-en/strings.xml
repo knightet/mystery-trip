@@ -23,6 +23,8 @@
     <string name="cancel">Cancel</string>
     <string name="try_again">Try again</string>
     <string name="no_connection">We could not connect. Please try again in a moment</string>
+    <string name="no_answer">The server is not answering. Please try again in a moment</string>
+    <string name="trip_gone">We could not find this trip</string>
     <string name="about">about %1$s</string>
     <string name="per_person">%1$s each</string>
     <string name="won">₩%1$,d</string>

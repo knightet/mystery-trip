@@ -91,7 +91,7 @@ private fun HatChoice(model: CoursesViewModel, offer: GenerateResponse, catalog:
             offer.cards[index],
             catalog,
             leaving = model.work == Work.LEAVING,
-            failure = model.failure?.let { it.error.message() },
+            failure = model.failure?.let { it.message() },
             onClose = { if (model.hide()) scope.launch { table.close() } },
             onLeave = model::leave,
         )
