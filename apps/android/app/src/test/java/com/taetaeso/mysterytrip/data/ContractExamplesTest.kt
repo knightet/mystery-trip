@@ -50,6 +50,7 @@ class ContractExamplesTest {
             "trip_create_request" to parse<TripCreateRequest>("trip_create_request"),
             "trip_create_response" to parse<TripCreateResponse>("trip_create_response"),
             "trip_public" to parse<TripPublic>("trip_public"),
+            "trip_public_partial" to parse<TripPublic>("trip_public_partial"),
             "arrive_request" to parse<ArriveRequest>("arrive_request"),
             "arrive_response" to parse<ArriveResponse>("arrive_response"),
             "mission_request" to parse<MissionRequest>("mission_request"),
@@ -91,6 +92,20 @@ class ContractExamplesTest {
         assertEquals(listOf("2", "30", "33-1", "102"), (steps.first() as TripStep.Open).busNumbers)
         assertTrue(steps.drop(1).all { it is TripStep.Locked })
         assertEquals("성심당 본점", parse<ArriveResponse>("arrive_response").step.name)
+    }
+
+    @Test
+    fun `places ahead are named only when the trip shows them from the start`() {
+        fun names(example: String) = parse<TripPublic>(example).steps.map {
+            when (it) {
+                is TripStep.Locked -> it.name
+                is TripStep.Open -> it.name
+                is TripStep.Revealed -> it.name
+            }
+        }
+
+        assertTrue(names("trip_public").none { it == null })
+        assertTrue(names("trip_public_partial").all { it == null })
     }
 
     @Test
