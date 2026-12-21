@@ -31,6 +31,7 @@
       }
     ],
     "leave_last_place_by": "2026-12-28T17:15:00+09:00",
-    "return_alert_at": "2026-12-28T16:45:00+09:00"
+    "return_alert_at": "2026-12-28T16:45:00+09:00",
+    "return_bus": null
   }
 }
