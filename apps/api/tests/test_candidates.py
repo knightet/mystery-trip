@@ -1,0 +1,126 @@
+"""list_candidates·운영시간 판단 (가짜 저장소, DB 없이)."""
+
+from datetime import date, datetime
+
+import pytest
+from agent_io import Candidate, GenerateRequest
+
+from app.candidates import NoRegionAvailable, choose_region, list_candidates, region_ready
+from app.clock import KST
+from app.config import rules
+from app.opening import HolidayCalendar, day_status
+from app.paths import REPO_ROOT
+from app.repo import FakePlaceRepo
+
+DEV = REPO_ROOT / "apps" / "api" / "tests" / "fixtures" / "places_dev.json"
+
+
+@pytest.fixture
+def repo():
+    return FakePlaceRepo.from_json(DEV)
+
+
+def req(d: str, budget=30000, seed=1):
+    day = date.fromisoformat(d)
+    return GenerateRequest(
+        male_count=1, female_count=1, budget_per_person=budget, trip_date=day,
+        depart_after=datetime(day.year, day.month, day.day, 9, 0, tzinfo=KST),
+        return_by=datetime(day.year, day.month, day.day, 21, 0, tzinfo=KST),
+        intensity="NORMAL", reveal_mode="PARTIAL", seed=seed,
+    )
+
+
+def names(result):
+    return {c.name.removeprefix("가짜 장소 ") for c in result.candidates}
+
+
+def test_returns_agent_io_candidates(repo, monkeypatch):
+    monkeypatch.delenv("DEMO_REGION", raising=False)
+    res = list_candidates(req("2026-12-22"), repo)  # 화요일
+    assert res.region == "대전"
+    assert all(isinstance(c, Candidate) for c in res.candidates)
+    assert "M 이용료 모름" not in names(res)  # 이용료 모름 → 뺌
+    assert "N 좌표 없음" not in names(res)  # 확인필요 → 후보 아님
+    reasons = {e["name"]: e["reason"] for e in res.excluded}
+    assert reasons["가짜 장소 M 이용료 모름"] == "이용료 모름"
+
+
+def test_monday_closures(repo):
+    res = list_candidates(req("2026-12-21"), repo, region="대전")  # 월요일
+    got = names(res)
+    for closed in ["A 박물관", "B 미술관", "F 고택", "H 찻집", "I 국밥집"]:
+        assert closed not in got
+    assert {"C 공원", "J 빵집", "E 체험장"} <= got
+
+
+def test_second_fourth_monday_and_holiday(repo):
+    cal = HolidayCalendar(repo.holidays())
+    g = next(p for p in repo.places() if p.name.endswith("G 전시관"))
+    assert not day_status(g, date(2026, 12, 28), cal, rules()).is_open  # 넷째 월요일
+    assert day_status(g, date(2026, 12, 21), cal, rules()).is_open  # 셋째 월요일
+    assert not day_status(g, date(2026, 12, 25), cal, rules()).is_open  # 성탄절(금)
+
+
+def test_shift_if_holiday(repo):
+    """월요일이 공휴일이면 그날은 열고 다음 날 쉰다 (가짜 공휴일로 확인)."""
+    from app.repo import Holiday
+
+    cal = HolidayCalendar([Holiday(date(2027, 1, 4), "가짜 공휴일", "other")])  # 월요일
+    a = next(p for p in repo.places() if p.name.endswith("A 박물관"))
+    assert day_status(a, date(2027, 1, 4), cal, rules()).is_open
+    assert not day_status(a, date(2027, 1, 5), cal, rules()).is_open
+
+
+def test_holiday_hours_and_break_windows(repo):
+    cal = HolidayCalendar(repo.holidays())
+    e = next(p for p in repo.places() if p.name.endswith("E 체험장"))
+    st = day_status(e, date(2026, 12, 25), cal, rules())  # 금요일이지만 공휴일 → 공휴일 행
+    assert st.windows[0].open_at.hour == 12
+    i = next(p for p in repo.places() if p.name.endswith("I 국밥집"))
+    st = day_status(i, date(2026, 12, 22), cal, rules())
+    assert [(w.open_at.hour, w.close_at.hour) for w in st.windows] == [(9, 15), (17, 20)]
+    assert st.windows[0].last_entry_at is None  # 브레이크 앞 구간
+    assert st.windows[1].last_entry_at.hour == 19  # 닫기 60분 전 (rules.json)
+
+
+def test_new_year_closed(repo):
+    res = list_candidates(req("2027-01-01"), repo, region="대전")
+    assert "F 고택" not in names(res)
+
+
+def test_budget_filter(repo):
+    res = list_candidates(req("2026-12-22", budget=10000), repo, region="대전")
+    assert "E 체험장" not in names(res)  # 15,000원
+
+
+def test_region_threshold(repo, monkeypatch):
+    monkeypatch.delenv("DEMO_REGION", raising=False)
+    assert region_ready(repo.places(region="대전"), rules())
+    assert not region_ready(repo.places(region="공주"), rules())
+    assert choose_region(repo, seed=7, rules=rules()) == "대전"
+    with pytest.raises(NoRegionAvailable):
+        choose_region(FakePlaceRepo(), seed=1, rules=rules())
+
+
+def test_demo_region_env(repo, monkeypatch):
+    monkeypatch.setenv("DEMO_REGION", "대전")
+    assert choose_region(FakePlaceRepo(), seed=1, rules=rules()) == "대전"
+    monkeypatch.setenv("DEMO_REGION", "서울")
+    with pytest.raises(NoRegionAvailable):
+        choose_region(repo, seed=1, rules=rules())
+
+
+def test_open_windows_are_kst(repo):
+    res = list_candidates(req("2026-12-22"), repo, region="대전")
+    a = next(c for c in res.candidates if c.name.endswith("A 박물관"))
+    assert a.open_windows[0].open_at.utcoffset().total_seconds() == 9 * 3600
+    assert a.open_windows[0].last_entry_at.hour == 17
+
+
+def test_food_without_fee_counts_as_free():
+    from app.candidates import admission_fee
+    from app.repo.places import place_from
+
+    base = {"id": "x", "name": "가짜 식당", "region": "대전", "status": "검증완료", "fee_adult": None}
+    assert admission_fee(place_from({**base, "categories": ["맛집·카페"]})) == 0
+    assert admission_fee(place_from({**base, "categories": ["액티비티"]})) is None

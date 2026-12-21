@@ -4,6 +4,17 @@ Supabase(PostgreSQL 15+) 스키마와 seed. 근거는 `docs/schema_draft.md`.
 
 ## 적용
 
+한 번에: 저장소 루트 `.env`에 `DATABASE_URL`(Supabase Session pooler)을 넣고
+
+```powershell
+.venv\Scripts\python -m scripts.db_setup
+```
+
+마이그레이션 → seed → 노션 가져오기 → 직접 입력 좌표 → 점검을 차례로 한다. 몇 번 돌려도 결과가 같다.
+코드에서 쓰는 법은 `docs/db_usage.md`.
+
+손으로 할 때:
+
 1. Supabase → SQL Editor에 `migrations/0001_init.sql`을 붙여 넣고 Run. 두 번 Run해도 오류가 없어야 한다.
 2. `seed/holidays.sql` Run → holidays 2행.
 3. 장소·교통·예시 코스는 `scripts/ingest/notion_import.py`로 넣는다 (B3).

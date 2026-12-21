@@ -6,6 +6,8 @@
 
 - 좌표는 TourAPI 또는 팀이 직접 넣은 값만 쓴다. 카카오·네이버·구글 지도 값은 쓰지 않는다.
 - 이름이 딱 하나 맞을 때만 넣는다. 여러 개·0개면 out/coords_review.csv로 남기고 사람이 고른다.
+- 사람이 고른 TourAPI 결과는 data/raw/coords_tourapi_pick.csv(name,region,contentid,title,lat,lng)에 적는다.
+  lat·lng는 그 contentid 응답의 mapy·mapx 그대로. 이 파일이 자동 검색보다 먼저다.
 - 좌표가 들어가고 노션 상태가 '검증 완료'인 장소만 status='검증완료'로 올린다.
 - 엔드포인트 주소는 공공데이터포털 승인 화면의 주소를 .env TOUR_API_SEARCH_URL에 넣는다
   (KorService1/2 버전 차이 때문에 코드에 박지 않는다). 키는 TOUR_API_KEY.
@@ -127,16 +129,39 @@ def load_manual(path: Path) -> dict[tuple[str, str], dict]:
     return out
 
 
+def load_picks(path: Path) -> dict[tuple[str, str], dict]:
+    """coords_tourapi_pick.csv: 사람이 coords_review.csv 후보에서 고른 TourAPI 결과."""
+    if not path.exists():
+        return {}
+    out = {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            try:
+                lat, lng = float(row["lat"]), float(row["lng"])
+            except (KeyError, ValueError):
+                continue
+            if not in_korea(lat, lng) or not (row.get("contentid") or "").strip():
+                continue
+            out[(row["name"].strip(), row["region"].strip())] = {
+                "lat": lat, "lng": lng, "contentid": row["contentid"].strip(), "title": row.get("title", "")}
+    return out
+
+
 # ---------------------------------------------------------------- 실행
-def resolve(places: list[dict], fetch: Callable[[str], dict] | None, manual: dict) -> tuple[list[dict], list[dict]]:
-    """places: [{id?, name, region}] → (좌표 정해진 행, 사람이 볼 행)."""
+def resolve(places: list[dict], fetch: Callable[[str], dict] | None, manual: dict,
+            picks: dict | None = None) -> tuple[list[dict], list[dict]]:
+    """places: [{id?, name, region}] → (좌표 정해진 행, 사람이 볼 행). 순서: 고른 값 → 자동 검색 → 직접 입력."""
     done, review = [], []
     today = date.today().isoformat()
+    picks = picks or {}
     for p in places:
         name, region = p["name"], p["region"]
         got = None
         cands: list[dict] = []
-        if fetch:
+        if pk := picks.get((name, region)):
+            got = {"lat": pk["lat"], "lng": pk["lng"], "coord_source": "tourapi",
+                   "source_url": f"TourAPI contentid={pk['contentid']}", "title": pk["title"]}
+        elif fetch:
             keyword = re.sub(r"\([^)]*\)", "", name).split("·")[0].strip()
             item, cands = match_tour(name, region, tour_items(fetch(keyword)))
             if item and (c := tour_coords(item)):
@@ -161,11 +186,11 @@ def apply_db(done: list[dict], dsn: str) -> dict:
     import psycopg
 
     n = 0
-    with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+    with psycopg.connect(dsn, prepare_threshold=None) as conn, conn.cursor() as cur:
         for d in done:
             cur.execute(
                 """update places set lat = %s, lng = %s, coord_source = %s,
-                       note = concat_ws('; ', nullif(note, ''), %s)
+                       note = concat_ws('; ', nullif(note, ''), %s::text)
                    where name = %s and region = %s and lat is null""",
                 [d["lat"], d["lng"], d["coord_source"], f"좌표 출처: {d['source_url']} ({d['checked_at']})",
                  d["name"], d["region"]],
@@ -185,7 +210,7 @@ def load_targets(args, dsn: str | None) -> list[dict]:
                 for r in data["places"] if r["place"]["lat"] is None and r["place"]["status"] != "제외"]
     import psycopg
 
-    with psycopg.connect(dsn) as conn:
+    with psycopg.connect(dsn, prepare_threshold=None) as conn:
         rows = conn.execute("select name, region from places where lat is null and status <> '제외'").fetchall()
     return [{"name": n, "region": r} for n, r in rows]
 
@@ -207,6 +232,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--apply", action="store_true", help="DB에 좌표를 쓰고 검증완료로 올림")
     ap.add_argument("--from-preview", action="store_true", help="DB 대신 out/import_preview.json에서 대상 읽기")
     ap.add_argument("--manual", type=Path, default=RAW / "coords_manual.csv")
+    ap.add_argument("--picks", type=Path, default=RAW / "coords_tourapi_pick.csv")
     args = ap.parse_args(argv)
 
     dsn = os.getenv("DATABASE_URL")
@@ -218,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             fetch = make_tour_fetch(url, key)
     targets = load_targets(args, dsn)
-    done, review = resolve(targets, fetch, load_manual(args.manual))
+    done, review = resolve(targets, fetch, load_manual(args.manual), load_picks(args.picks))
     write_csv(OUT / "coords_result.csv", done,
               ["name", "region", "lat", "lng", "coord_source", "source_url", "title", "checked_at"])
     write_csv(OUT / "coords_review.csv", review, ["name", "region", "reason", "candidates"])

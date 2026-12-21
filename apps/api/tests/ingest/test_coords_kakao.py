@@ -74,3 +74,25 @@ def test_kakao_resolve_writes_no_coords_or_names():
     done, _ = kakao_ids.resolve([{"name": "성심당 본점", "region": "대전"}], lambda q, lat, lng: docs)
     assert set(done[0]) == {"name", "region", "kakao_place_id", "kakao_place_url"}
     assert done[0]["name"] == "성심당 본점"  # 우리 장소 이름 (카카오 이름 아님)
+
+
+def test_picks_win_over_search_and_bad_rows_dropped(tmp_path):
+    pick = tmp_path / "coords_tourapi_pick.csv"
+    pick.write_text(
+        "name,region,contentid,title,lat,lng\n"
+        "성심당 본점,대전,1796079,성심당,36.3276854798,127.4272238276\n"
+        "뒤바뀐 곳,대전,1,x,127.4,36.3\n"
+        "번호 없음,대전,,x,36.3,127.4\n",
+        encoding="utf-8",
+    )
+    picks = tourapi_coords.load_picks(pick)
+    assert set(picks) == {("성심당 본점", "대전")}
+
+    def fetch(_k):
+        raise AssertionError("고른 값이 있으면 검색하지 않는다")
+
+    done, review = tourapi_coords.resolve([{"name": "성심당 본점", "region": "대전"}], fetch, {}, picks)
+    assert not review
+    assert done[0]["coord_source"] == "tourapi"
+    assert done[0]["source_url"] == "TourAPI contentid=1796079"
+    assert (round(done[0]["lat"], 4), round(done[0]["lng"], 4)) == (36.3277, 127.4272)

@@ -248,33 +248,38 @@ def write_db(records: list[dict], transit: list[dict], dsn: str) -> dict:
                         when places.status = '제외' then '제외'
                         else excluded.status end
         returning id"""
-    with psycopg.connect(dsn) as conn, conn.cursor() as cur:
-        for rec in records:
-            p = rec["place"]
-            cur.execute(place_sql, [p[c] for c in cols])
-            pid = cur.fetchone()[0]
-            counts["places"] += 1
-            for table, rows, rcols in (("place_hours", rec["hours"], HOUR_COLS),
-                                       ("closure_rules", rec["closures"], RULE_COLS),
-                                       ("place_missions", rec["missions"], MISSION_COLS)):
-                cur.execute(f"delete from {table} where place_id = %s", [pid])
-                for r in rows:
-                    cur.execute(
-                        f"insert into {table} (place_id, {', '.join(rcols)}) "
-                        f"values (%s, {', '.join('%s' for _ in rcols)})",
-                        [pid] + [r.get(c) for c in rcols],
-                    )
-                    counts[table] += 1
+    # 원격 풀러에서 왕복을 줄이려고 executemany(파이프라인)로 묶어 보낸다
+    with psycopg.connect(dsn, prepare_threshold=None) as conn, conn.cursor() as cur:
+        cur.executemany(place_sql, [[rec["place"][c] for c in cols] for rec in records], returning=True)
+        pids = []
+        while True:
+            pids.append(cur.fetchone()[0])
+            if not cur.nextset():
+                break
+        counts["places"] = len(pids)
+        for table, key_, rcols in (("place_hours", "hours", HOUR_COLS),
+                                   ("closure_rules", "closures", RULE_COLS),
+                                   ("place_missions", "missions", MISSION_COLS)):
+            cur.execute(f"delete from {table} where place_id = any(%s)", [pids])
+            rows = [[pid] + [r.get(c) for c in rcols] for pid, rec in zip(pids, records, strict=True)
+                    for r in rec[key_]]
+            if rows:
+                cur.executemany(
+                    f"insert into {table} (place_id, {', '.join(rcols)}) "
+                    f"values (%s, {', '.join('%s' for _ in rcols)})",
+                    rows,
+                )
+            counts[table] = len(rows)
         key = ["region", "direction", "mode", "from_terminal", "to_terminal"]
         tupd = ", ".join(f"{c} = excluded.{c}" for c in TRANSIT_COLS if c not in key)
-        for t in transit:
-            cur.execute(
+        if transit:
+            cur.executemany(
                 f"insert into transit_routes ({', '.join(TRANSIT_COLS)}) "
                 f"values ({', '.join('%s' for _ in TRANSIT_COLS)}) "
                 f"on conflict ({', '.join(key)}) do update set {tupd}",
-                [t[c] for c in TRANSIT_COLS],
+                [[t[c] for c in TRANSIT_COLS] for t in transit],
             )
-            counts["transit_routes"] += 1
+        counts["transit_routes"] = len(transit)
         conn.commit()
     return counts
 

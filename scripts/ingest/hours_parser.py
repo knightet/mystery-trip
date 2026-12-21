@@ -45,8 +45,16 @@ class ParseResult:
         return not self.failed and bool(self.issues)
 
 
+def _clip(t: str | None) -> str | None:
+    """'24:00'처럼 하루를 넘는 닫는 시각은 23:59로 넣는다 (Python time은 24시를 못 담는다)."""
+    return "23:59" if t and int(t[:2]) >= 24 else t
+
+
 def hour_row(**kw) -> dict:
-    return {**HOUR_DEFAULTS, **kw}
+    row = {**HOUR_DEFAULTS, **kw}
+    for k in ("open_time", "close_time", "last_entry"):
+        row[k] = _clip(row[k])
+    return row
 
 
 def rule_row(**kw) -> dict:
