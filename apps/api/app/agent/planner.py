@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.agent.llm import LLMClient, LLMError, complete_json
 from app.agent.prompt import render_prompts
-from app.config import rules
+from app.config import load, rules
 
 
 class PlannerPlan(PlanDraft):
@@ -40,11 +40,19 @@ class PlannerResult:
     unresolved: list[str] = field(default_factory=list)  # 채우지 못한 프롬프트 자리
 
 
+def food_category() -> str:
+    """맛집·카페 카테고리 이름 (categories.json의 food_cafe)."""
+    return next(c["name_ko"] for c in load("categories.json")["categories"] if c["code"] == "food_cafe")
+
+
 def check_plans(
     plans: list[PlannerPlan], candidates: list[Candidate], region: str, place_count: int
 ) -> list[str]:
-    """스키마로 못 잡는 문제: 후보에 없는 place_id, 다른 지역, 중복, 장소 수."""
+    """스키마로 못 잡는 문제: 후보에 없는 place_id, 다른 지역, 중복, 장소 수, 식사 개수."""
     known = {c.place_id for c in candidates}
+    food = food_category()
+    food_ids = {c.place_id for c in candidates if food in c.categories}
+    meal_min = int(rules()["meal_count_min"])
     problems: list[str] = []
     for i, plan in enumerate(plans, start=1):
         ids = [s.place_id for s in plan.stops]
@@ -55,6 +63,9 @@ def check_plans(
             problems.append(f"{i}번 코스에 같은 장소가 두 번 있다")
         if len(ids) != place_count:
             problems.append(f"{i}번 코스의 장소가 {len(ids)}곳이다 (정확히 {place_count}곳이어야 한다)")
+        meals = len({p for p in ids if p in food_ids})
+        if meals < meal_min:
+            problems.append(f"{i}번 코스에 {food}가 {meals}곳이다 ({meal_min}곳 이상이어야 한다)")
         if plan.region != region:
             problems.append(f"{i}번 코스의 region이 '{plan.region}'이다 ('{region}'이어야 한다)")
     return problems

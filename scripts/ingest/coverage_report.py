@@ -17,6 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "apps" / "api"))  # app.services.bus_numbers (서버와 같은 뽑기 규칙)
 OUT = Path(__file__).resolve().parent / "out"
 CONFIG = REPO / "packages" / "contracts" / "config"
 
@@ -92,7 +93,26 @@ def summarize(records: list[dict], regions: list[str], categories: list[str], ru
             str(sum(1 for x in p if not x["tag_material"])),
             str(sum(1 for r in nver if not r["missions"])),
         ]) + " |")
+    lines += bus_number_section(by_region, regions)
     return "\n".join(lines) + "\n"
+
+
+def bus_number_section(by_region: dict, regions: list[str]) -> list[str]:
+    """B9-2 ②': 열린 단계 '탈 버스 번호'를 못 뽑는 검증완료 장소 (하차 정류장 칸 글을 고치면 나온다)."""
+    from app.services.bus_numbers import bus_numbers
+
+    lines = ["", "## 버스 번호 못 뽑는 검증완료 장소 (B9-2)", "",
+             "하차 정류장 칸에 'NNN번' 꼴 번호가 없거나 '확인 필요'·'미확인'·'택시 권장'이 적힌 곳. "
+             "앱은 이 장소의 열린 단계에 버스 안내를 보여 주지 않는다.", ""]
+    total = got = 0
+    for reg in regions:
+        ver = [r["place"] for r in by_region.get(reg, []) if r["place"]["status"] == "검증완료"]
+        miss = [p["name"] for p in ver if not bus_numbers(p.get("nearest_stop"), p["name"])]
+        total += len(ver)
+        got += len(ver) - len(miss)
+        lines.append(f"- {reg} {len(ver) - len(miss)}/{len(ver)}곳 뽑힘. 못 뽑음: {', '.join(miss) or '없음'}")
+    lines.append(f"- 합계 {got}/{total}곳 뽑힘")
+    return lines
 
 
 def load_from_db(dsn: str) -> list[dict]:

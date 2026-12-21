@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.ui.theme.Lettering
@@ -39,6 +41,13 @@ fun StampCount(stamps: Int) {
 fun NumberBadge(seq: Int) {
     val colors = SecretTheme.colors
     Surface(shape = CircleShape, color = colors.secret, contentColor = colors.onSecret) {
-        Text(seq.toString(), Modifier.padding(horizontal = 12.dp, vertical = 3.dp), style = Lettering.chip)
+        Text(
+            seq.toString(),
+            Modifier
+                .padding(vertical = 3.dp)
+                .width(32.dp),
+            style = Lettering.chip,
+            textAlign = TextAlign.Center,
+        )
     }
 }

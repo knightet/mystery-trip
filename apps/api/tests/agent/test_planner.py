@@ -3,7 +3,7 @@ import json
 from agent_io import PlanDraft
 
 from app.agent.llm import FakeLLMClient, LLMTransportError
-from app.agent.planner import compose_plans
+from app.agent.planner import PlannerPlan, check_plans, compose_plans, food_category
 from app.config import rules
 from tests.agent.conftest import plans_json
 
@@ -18,7 +18,7 @@ def test_valid_answer_gives_plan_drafts_and_separate_focus(request_normal, regio
     assert "focus" not in res.plans[0].model_dump()
     assert res.focus == [["역사·유산"]] * 3
     assert "plan_count" not in res.unresolved  # A2에서 채움
-    assert "sunset_time" in res.unresolved  # 값 출처가 없어 비워 둠 (보고 사항)
+    assert res.unresolved == []
 
 
 def test_unknown_place_id_is_dropped_and_asked_again(request_normal, region_candidates):
@@ -71,3 +71,36 @@ def test_transport_failure_stops_without_more_attempts(request_normal, region_ca
 def test_mixed_regions_are_refused(request_normal, sample):
     res = compose_plans(request_normal, sample.candidates, client=FakeLLMClient())
     assert not res.ok and "지역 1곳" in res.error
+
+
+def _plan_without_food(candidates, counts=4) -> PlannerPlan:
+    food = food_category()
+    picks = [c for c in candidates if food not in c.categories][:counts]
+    stops = [{"place_id": c.place_id, "stay_min": 60} for c in picks]
+    return PlannerPlan(region="공주", title="식사 없음", stops=stops)
+
+
+def test_check_plans_requires_meal_count_min(region_candidates):
+    plan = _plan_without_food(region_candidates)
+    problems = check_plans([plan], region_candidates, "공주", 4)
+    assert len(problems) == 1 and food_category() in problems[0] and "0곳" in problems[0]
+
+
+def test_check_plans_accepts_meal_when_enough(region_candidates):
+    food = food_category()
+    plain = [c for c in region_candidates if food not in c.categories][:3]
+    meal = next(c for c in region_candidates if food in c.categories)
+    stops = [{"place_id": c.place_id, "stay_min": 60} for c in [*plain, meal]]
+    plan = PlannerPlan(region="공주", title="식사 있음", stops=stops)
+    assert check_plans([plan], region_candidates, "공주", 4) == []
+
+
+def test_missing_meal_is_asked_again_with_reason(request_normal, region_candidates):
+    bad = json.dumps(
+        {"plans": [_plan_without_food(region_candidates).model_dump(mode="json")] * 3}, ensure_ascii=False
+    )
+    good = plans_json(region_candidates, "공주", counts=4)
+    client = FakeLLMClient(responses=[bad, good])
+    res = compose_plans(request_normal, region_candidates, client=client)
+    assert res.ok and res.attempts == 2
+    assert food_category() in client.calls[1]["user"]

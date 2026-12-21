@@ -362,3 +362,40 @@ def test_demo_region_does_not_move_to_other_region(client, repo):
     r = client.post("/api/v1/courses/generate", json=body())
     assert r.status_code == 422 and r.json()["code"] == "NO_COURSE"
     assert tried == ["대전"]
+
+
+def test_stub_planner_orders_short_and_titles_without_names(repo):
+    """12/21 실사용 점검: 동선이 지그재그였고 제목이 '미스터리 코스 1'이었다."""
+    from app.services import stub_planner as sp
+
+    req = GenerateRequest.model_validate(body())
+    tools = build_tools(repo, req, region="대전", travel=walk)
+    cands = {c.place_id: c for c in tools.list_candidates(req)}
+    result = stub_generate_courses(req, tools)
+    assert result.ok
+    for plan in result.plans:
+        stops = [cands[s.place_id] for s in plan.stops]
+        assert sp.FOOD not in stops[0].categories  # 식사는 가운데쯤
+        assert sp.FOOD not in stops[-1].categories
+        assert "미스터리 코스" not in plan.title and plan.title.startswith("대전 ")
+        assert not any(c.name.split("(")[0].strip() in plan.title for c in stops)
+        shortest = sp.short_orders(stops, limit=sp.ORDERS_PER_PICK)  # 거리 짧은 순서 안에서
+        assert [c.place_id for c in stops] in [[c.place_id for c in o] for o in shortest]
+
+
+def test_short_orders_is_sorted_by_distance():
+    from agent_io import Candidate
+
+    from app.services import stub_planner as sp
+
+    def c(name, lat, lng, cat="역사·유산"):
+        return Candidate(place_id=name, name=name, region="대전", categories=[cat], hidden_level=1,
+                         indoor=False, local_shop=False, stay_min=30, fee_adult=0, lat=lat, lng=lng,
+                         open_windows=[], always_open=True, score=1.0)
+
+    a, b, d = c("a", 36.30, 127.30), c("b", 36.30, 127.40), c("d", 36.30, 127.50)
+    f = c("f", 36.30, 127.45, sp.FOOD)
+    orders = sp.short_orders([d, a, f, b])
+    assert [x.place_id for x in orders[0]] in (["a", "b", "f", "d"], ["d", "f", "b", "a"])
+    assert [sp.path_km(o) for o in orders] == sorted(sp.path_km(o) for o in orders)
+    assert sp.title_for("대전", 1, [a, f, b]) == "대전 역사·유산 탐방"

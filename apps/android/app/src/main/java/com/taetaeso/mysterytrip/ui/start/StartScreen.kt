@@ -35,7 +35,7 @@ import java.time.temporal.ChronoUnit
 
 /** People, budget, date, hours, pace and reveal mode. Region and theme are never asked. */
 @Composable
-fun StartScreen(onNext: () -> Unit) {
+fun StartScreen(onBack: () -> Unit, onNext: () -> Unit) {
     val app = mysteryTripApp()
     val model = viewModel { StartViewModel(app.clock, app.planner, app.tripApi) }
     StartForm(
@@ -44,6 +44,7 @@ fun StartScreen(onNext: () -> Unit) {
         today = model.today,
         catalog = app.catalog,
         onChange = model::change,
+        onBack = onBack,
         onNext = { if (model.submit()) onNext() },
     )
 }
@@ -57,6 +58,7 @@ fun StartForm(
     today: LocalDate,
     catalog: Catalog,
     onChange: (TripWish.() -> TripWish) -> Unit,
+    onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
     val english = screenLanguage() == "en"
@@ -64,6 +66,7 @@ fun StartForm(
 
     ScreenFrame(
         title = stringResource(R.string.start_title),
+        onBack = onBack,
         headline = stringResource(R.string.start_headline),
         note = stringResource(R.string.start_note),
         buttons = {
