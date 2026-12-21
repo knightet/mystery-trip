@@ -3,6 +3,7 @@
 build_tools → 파이프라인 generate_courses(request, tools) (generate_timeout_sec 안에)
 → 통과한 코스를 서버가 한 번 더 검증
 → 모자라면 예시 코스(fallback_ready) 중 그날 통과하는 것으로 채움 (fallback=true)
+→ 그래도 3개가 안 되면 다음 지역으로 다시 (DEMO_REGION이 없을 때만, 시간 안에서)
 → serialize_card → generations 기록.
 예시 코스 대체는 여기서만 한다 (파이프라인 A4는 하지 않는다, contract_draft 4-6).
 """
@@ -23,12 +24,12 @@ from typing import Any, Protocol
 from agent_io import GenerateRequest, PlanDraft, PlanResult, PlanStop, ValidationResult
 
 from app import config
-from app.candidates import NoRegionAvailable
+from app.candidates import NoRegionAvailable, region_order
 from app.clock import KST
 from app.errors import ApiError
 from app.repo.examples import ExampleRepo
 from app.services.cards import serialize_card
-from app.services.tools import CourseTools, build_tools
+from app.services.tools import CourseTools, _as_repo, build_tools, snapshot
 from app.validator.engine import TravelFn
 
 log = logging.getLogger(__name__)
@@ -176,29 +177,37 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         return ApiError(code, detail, **fmt)
 
     try:
-        tools = build_tools(deps.conn, request, travel=deps.travel)
+        snap = snapshot(_as_repo(deps.conn))  # DB는 한 번만 읽고 지역마다 나눠 쓴다
+        regions = region_order(snap, request.seed, rules)
     except NoRegionAvailable as e:
         raise fail("NO_COURSE", str(e)) from e
-    row.update(region=tools.region, candidates=[c.place_id for c in tools.candidates.candidates])
 
-    try:
-        result = _run_pipeline(deps, request, tools, timeout - (time.monotonic() - t0))
-    except FutureTimeout as e:
-        raise fail("GENERATION_TIMEOUT", f"{timeout}s", sec=int(timeout)) from e
+    # 첫 지역에서 3개가 안 나오면 다음 지역을 이어서 해 본다 (작은 지역은 '빡세게'에서 자주 모자란다)
+    for i, region in enumerate(regions):
+        tools = build_tools(snap, request, region=region, travel=deps.travel)
+        row.update(region=tools.region, candidates=[c.place_id for c in tools.candidates.candidates])
+        try:
+            result = _run_pipeline(deps, request, tools, timeout - (time.monotonic() - t0))
+        except FutureTimeout as e:
+            if i == 0:
+                raise fail("GENERATION_TIMEOUT", f"{timeout}s", sec=int(timeout)) from e
+            break  # 다음 지역을 해 보다 시간이 다 됐다 → 아래에서 NO_COURSE
 
-    picked: list[tuple[PlanDraft, ValidationResult]] = []
-    seen: set = set()
-    _pick(tools, result.plans, picked, seen)
-    fallback = False
-    if len(picked) < CARD_COUNT:
-        before = len(picked)
-        examples = [
-            PlanDraft(region=ex.region, title=ex.title,
-                      stops=[PlanStop(place_id=s["place_id"], stay_min=s["stay_min"]) for s in ex.stops])
-            for ex in deps.examples.ready(tools.region)
-        ]
-        _pick(tools, examples, picked, seen)
-        fallback = len(picked) > before
+        picked: list[tuple[PlanDraft, ValidationResult]] = []
+        seen: set = set()
+        _pick(tools, result.plans, picked, seen)
+        fallback = False
+        if len(picked) < CARD_COUNT:
+            before = len(picked)
+            examples = [
+                PlanDraft(region=ex.region, title=ex.title,
+                          stops=[PlanStop(place_id=s["place_id"], stay_min=s["stay_min"]) for s in ex.stops])
+                for ex in deps.examples.ready(tools.region)
+            ]
+            _pick(tools, examples, picked, seen)
+            fallback = len(picked) > before
+        if len(picked) >= CARD_COUNT or time.monotonic() - t0 >= timeout:
+            break
     if len(picked) < CARD_COUNT:
         row.update(plans=_dump(p for p, _ in picked), checks=_dump(c for _, c in picked),
                    attempts=min(max(result.attempts, 1), rules["max_retries"]), fallback=fallback)

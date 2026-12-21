@@ -323,3 +323,42 @@ def test_with_llm_settings_tries_agent_pipeline(monkeypatch):
     fake.generate_courses = lambda request, tools: None
     monkeypatch.setitem(sys.modules, "app.agent.pipeline", fake)
     assert gen.load_pipeline() == (fake.generate_courses, "agent")
+
+
+# ---------------------------------------------------------------- 다음 지역으로 다시
+def test_region_without_three_courses_moves_to_next_region(client, repo, monkeypatch):
+    """DEMO_REGION이 없으면 뽑힌 지역에서 3개가 안 나올 때 다른 지역을 이어서 해 본다."""
+    from app import config
+    from app.candidates import region_order
+    from app.services.tools import snapshot
+
+    monkeypatch.delenv("DEMO_REGION")
+    # fixture는 지역마다 장소가 10곳이 안 된다 → 장소가 있는 지역은 켜진 것으로 본다
+    monkeypatch.setattr("app.candidates.region_ready", lambda places, rules: bool(places))
+    snap = snapshot(repo)
+    seed = next(s for s in range(100) if region_order(snap, s, config.rules())[0] != "대전")
+    tried = []
+
+    def only_daejeon(request, tools):
+        tried.append(tools.region)
+        plans = good_plans(repo) if tools.region == "대전" else []
+        return PlanResult(ok=bool(plans), plans=plans, attempts=1)
+
+    client.deps.pipeline = only_daejeon
+    r = client.post("/api/v1/courses/generate", json=body(seed=seed))
+    assert r.status_code == 200, r.text
+    assert tried[0] != "대전" and tried[-1] == "대전"
+    assert client.deps.store.rows[r.json()["generation_id"]]["region"] == "대전"
+
+
+def test_demo_region_does_not_move_to_other_region(client, repo):
+    tried = []
+
+    def nothing(request, tools):
+        tried.append(tools.region)
+        return PlanResult(ok=False, plans=[], attempts=1)
+
+    client.deps.pipeline = nothing
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 422 and r.json()["code"] == "NO_COURSE"
+    assert tried == ["대전"]

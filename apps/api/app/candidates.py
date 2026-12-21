@@ -35,20 +35,31 @@ def region_ready(places: list[Place], rules: dict) -> bool:
     return len(places) >= rules["region_min_verified"] and len(food) >= rules["region_min_food"]
 
 
-def choose_region(repo: PlaceRepo, seed: int | None, rules: dict) -> str:
-    """기본안(decisions.md '지역 고르기'): DEMO_REGION이 있으면 그 지역, 아니면 켜진 지역 중 seed로 하나."""
+def region_order(repo: PlaceRepo, seed: int | None, rules: dict) -> list[str]:
+    """코스를 찾아볼 지역 순서. DEMO_REGION이 있으면 그 지역 하나뿐.
+    없으면 켜진 지역 중 seed로 하나를 먼저(choose_region과 같은 지역), 나머지는 seed로 섞어 뒤에 둔다.
+    첫 지역에서 코스 3개가 안 나오면 서버가 다음 지역을 이어서 해 본다."""
     demo = os.getenv("DEMO_REGION", "").strip()
     regions = config.enabled_regions()
     if demo:
         if demo not in regions:
             raise NoRegionAvailable(f"DEMO_REGION={demo}은(는) config/regions.json에 없다")
-        return demo
-    ready = [r for r in regions if region_ready(repo.places(region=r), rules)]
+        return [demo]
+    ready = sorted(r for r in regions if region_ready(repo.places(region=r), rules))
     if not ready:
         raise NoRegionAvailable(
             f"검증완료 {rules['region_min_verified']}곳·맛집 {rules['region_min_food']}곳 "
             "기준을 넘는 지역이 없다")
-    return random.Random(seed).choice(sorted(ready))
+    rng = random.Random(seed)
+    first = rng.choice(ready)
+    rest = [r for r in ready if r != first]
+    rng.shuffle(rest)
+    return [first, *rest]
+
+
+def choose_region(repo: PlaceRepo, seed: int | None, rules: dict) -> str:
+    """기본안(decisions.md '지역 고르기'): DEMO_REGION이 있으면 그 지역, 아니면 켜진 지역 중 seed로 하나."""
+    return region_order(repo, seed, rules)[0]
 
 
 def score(place: Place) -> float:
