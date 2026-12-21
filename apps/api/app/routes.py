@@ -7,8 +7,10 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from agent_io import GenerateRequest, RevealMode
-from fastapi import APIRouter, Body, Depends, Path
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import APIRouter, Body, Depends, Path, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.services.generate import GenerateDeps, generate
 
@@ -99,12 +101,13 @@ def get_trip_deps():
     from app.db import database_url
     from app.repo.places import get_place_repo
     from app.repo.trips import PgTripRepo
+    from app.services.photo import load_judge_fn
     from app.services.step_content import load_tags_fn
     from app.services.trips import TripDeps
 
     fn, _ = load_tags_fn()
     trips = PgTripRepo() if database_url() else _memory_trips()
-    return TripDeps(trips=trips, places=get_place_repo(), tags_fn=fn)
+    return TripDeps(trips=trips, places=get_place_repo(), tags_fn=fn, photo_judge=load_judge_fn())
 
 
 TripDepsDep = Annotated[object, Depends(get_trip_deps)]
@@ -133,11 +136,48 @@ def arrive(code: str, seq: Seq, deps: TripDepsDep, body: Annotated[ArriveBody | 
     return trips.arrive(deps, code, seq, body.method, body.lat, body.lng)
 
 
-@router.post("/trips/{code}/steps/{seq}/mission")
-def submit_mission(code: str, seq: Seq, body: MissionBody, deps: TripDepsDep) -> dict:
-    from app.services import trips
+_MISSION_FIELDS = {"mission_id": {"type": "string", "format": "uuid"},
+                   "action": {"type": "string", "enum": ["ANSWER", "DONE", "SKIP"]},
+                   "answer": {"type": "string"}}
+_MISSION_BODY = {  # /docs에 JSON·multipart 두 모양을 보이려고 (계약 submitMission과 같음)
+    "required": True,
+    "content": {
+        "application/json": {"schema": {"type": "object", "required": ["mission_id", "action"],
+                                        "properties": _MISSION_FIELDS}},
+        "multipart/form-data": {"schema": {
+            "type": "object", "required": ["mission_id", "action"],
+            "properties": {**_MISSION_FIELDS, "photo": {
+                "type": "string", "format": "binary", "description": "jpg·png, 5MB 이하. 판정 직후 버림"}}}},
+    },
+}
 
-    return trips.submit_mission(deps, code, seq, str(body.mission_id), body.action, body.answer)
+
+@router.post("/trips/{code}/steps/{seq}/mission", openapi_extra={"requestBody": _MISSION_BODY})
+async def submit_mission(code: str, seq: Seq, request: Request, deps: TripDepsDep) -> dict:
+    """JSON 또는 multipart(사진 선택, B9-1). 사진은 메모리에서만 쓴다 (app/services/photo.py)."""
+    from app.services import trips
+    from app.services.photo import read_multipart
+
+    photo = None
+    ctype = request.headers.get("content-type", "")
+    if ctype.startswith("multipart/form-data"):
+        data, photo = await read_multipart(request)
+    elif ctype.startswith("application/x-www-form-urlencoded"):  # 사진 없는 폼 (건너뛰기 등)
+        data = dict((await request.form()).items())
+    else:
+        try:
+            data = await request.json()
+        except ValueError as e:
+            raise RequestValidationError([{"type": "json_invalid", "loc": ("body",), "msg": "JSON"}]) from e
+    try:
+        body = MissionBody.model_validate(data)
+    except ValidationError as e:
+        raise RequestValidationError(e.errors(include_url=False, include_input=False)) from e
+    try:
+        return await run_in_threadpool(trips.submit_mission, deps, code, seq, str(body.mission_id),
+                                       body.action, body.answer, photo)
+    finally:
+        del photo  # 판정이 끝나면 바로 버린다
 
 
 @router.post("/trips/{code}/advance")

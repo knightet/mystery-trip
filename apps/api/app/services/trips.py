@@ -5,7 +5,8 @@
 - OPEN: 태그·도착 예정 시각·좌표만 (이름·하차 정류장·미션 키 없음)
 - ARRIVED / DONE / SKIPPED: 이름·하차 정류장·카카오 링크·미션까지
 단계 숨김은 serialize_public_step 한 곳에서만 한다. 요약은 끝났거나 leave_last_place_by가 지난 뒤에만.
-사용자 위치는 반경 안인지만 보고 버린다 (저장·로그 안 함). 사진 제출은 B9-1 (지금은 사진 미션 건너뛰기만).
+사용자 위치는 반경 안인지만 보고 버린다 (저장·로그 안 함).
+사진은 판정에만 쓰고 버린다 (B9-1, app/services/photo.py).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from app.clock import KST, now_kst
 from app.errors import ApiError
 from app.repo.places import PlaceRepo
 from app.repo.trips import ShareCodeTaken, StepRecord, TripRecord, TripRepo
+from app.services.photo import JudgeFn, Photo, judge
 from app.services.step_content import TagsFn, build_step_content
 
 log = logging.getLogger(__name__)
@@ -41,6 +43,7 @@ class TripDeps:
     trips: TripRepo
     places: PlaceRepo
     tags_fn: TagsFn | None = None
+    photo_judge: JudgeFn | None = None  # A6-1 판정 함수 (없으면 사진 제출은 건너뛰기 안내)
 
 
 def _iso(dt: datetime | None) -> str | None:
@@ -224,7 +227,8 @@ def is_correct(answer: str, accepted: list[str]) -> bool:
 
 
 def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action: str,
-                   answer: str | None = None) -> dict:
+                   answer: str | None = None, photo: Photo | None = None) -> dict:
+    """photo는 메모리에서 판정에만 쓰고 저장·로그하지 않는다 (B9-1). 판정 결과(통과/실패)만 남는다."""
     trip = _load(deps, code)
     step = _step(trip, seq)
     if step.status in ("DONE", "SKIPPED"):
@@ -239,7 +243,12 @@ def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action:
     if action == "SKIP":
         result = "SKIPPED"
     elif mission["type"] == "사진":
-        raise ApiError("PHOTO_MISSION_SKIP_ONLY", f"{trip_ref(trip.share_code)} seq={seq}")
+        if photo is None:
+            raise ApiError("PHOTO_REQUIRED", f"{trip_ref(trip.share_code)} seq={seq}")
+        question = mission.get("photo_question") or mission["prompt"]
+        result = "PASSED" if judge(deps.photo_judge, photo, question) else "FAILED"
+    elif photo is not None:
+        raise ApiError("VALIDATION_ERROR", f"사진 미션이 아닌데 사진이 옴 ({mission['type']})")
     elif mission.get("accepted_answers"):
         if action != "ANSWER" or not (answer or "").strip():
             raise ApiError("VALIDATION_ERROR", "퀴즈는 action=ANSWER와 answer가 필요")

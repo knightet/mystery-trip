@@ -51,6 +51,7 @@ class MissionRow:
     accepted_answers: tuple[str, ...] | None
     answer_verified: bool
     min_party: int | None = None
+    photo_check_question: str | None = None  # 사진 판정 질문 "이 사진에 ○○가 나오는가" (B9-1)
 
 
 @dataclass(frozen=True)
@@ -150,7 +151,8 @@ def closure_from(r: dict) -> ClosureRule:
 def mission_from(r: dict) -> MissionRow:
     return MissionRow(mission_type=r["mission_type"], prompt=r["prompt"],
                       accepted_answers=_tup(r.get("accepted_answers")),
-                      answer_verified=bool(r.get("answer_verified")), min_party=r.get("min_party"))
+                      answer_verified=bool(r.get("answer_verified")), min_party=r.get("min_party"),
+                      photo_check_question=r.get("photo_check_question"))
 
 
 def place_from(p: dict, hours=(), closures=(), missions=()) -> Place:

@@ -34,7 +34,7 @@ MESSAGES: dict[str, tuple[int, str, str]] = {
         "코스를 만드는 데 {sec}초가 넘게 걸렸어요. 잠시 뒤 다시 시도해 주세요.",
         "Building your course took more than {sec} seconds. Please try again in a moment.",
     ),
-    # ---- 여행 진행 (B9). 맨 아래 넷은 B9 제안 (계약 Error.code는 자유 문자열, 409·422 응답 안)
+    # ---- 여행 진행 (B9). 맨 아래 셋은 B9 제안 (계약 Error.code는 자유 문자열, 409·422 응답 안)
     "GENERATION_NOT_FOUND": (404, "고른 코스를 찾지 못했어요. 코스를 다시 만들어 주세요.",
                              "We couldn't find that course. Please generate courses again."),
     "TRIP_NOT_FOUND": (404, "여행을 찾지 못했어요. 공유 코드를 확인해 주세요.",
@@ -52,8 +52,17 @@ MESSAGES: dict[str, tuple[int, str, str]] = {
     "TOO_FAR": (409,
                 "장소에서 {m}m 안으로 들어오면 열려요. 위치가 안 맞으면 '도착했어요' 버튼을 눌러 주세요.",
                 "It opens within {m} m of the place. If your location is off, tap 'I'm here'."),
-    "PHOTO_MISSION_SKIP_ONLY": (422, "사진 제출은 아직 준비 중이에요. 이번에는 건너뛰기를 눌러 주세요.",
-                                "Photo upload isn't ready yet. Please skip this mission for now."),
+    # ---- 사진 미션 (B9-1). 413·502는 계약 PHOTO_TOO_LARGE·PHOTO_JUDGE_FAILED, 나머지 셋은 B9-1 제안
+    "PHOTO_TOO_LARGE": (413, "사진이 너무 커요. {mb}MB 이하로 올려 주세요.",
+                        "The photo is too large. Please upload one under {mb} MB."),
+    "PHOTO_UNSUPPORTED_TYPE": (422, "jpg·png 사진만 올릴 수 있어요.",
+                               "Only jpg or png photos can be uploaded."),
+    "PHOTO_REQUIRED": (422, "사진을 붙여 보내거나 건너뛰기를 눌러 주세요.",
+                       "Please attach a photo or tap skip."),
+    "PHOTO_JUDGE_FAILED": (502, "사진을 확인하지 못했어요. 이번 미션은 건너뛰기를 눌러 주세요.",
+                           "We couldn't check the photo. Please skip this mission."),
+    "PHOTO_JUDGE_UNAVAILABLE": (502, "사진 확인 기능을 준비하고 있어요. 이번 미션은 건너뛰기를 눌러 주세요.",
+                                "Photo checking isn't ready yet. Please skip this mission."),
     # ---- B10: 주소·메서드가 틀린 요청 (FastAPI 기본 {"detail": ...} 대신)
     "BAD_REQUEST": (400, "요청을 처리할 수 없어요. 앱을 최신으로 바꿔 다시 시도해 주세요.",
                     "We couldn't process this request. Please update the app and try again."),
