@@ -57,3 +57,38 @@ def plans_json(candidates: list[Candidate], region: str, counts: int, plans: int
             }
         )
     return json.dumps({"plans": out}, ensure_ascii=False)
+
+
+@pytest.fixture
+def request_monday(request_normal) -> GenerateRequest:
+    """같은 조건, 날짜만 월요일(2026-12-28)."""
+    d = "2026-12-28"
+    return request_normal.model_copy(
+        update={
+            "trip_date": datetime.fromisoformat(d).date(),
+            "depart_after": datetime.fromisoformat(f"{d}T09:00:00+09:00"),
+            "return_by": datetime.fromisoformat(f"{d}T21:00:00+09:00"),
+        }
+    )
+
+
+def disjoint_plans(
+    candidates: list[Candidate], region: str, counts: int, plans: int = 3, start: int = 0
+) -> list[dict]:
+    """장소가 겹치지 않는 코스 plans개(후보를 순서대로 잘라 씀)."""
+    out = []
+    for k in range(plans):
+        picks = [candidates[(start + k * counts + i) % len(candidates)] for i in range(counts)]
+        out.append(
+            {
+                "region": region,
+                "title": f"조합 {start}-{k}",
+                "focus": ["역사·유산"],
+                "stops": [{"place_id": c.place_id, "stay_min": 60} for c in picks],
+            }
+        )
+    return out
+
+
+def answer(plans: list[dict]) -> str:
+    return json.dumps({"plans": plans}, ensure_ascii=False)

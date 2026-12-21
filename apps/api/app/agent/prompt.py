@@ -15,12 +15,15 @@ from agent_io import Candidate, GenerateRequest
 from app.clock import KST
 from app.config import load, rules
 from app.paths import PROMPTS_DIR
+from app.services.generate import CARD_COUNT
 
 PROMPT_FILE = "course_planner_system.v1.md"
 PROMPT_VERSION = "v1"
 # main의 이름(이름 변경 PR #11 반영). 바꿀 때는 여기 한 곳만 고친다.
 APP_NAME = "Mystery Trip"
 NO_FEW_SHOT = "(예시 없음)"
+# 카드 수. 계약 GenerateResponse.cards는 3장 고정이라 rules.json에 키가 없다. 서버 값을 그대로 쓴다.
+PLAN_COUNT = CARD_COUNT
 
 # LLM에 보내는 Candidate 칸 (토큰 절약). 운영시간 원문·교통 메모는 넣지 않는다.
 CANDIDATE_FIELDS = {
@@ -111,6 +114,7 @@ def build_values(
         "region": region,
         "intensity": intensity_name,
         "place_count": str(place_count),
+        "plan_count": str(PLAN_COUNT),
         "max_overlap_ratio": str(rules()["max_overlap_ratio"]),
         "party_male": str(request.male_count),
         "party_female": str(request.female_count),

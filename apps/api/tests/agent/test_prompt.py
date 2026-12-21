@@ -76,17 +76,16 @@ def test_unknown_rules_stay_as_placeholders(request_normal, region_candidates):
         "lunch_end",
         "lunch_start",
         "meal_count_min",
-        "plan_count",
         "stay_min_high",
         "stay_min_low",
         "sunset_time",
     ]
-    assert "{{plan_count}}" in p.system
+    assert "{{sunset_time}}" in p.system
 
 
 def test_extra_values_fill_placeholders(request_normal, region_candidates):
-    p = render_prompts(request_normal, region_candidates, "공주", extra={"plan_count": "3"})
-    assert "plan_count" not in p.unresolved
+    p = render_prompts(request_normal, region_candidates, "공주", extra={"sunset_time": "17:30"})
+    assert "sunset_time" not in p.unresolved
 
 
 def test_candidates_json_has_only_allowed_fields(region_candidates):
