@@ -22,7 +22,7 @@ from app.agent.pipeline import run_generation
 from app.agent.planner import food_category
 from app.config import rules
 from app.repo.examples import ExampleCourse
-from tests.agent.conftest import answer, disjoint_plans
+from tests.agent.conftest import answer, disjoint_plans, replan_answer
 from tests.agent.fake_tools import FakeTools
 
 COUNT = 4  # NORMAL 장소 수
@@ -169,11 +169,10 @@ def test_overlap_still_triggers_rerequest(request_normal, region_candidates):
 
 
 def test_retry_round_only_lists_themes_of_missing_plans(request_normal, region_candidates):
-    """1라운드에 2개 통과, 1개 겹침 → 2라운드 프롬프트에는 분위기 1줄만."""
+    """1라운드에 2개만 받음 → 2라운드(새 조합) 프롬프트에는 분위기 1줄만."""
     base = disjoint_plans(region_candidates, "공주", COUNT, plans=2)
-    dup = dict(base[0], title="겹침")
     redo = disjoint_plans(region_candidates, "공주", COUNT, plans=1, start=8)
-    client = FakeLLMClient(responses=[answer(base + [dup]), answer(redo)])
+    client = FakeLLMClient(responses=[answer(base), answer(redo)])
     req = request_normal.model_copy(update={"seed": 9})
     r = run_generation(req, FakeTools(request=req, candidates=region_candidates), client=client)
     assert r.result.ok and r.result.attempts == 2
@@ -297,11 +296,11 @@ def test_themes_are_assigned_by_composition_when_llm_reverses_order(request_norm
     failed = 2  # 맨 앞에 낸 코스(=분위기 3번)를 검증에서 떨어뜨린다. 순서로 짝지으면 엉뚱한 분위기가 남는다
     closed = {reversed_plans[0]["stops"][0]["place_id"]}
     redo = plan_for(themes[failed], 1, "다시")
-    client = FakeLLMClient(responses=[answer(reversed_plans), answer([redo])])
+    client = FakeLLMClient(responses=[answer(reversed_plans), replan_answer(redo, ["휴무라 교체"])])
     req = request_normal.model_copy(update={"seed": seed})
     weekday = "월화수목금토일"[req.trip_date.weekday()]
     t = FakeTools(request=req, candidates=cands, closed_on={weekday: closed})
     r = run_generation(req, t, client=client)
-    assert r.result.ok and r.result.attempts == 2
-    second = client.calls[1]["system"]
-    assert f"- 1번 코스: {themes[failed].label}" in second and "- 2번 코스: " not in second
+    # 떨어진 코스만 다시 고른다 (새 조합 호출 없이 다시 고르기 1번)
+    assert r.result.ok and r.result.attempts == 2 and len(client.calls) == 2
+    assert "아래 코스가 검증에서 떨어졌다" in client.calls[1]["user"]

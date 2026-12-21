@@ -58,7 +58,20 @@ def _iso(dt: datetime | None) -> str | None:
 
 
 # ---------------------------------------------------------------- 직렬화 (숨김은 여기서만)
-def serialize_public_step(s: StepRecord) -> dict:
+def serialize_public_step(s: StepRecord, reveal_mode: str) -> dict:
+    """여행 단계 숨김은 여기 한 곳. 도착 전 단계는 _step_fields가 이름·하차 정류장·미션을 뺀다.
+
+    B9-3: FULL 여행은 이름이 이미 공개라 (spec 공개 방식 표) 잠긴·열린 단계에도 name만 넣는다.
+    하차 정류장·미션은 FULL이어도 도착 전에는 없다. PARTIAL·RANDOM은 name 키 자체가 없다.
+    """
+    out = _step_fields(s)
+    if reveal_mode == "FULL" and s.status in ("LOCKED", "OPEN"):
+        out = {"seq": out.pop("seq"), "status": out.pop("status"), "name": s.name, **out}
+    return out
+
+
+def _step_fields(s: StepRecord) -> dict:
+    """serialize_public_step 안에서만 부른다 (모드와 상관없는 단계별 칸)."""
     if s.status == "LOCKED":
         return {"seq": s.seq, "status": "LOCKED"}
     out = {"seq": s.seq, "status": s.status, "tags": list(s.tags),
@@ -128,7 +141,7 @@ def _times(t: TripRecord) -> dict:
 def serialize_trip(t: TripRecord) -> dict:
     return {"share_code": t.share_code, "trip_date": t.trip_date.isoformat(), "reveal_mode": t.reveal_mode,
             "region": t.region, "status": t.status, "current_seq": t.current_seq, "stamps": t.stamps,
-            "steps": [serialize_public_step(s) for s in t.steps], **_times(t)}
+            "steps": [serialize_public_step(s, t.reveal_mode) for s in t.steps], **_times(t)}
 
 
 def serialize_summary(t: TripRecord) -> dict:
@@ -243,7 +256,7 @@ def arrive(deps: TripDeps, code: str, seq: int, method: str = "BUTTON", lat: flo
     trip = _load(deps, code)
     step = _step(trip, seq)
     if step.status in REVEALED:  # 다시 보내도 같은 결과 (앱 재시도)
-        return {"step": serialize_public_step(step), **_times(trip)}
+        return {"step": serialize_public_step(step, trip.reveal_mode), **_times(trip)}
     if step.status != "OPEN":
         raise ApiError("STEP_LOCKED", f"{trip_ref(trip.share_code)} seq={seq} {step.status}")
     if method == "GEO":
@@ -255,7 +268,7 @@ def arrive(deps: TripDeps, code: str, seq: int, method: str = "BUTTON", lat: flo
             raise ApiError("TOO_FAR", f"{trip_ref(trip.share_code)} seq={seq}", m=radius)
     step.status, step.arrived_at, step.arrive_method = "ARRIVED", now_kst(), method
     deps.trips.update(trip)
-    return {"step": serialize_public_step(step), **_times(trip)}
+    return {"step": serialize_public_step(step, trip.reveal_mode), **_times(trip)}
 
 
 # ---------------------------------------------------------------- 미션
@@ -318,8 +331,9 @@ def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action:
     nxt = _open_next(trip, step, now)
     deps.trips.update(trip)
     return {"result": result, "stamp": step.stamp, "explanation": explanation,
-            "step": serialize_public_step(step),
-            "next_step": serialize_public_step(nxt) if nxt is not None else None, **_times(trip)}
+            "step": serialize_public_step(step, trip.reveal_mode),
+            "next_step": serialize_public_step(nxt, trip.reveal_mode) if nxt is not None else None,
+            **_times(trip)}
 
 
 # ---------------------------------------------------------------- 앞당기기 · 요약
