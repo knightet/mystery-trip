@@ -52,7 +52,6 @@ RULE_KEYS = [
     "return_buffer_min",
     "winter_months",
     "last_entry_default_min",
-    "food_estimate",
     "transfer_buffer_min",
     "estimate.walk_max_km",
     "estimate.detour_factor",

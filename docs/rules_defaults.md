@@ -45,7 +45,6 @@
 | return_buffer_min | 30 |
 | winter_months | [11, 12, 1, 2] |
 | last_entry_default_min | 60 |
-| food_estimate | 10000 (안건 6 기본안상 검증에 쓰지 않음) |
 | transfer_buffer_min | 10 |
 | estimate.walk_max_km | 1.2 |
 | estimate.detour_factor | 1.3 |
