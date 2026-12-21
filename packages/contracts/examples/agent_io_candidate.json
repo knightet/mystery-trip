@@ -1,0 +1,19 @@
+{
+  "place_id": "00000000-0000-4000-8000-000000000102",
+  "name": "성심당 본점",
+  "region": "대전",
+  "categories": ["맛집·카페"],
+  "hidden_level": 1,
+  "indoor": true,
+  "local_shop": true,
+  "stay_min": 40,
+  "fee_adult": 0,
+  "lat": null,
+  "lng": null,
+  "open_windows": [
+    { "open_at": "2026-12-28T08:00:00+09:00", "close_at": "2026-12-28T22:00:00+09:00", "last_entry_at": null }
+  ],
+  "always_open": false,
+  "score": 0.0,
+  "tag_material": null
+}

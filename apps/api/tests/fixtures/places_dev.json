@@ -1,0 +1,727 @@
+{
+ "_note": "가짜 개발용 데이터. 실제 장소가 아니다. 이름·좌표·시간은 모두 지어낸 값이며 테스트와 DB 없는 개발에만 쓴다.",
+ "places": [
+  {
+   "id": "44922fbf-5495-5867-989b-c7bfeda06a18",
+   "name": "가짜 장소 A 박물관",
+   "region": "대전",
+   "categories": [
+    "역사·유산",
+    "전시·예술"
+   ],
+   "status": "검증완료",
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 3000,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": false,
+   "tag_material": "테스트용 태그 재료 A 박물관",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": "17:00",
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "09:00",
+     "close_time": "18:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 1,
+     "shift_if_holiday": true
+    }
+   ],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 A 박물관 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "1085a50a-39dc-5fcb-826e-b466b9b3b6dc",
+   "name": "가짜 장소 B 미술관",
+   "region": "대전",
+   "categories": [
+    "전시·예술"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": false,
+   "tag_material": "테스트용 태그 재료 B 미술관",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "10:00",
+     "close_time": "18:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 1,
+     "shift_if_holiday": true
+    }
+   ],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 B 미술관 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "02c8d9e0-0a36-5294-a052-6d0fedc2a79c",
+   "name": "가짜 장소 C 공원",
+   "region": "대전",
+   "categories": [
+    "자연·풍경",
+    "쉼·힐링"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": null,
+   "tag_material": "테스트용 태그 재료 C 공원",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": true,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": null,
+     "close_time": null
+    }
+   ],
+   "closures": [],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 C 공원 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "6c7025d2-2e98-5a15-bd62-354390f04c12",
+   "name": "가짜 장소 D 산책길",
+   "region": "대전",
+   "categories": [
+    "자연·풍경"
+   ],
+   "status": "검증완료",
+   "hidden_level": 3,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": true,
+   "tag_material": "테스트용 태그 재료 D 산책길",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": true,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": null,
+     "close_time": null
+    }
+   ],
+   "closures": [],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 D 산책길 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "daab4538-b31a-5e5f-b745-0ea0f98fc387",
+   "name": "가짜 장소 E 체험장",
+   "region": "대전",
+   "categories": [
+    "액티비티"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 15000,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": null,
+   "tag_material": "테스트용 태그 재료 E 체험장",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "09:00",
+     "close_time": "22:00"
+    },
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": [
+      6,
+      7
+     ],
+     "includes_holidays": true,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "12:00",
+     "close_time": "19:00"
+    }
+   ],
+   "closures": [],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 E 체험장 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "eea79f48-8d28-5ca0-bcc9-cee193db159c",
+   "name": "가짜 장소 F 고택",
+   "region": "대전",
+   "categories": [
+    "역사·유산"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": false,
+   "tag_material": "테스트용 태그 재료 F 고택",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "10:00",
+     "close_time": "18:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 1,
+     "shift_if_holiday": true
+    },
+    {
+     "rule_type": "fixed_date",
+     "month": 1,
+     "month_days": [
+      1
+     ]
+    },
+    {
+     "rule_type": "named_holiday",
+     "holiday_names": [
+      "seollal",
+      "chuseok"
+     ]
+    }
+   ],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 F 고택 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "b9b79761-33c6-5414-ad6c-76569f7793c8",
+   "name": "가짜 장소 G 전시관",
+   "region": "대전",
+   "categories": [
+    "전시·예술",
+    "역사·유산"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": false,
+   "tag_material": "테스트용 태그 재료 G 전시관",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "10:00",
+     "close_time": "18:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "nth_weekday",
+     "weekday": 1,
+     "nth_week": [
+      2,
+      4
+     ]
+    },
+    {
+     "rule_type": "holiday",
+     "except_weekdays": [
+      7
+     ]
+    }
+   ],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 G 전시관 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "535257c1-2048-50d0-acbd-0ea6dec660df",
+   "name": "가짜 장소 H 찻집",
+   "region": "대전",
+   "categories": [
+    "쉼·힐링",
+    "맛집·카페"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": false,
+   "tag_material": "테스트용 태그 재료 H 찻집",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "11:00",
+     "close_time": "21:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 1
+    }
+   ],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 H 찻집 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "70da4de9-cafe-51ac-aa9f-e0c021d53f51",
+   "name": "가짜 장소 I 국밥집",
+   "region": "대전",
+   "categories": [
+    "맛집·카페"
+   ],
+   "status": "검증완료",
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": false,
+   "tag_material": "테스트용 태그 재료 I 국밥집",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "09:30",
+     "close_time": "15:00"
+    },
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "17:00",
+     "close_time": "20:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 1
+    }
+   ],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 I 국밥집 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "7128e916-a7c0-525e-97b9-10931d04f663",
+   "name": "가짜 장소 J 빵집",
+   "region": "대전",
+   "categories": [
+    "맛집·카페"
+   ],
+   "status": "검증완료",
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": true,
+   "tag_material": "테스트용 태그 재료 J 빵집",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "08:00",
+     "close_time": "22:00"
+    }
+   ],
+   "closures": [],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 J 빵집 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "fbe9565c-4810-55e1-8e13-8c8b88c4e2c1",
+   "name": "가짜 장소 K 식당",
+   "region": "대전",
+   "categories": [
+    "맛집·카페"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": false,
+   "tag_material": "테스트용 태그 재료 K 식당",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "10:00",
+     "close_time": "18:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 7
+    }
+   ],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 K 식당 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "378d69b2-d017-5666-8cfc-cb257080d535",
+   "name": "가짜 장소 L 오래된 골목",
+   "region": "대전",
+   "categories": [
+    "역사·유산",
+    "쉼·힐링"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": null,
+   "tag_material": "테스트용 태그 재료 L 오래된 골목",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": true,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": null,
+     "close_time": null
+    }
+   ],
+   "closures": [],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 L 오래된 골목 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "23bbdf14-767c-5435-9464-0e7ba265af0d",
+   "name": "가짜 장소 M 이용료 모름",
+   "region": "대전",
+   "categories": [
+    "액티비티"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": null,
+   "lat": 36.32,
+   "lng": 127.42,
+   "open_all_year": false,
+   "tag_material": "테스트용 태그 재료 M 이용료 모름",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "10:00",
+     "close_time": "18:00"
+    }
+   ],
+   "closures": [],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 M 이용료 모름 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  },
+  {
+   "id": "e637a11d-0f09-5d77-b40f-fe097885b89f",
+   "name": "가짜 장소 N 좌표 없음",
+   "region": "대전",
+   "categories": [
+    "역사·유산"
+   ],
+   "status": "확인필요",
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": null,
+   "lng": null,
+   "open_all_year": false,
+   "tag_material": "테스트용 태그 재료 N 좌표 없음",
+   "story": null,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": null,
+     "weekdays": null,
+     "includes_holidays": false,
+     "always_open": false,
+     "last_entry": null,
+     "last_entry_offset_min": null,
+     "area": null,
+     "open_time": "10:00",
+     "close_time": "18:00"
+    }
+   ],
+   "closures": [],
+   "missions": [
+    {
+     "mission_type": "사진",
+     "prompt": "가짜 장소 N 좌표 없음 앞에서 사진",
+     "accepted_answers": null,
+     "answer_verified": false
+    }
+   ]
+  }
+ ],
+ "holidays": [
+  {
+   "date": "2026-12-25",
+   "name": "기독탄신일(성탄절)",
+   "holiday_key": "christmas"
+  },
+  {
+   "date": "2027-01-01",
+   "name": "1월 1일(신정)",
+   "holiday_key": "new_year"
+  }
+ ],
+ "transit_routes": [
+  {
+   "region": "대전",
+   "direction": "가는 편",
+   "mode": "도시철도",
+   "from_terminal": "가짜 출발역",
+   "to_terminal": "가짜 도착역",
+   "minutes": 20,
+   "fare": 1550,
+   "fare_is_estimate": false,
+   "first_departure": "05:30",
+   "last_departure": "23:30",
+   "last_departure_next_day": false
+  }
+ ]
+}

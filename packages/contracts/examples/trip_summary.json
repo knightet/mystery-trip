@@ -1,0 +1,51 @@
+{
+  "share_code": "K7QF2M9X",
+  "trip_date": "2026-12-28",
+  "reveal_mode": "FULL",
+  "region": "대전",
+  "status": "FINISHED",
+  "stamps": 2,
+  "steps": [
+    {
+      "seq": 1,
+      "status": "SKIPPED",
+      "name": "소제동 철도관사촌(솔랑시울길)",
+      "category": "역사·유산",
+      "tags": ["근대 골목·건축", "포토스팟", "분위기 카페"],
+      "lat": null,
+      "lng": null,
+      "alight_stop": null,
+      "kakao_place_url": null,
+      "mission_result": "SKIPPED",
+      "arrived_at": "2026-12-28T10:16:00+09:00"
+    },
+    {
+      "seq": 2,
+      "status": "DONE",
+      "name": "성심당 본점",
+      "category": "맛집·카페",
+      "tags": ["빵집·디저트", "노포"],
+      "lat": null,
+      "lng": null,
+      "alight_stop": "대흥동성당 정류장",
+      "kakao_place_url": null,
+      "mission_result": "PASSED",
+      "arrived_at": "2026-12-28T11:38:00+09:00"
+    },
+    {
+      "seq": 3,
+      "status": "DONE",
+      "name": "대전 중앙시장",
+      "category": "맛집·카페",
+      "tags": ["시장·길거리"],
+      "lat": null,
+      "lng": null,
+      "alight_stop": null,
+      "kakao_place_url": null,
+      "mission_result": "PASSED",
+      "arrived_at": "2026-12-28T12:33:00+09:00"
+    }
+  ],
+  "leave_last_place_by": "2026-12-28T17:15:00+09:00",
+  "return_alert_at": "2026-12-28T16:45:00+09:00"
+}

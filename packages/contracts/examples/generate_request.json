@@ -1,0 +1,11 @@
+{
+  "male_count": 1,
+  "female_count": 1,
+  "budget_per_person": 30000,
+  "trip_date": "2026-12-28",
+  "depart_after": "2026-12-28T10:00:00+09:00",
+  "return_by": "2026-12-28T18:00:00+09:00",
+  "intensity": "RELAXED",
+  "reveal_mode": "FULL",
+  "seed": 42
+}

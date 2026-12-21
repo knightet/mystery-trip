@@ -28,3 +28,9 @@ build/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# 백엔드 추가 (B0·B3)
+*.jks
+*.egg-info/
+scripts/ingest/out/
+.vscode/

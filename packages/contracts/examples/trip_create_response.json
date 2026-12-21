@@ -1,0 +1,36 @@
+{
+  "share_code": "K7QF2M9X",
+  "trip": {
+    "share_code": "K7QF2M9X",
+    "trip_date": "2026-12-28",
+    "reveal_mode": "FULL",
+    "region": "대전",
+    "status": "IN_PROGRESS",
+    "current_seq": 1,
+    "stamps": 0,
+    "steps": [
+      {
+        "seq": 1,
+        "status": "OPEN",
+        "tags": [
+          "근대 골목·건축",
+          "포토스팟",
+          "분위기 카페"
+        ],
+        "planned_arrive_at": "2026-12-28T10:15:00+09:00",
+        "lat": null,
+        "lng": null
+      },
+      {
+        "seq": 2,
+        "status": "LOCKED"
+      },
+      {
+        "seq": 3,
+        "status": "LOCKED"
+      }
+    ],
+    "leave_last_place_by": "2026-12-28T17:15:00+09:00",
+    "return_alert_at": "2026-12-28T16:45:00+09:00"
+  }
+}

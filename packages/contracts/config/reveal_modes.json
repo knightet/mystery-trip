@@ -1,0 +1,8 @@
+{
+  "_note": "공개 방식 (docs/spec.md 4장, reveal-rules 스킬). card_fields = 코스 카드에 보이는 장소 관련 키 (serialize_card 기준). 터미널·탈 버스(depart_terminal, outbound_bus)는 세 방식 모두 보인다. name_en은 제안.",
+  "reveal_modes": [
+    { "code": "FULL", "name_ko": "전체 공개", "name_en": "Full reveal", "card_fields": ["region", "places"] },
+    { "code": "PARTIAL", "name_ko": "일부 공개", "name_en": "Partial reveal", "card_fields": ["region", "category_sequence"] },
+    { "code": "RANDOM", "name_ko": "올 랜덤", "name_en": "All random", "card_fields": ["region"] }
+  ]
+}
