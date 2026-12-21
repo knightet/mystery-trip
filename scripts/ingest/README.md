@@ -21,3 +21,9 @@
 
 - `db/seed/example_courses.json`에 장소 이름으로 적고 `.venv\Scripts\python -m scripts.ingest.example_courses --apply`로 넣는다.
 - 넣을 때 코스마다 `check` 조건(날짜·출발·귀가·예산)으로 B5 검증 엔진을 돌려 통과하면 `fallback_ready=true`, 결과는 `last_validation`. 이동 시간은 B6 `app.transit`이 필요하다.
+
+## 데모 코스 (B11)
+
+- 데모 코스는 `db/seed/example_courses.json`에서 `"demo"` 키가 있는 `DEMO-D1`·`DEMO-D2`다 (안건 9 기본안 대전).
+- `.venv\Scripts\python -m scripts.ingest.demo_check [--on 날짜] [--demo-date 날짜] [--all-stops]`: 확인일 7일 이내, 12/25·12/31·1/1·월요일·데모 날짜에 여는지, 검증 통과, 하차 정류장·미션 글 메모 표 (DB 읽기만, out/demo_check.md).
+- `.venv\Scripts\python -m scripts.ingest.demo_seed --write`: 데모 장소 값을 `db/seed/demo.sql`로 다시 만든다 (DB 읽기만). demo.sql은 Supabase SQL editor에서 돌리면 데모 장소가 사본대로 돌아온다.
