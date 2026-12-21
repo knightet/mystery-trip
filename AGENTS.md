@@ -66,7 +66,7 @@ data/raw                  노션 내보내기 CSV (커밋 금지)
 - DB 스키마는 db/migrations의 새 파일로만 바꾼다. [db] 태그, 이태희 + 1명 승인.
 - DB는 psycopg 3 + DATABASE_URL(Supabase Session pooler)로만 접근한다. 서버가 service role로만 접근하고, 모든 테이블 RLS를 켜고 공개 정책은 두지 않는다.
 - 지역·카테고리·일정 강도·공개 방식은 packages/contracts/config/*.json에서만 바꾼다. 코드에 하드코딩 금지.
-- 규칙 숫자(귀가 여유, 동절기, 입장 마감 기본값, 식비 추정, 환승 여유, 도보 최대, 거리 보정 등)는
+- 규칙 숫자(귀가 여유, 동절기, 입장 마감 기본값, 환승 여유, 도보 최대, 거리 보정 등)는
   packages/contracts/config/rules.json에서만 읽는다. 코드에 숫자를 직접 쓰지 않는다.
 
 ## 숨김 규칙
