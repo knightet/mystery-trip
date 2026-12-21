@@ -1,0 +1,10 @@
+{
+  "_note": "v0 지역 5곳 (docs/decisions.md 12/18 확정, docs/spec.md 12장). name_ko가 DB region 값(정본). enabled=v0 대상 여부. 실제 코스 생성에 쓰는지는 실행 때 rules.json region_min_verified(검증완료 장소 수)·region_min_food(검증완료 맛집·카페 수)로 다시 판단한다 (decisions.md '지역 고르기' 기본안). 기준 숫자는 rules.json에만 둔다. name_en은 제안(근거 문서 없음).",
+  "regions": [
+    { "code": "daejeon", "name_ko": "대전", "name_en": "Daejeon", "enabled": true },
+    { "code": "gongju", "name_ko": "공주", "name_en": "Gongju", "enabled": true },
+    { "code": "sejong", "name_ko": "세종", "name_en": "Sejong", "enabled": true },
+    { "code": "buyeo", "name_ko": "부여", "name_en": "Buyeo", "enabled": true },
+    { "code": "cheongju", "name_ko": "청주", "name_en": "Cheongju", "enabled": true }
+  ]
+}

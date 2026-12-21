@@ -1,0 +1,12 @@
+{
+  "_note": "장소 카테고리 (docs/decisions.md 12/18 확정 6개). name_ko가 DB·API 값(정본). 쇼핑·거리는 12/20 안건 5 기본안(빼기)에 따라 enabled=false로만 둔다. code·name_en은 제안(근거 문서 없음).",
+  "categories": [
+    { "code": "history", "name_ko": "역사·유산", "name_en": "History & Heritage", "enabled": true },
+    { "code": "art", "name_ko": "전시·예술", "name_en": "Exhibition & Art", "enabled": true },
+    { "code": "nature", "name_ko": "자연·풍경", "name_en": "Nature & Scenery", "enabled": true },
+    { "code": "healing", "name_ko": "쉼·힐링", "name_en": "Rest & Healing", "enabled": true },
+    { "code": "activity", "name_ko": "액티비티", "name_en": "Activity", "enabled": true },
+    { "code": "food_cafe", "name_ko": "맛집·카페", "name_en": "Food & Cafe", "enabled": true },
+    { "code": "shopping", "name_ko": "쇼핑·거리", "name_en": "Shopping & Streets", "enabled": false }
+  ]
+}

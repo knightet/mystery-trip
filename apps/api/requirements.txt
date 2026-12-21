@@ -8,3 +8,5 @@ python-multipart
 tzdata
 pytest
 ruff
+jsonschema>=4.18
+pyyaml

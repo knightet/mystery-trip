@@ -1,0 +1,23 @@
+{
+  "passed": false,
+  "failures": [
+    {
+      "rule": "POOL",
+      "place_id": "00000000-0000-4000-8000-000000000103",
+      "message_ko": "대전 중앙시장은 장소 풀에서 아직 '확인필요' 상태라 코스에 넣을 수 없어요. 검증완료인 맛집·카페 장소로 바꾸세요.",
+      "fix_hint": "REPLACE_PLACE"
+    }
+  ],
+  "timeline": [
+    { "kind": "MOVE", "place_id": null, "from_id": "terminal:대전역", "to_id": "00000000-0000-4000-8000-000000000101", "mode": "도보", "start_at": "2026-12-28T10:00:00+09:00", "end_at": "2026-12-28T10:15:00+09:00", "is_estimate": true },
+    { "kind": "STAY", "place_id": "00000000-0000-4000-8000-000000000101", "from_id": null, "to_id": null, "mode": null, "start_at": "2026-12-28T10:15:00+09:00", "end_at": "2026-12-28T11:15:00+09:00", "is_estimate": false },
+    { "kind": "MOVE", "place_id": null, "from_id": "00000000-0000-4000-8000-000000000101", "to_id": "00000000-0000-4000-8000-000000000102", "mode": "도시철도", "start_at": "2026-12-28T11:15:00+09:00", "end_at": "2026-12-28T11:35:00+09:00", "is_estimate": true },
+    { "kind": "STAY", "place_id": "00000000-0000-4000-8000-000000000102", "from_id": null, "to_id": null, "mode": null, "start_at": "2026-12-28T11:35:00+09:00", "end_at": "2026-12-28T12:15:00+09:00", "is_estimate": false },
+    { "kind": "MOVE", "place_id": null, "from_id": "00000000-0000-4000-8000-000000000102", "to_id": "00000000-0000-4000-8000-000000000103", "mode": "도보", "start_at": "2026-12-28T12:15:00+09:00", "end_at": "2026-12-28T12:30:00+09:00", "is_estimate": true },
+    { "kind": "STAY", "place_id": "00000000-0000-4000-8000-000000000103", "from_id": null, "to_id": null, "mode": null, "start_at": "2026-12-28T12:30:00+09:00", "end_at": "2026-12-28T13:30:00+09:00", "is_estimate": false },
+    { "kind": "MOVE", "place_id": null, "from_id": "00000000-0000-4000-8000-000000000103", "to_id": "terminal:대전역", "mode": "도보", "start_at": "2026-12-28T13:30:00+09:00", "end_at": "2026-12-28T13:45:00+09:00", "is_estimate": true }
+  ],
+  "cost": { "transit": 1550, "admission": 0, "food_estimate": 10000, "total": 11550, "is_estimate": true },
+  "leave_last_place_by": "2026-12-28T17:15:00+09:00",
+  "return_alert_at": "2026-12-28T16:45:00+09:00"
+}
