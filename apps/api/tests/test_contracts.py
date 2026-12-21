@@ -175,6 +175,25 @@ def test_schema_trip_return_bus(registry):
     assert not v.is_valid({**trip, "return_bus": {**bus, "stop_name": "x"}})
 
 
+def test_schema_trip_outbound_bus_and_step_move(registry):
+    """출발·이동 안내 (12/21 실사용 점검): 첫 차와 열린 단계까지 가는 방법. 둘 다 선택 칸."""
+    v = component_validator(registry, "TripPublic")
+    trip = json.loads((CONTRACTS / "examples" / "trip_public.json").read_text(encoding="utf-8"))
+    out = {"mode": "시외버스", "from_terminal": "대전서남부터미널", "to_terminal": "부여시외버스터미널",
+           "depart_at": "2026-12-28T09:30:00+09:00", "arrive_at": "2026-12-28T10:57:00+09:00", "fare": 9600}
+    move = {"from_label": "부여시외버스터미널", "mode": "시내버스", "minutes": 20, "is_estimate": True}
+    opened = {**trip["steps"][0], "move": move}
+    assert v.is_valid({**trip, "region": "부여", "outbound_bus": out, "steps": [opened, *trip["steps"][1:]]})
+    assert v.is_valid({k: x for k, x in trip.items() if k != "outbound_bus"})  # 넣기 전 서버 응답과 호환
+    no_move = {k: x for k, x in trip["steps"][0].items() if k != "move"}
+    assert v.is_valid({**trip, "steps": [no_move, *trip["steps"][1:]]})
+    no_minutes = {k: x for k, x in move.items() if k != "minutes"}
+    for bad in ({**move, "to_label": "x"}, no_minutes, {**move, "minutes": -1}):
+        assert not v.is_valid({**trip, "steps": [{**opened, "move": bad}, *trip["steps"][1:]]}), bad
+    locked = next(s for s in trip["steps"] if s["status"] == "LOCKED")
+    assert not v.is_valid({**trip, "steps": [trip["steps"][0], {**locked, "move": move}]})  # 잠긴 단계엔 없다
+
+
 def test_schema_card_modes_are_exclusive(registry):
     full = load_json(EXAMPLES_DIR / "generate_response_full.json")["cards"][0]
     v = component_validator(registry, "CourseCard")
