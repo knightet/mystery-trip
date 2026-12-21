@@ -29,6 +29,6 @@
     <string name="return_next">Finish the trip</string>
 
     <!-- Summary -->
-    <string name="summary_headline">Secret Trip complete!</string>
+    <string name="summary_headline">Mystery Trip complete!</string>
     <string name="summary_next">Back to start</string>
 </resources>

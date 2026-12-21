@@ -7,7 +7,7 @@ import com.taetaeso.mysterytrip.data.RealTripApi
 import com.taetaeso.mysterytrip.data.TripApi
 
 /** Holds the few objects that live as long as the app. */
-class SecretTripApp : Application() {
+class MysteryTripApp : Application() {
 
     val tripApi: TripApi by lazy {
         if (BuildConfig.USE_FAKE_API) FakeTripApi { name -> readAsset("contracts/examples/$name.json") }
