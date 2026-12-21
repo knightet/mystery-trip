@@ -75,6 +75,45 @@ def test_blank_closure_is_unknown_not_open_all_year():
 
 
 def test_always_open():
+    """12/21 팀 결정: 상시 개방 = 언제나 엶."""
     res = parse_place("상시 개방", None, [])
     assert res.place_hours[0]["always_open"] is True
-    assert res.open_all_year is None
+    assert res.open_all_year is True
+    assert not res.failed and not res.issues
+
+
+def test_always_open_with_shop_note_is_partial():
+    res = parse_place("상시 개방, 연중무휴 (골목 안 카페·전시공간은 가게별 상이)", None, [])
+    assert [r["always_open"] for r in res.place_hours] == [True]
+    assert res.open_all_year is True and res.closure_rules == []
+    assert res.partial
+
+
+def test_always_open_ignores_area_closure_field():
+    res = parse_place("마을 산책은 상시. 체험관은 주말 10:00~17:00", None, ["월", "화"])
+    assert [r["always_open"] for r in res.place_hours] == [True]
+    assert res.closure_rules == []
+
+
+def test_maeil_is_not_an_area():
+    res = parse_place("매일 11:00~21:00", None, [])
+    assert [(r["area"], r["weekdays"], r["open_time"], r["close_time"]) for r in res.place_hours] == [
+        (None, None, "11:00", "21:00")]
+
+
+def test_open_all_year_inside_parens_is_ignored():
+    text = "11:00~21:00, 명절 연휴 휴무 (관광공사는 연중무휴 → 보수적으로 명절 휴무로 봄)"
+    res = parse_place(text, None, ["명절·신정"])
+    assert res.open_all_year is False
+    assert any(r["rule_type"] == "named_holiday" for r in res.closure_rules)
+
+
+@pytest.mark.parametrize("text", [
+    "11:30~21:30, 준비시간 14:50~17:00 (토요일은 없음), 매주 일요일 휴무",
+    "11:30~21:30 (브레이크 14:50~17:00)",
+    "11:30~21:30, 브레이크타임 14:50~17:00",
+])
+def test_break_words_split_rows(text):
+    res = parse_place(text, None, [])
+    assert sorted((r["area"], r["open_time"], r["close_time"]) for r in res.place_hours) == [
+        (None, "11:30", "14:50"), (None, "17:00", "21:30")]

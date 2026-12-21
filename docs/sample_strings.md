@@ -31,7 +31,7 @@ parse_failures.csv 칸 (제안): place_name, region, column(동절기 운영시�
 - "토·일·공휴일" → weekdays [6,7] + includes_holidays true.
 - 브레이크·휴게·준비시간은 행을 나눈다. 예: "09:30~20:00, 브레이크 15:00~17:00" → 09:30~15:00, 17:00~20:00 두 행.
 - 구역 이름이 앞에 붙으면 area (예: "자료실 평일 …" → area "자료실").
-- "상시 개방" → always_open true (open_time·close_time 없음).
+- "상시 개방" → always_open true (open_time·close_time 없음), open_all_year true. 12/21 팀 결정(이태희): "상시 개방 = 언제나 엶". 괄호 밖에 '상시'가 있으면 구역·가게별 시각과 휴무 칸이 같이 있어도 장소 전체를 상시로 보고, 그 나머지는 넣지 않는다(부분 파싱으로 남김).
 - "재료 소진 시 조기 마감", "정빙" 같은 문구는 note.
 
 ### 1-4. 입장 마감 칸
@@ -222,10 +222,10 @@ parse_failures.csv 칸 (제안): place_name, region, column(동절기 운영시�
 - 동절기 운영시간: `마을 산책은 상시. 체험관은 주말·공휴일 10:00~17:00, 평일은 10인 이상 단체 예약만 (동절기 운영 여부 미표기)`
 - 입장 마감: (빈칸)
 - 휴무: `월`, `화`, `수`, `목`, `금`
-- 결과: **parse_failures로 보냄.** reason "구역별(마을/체험관) + 동절기 운영 미표기 + 휴무 칸이 체험관 기준". 휴무 칸을 그대로 쓰면 마을 산책까지 평일에 막힌다. 사람이 마을(상시)과 체험관을 나눠 넣는다.
+- 결과: **부분 파싱.** 12/21 팀 결정("상시 개방 = 언제나 엶")으로 마을을 상시로 넣는다. 체험관 시각과 휴무 칸(체험관 기준)은 넣지 않고 parse_failures에 부분 파싱으로 남긴다. (12/20 초안은 통째 실패로 두고 사람이 마을과 체험관을 나눠 넣는 안이었다.)
 
 ```json
-{ "open_all_year": null, "place_hours": [], "closure_rules": [] }
+{ "open_all_year": true, "place_hours": [ { "season": "동절기", "always_open": true } ], "closure_rules": [] }
 ```
 
 ### 9. 산성시장 (공주)

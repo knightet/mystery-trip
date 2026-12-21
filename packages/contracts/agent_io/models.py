@@ -121,7 +121,10 @@ class TimelineItem(_Model):
 
 
 class ValidationCost(_Model):
-    """1인 기준. total = transit + admission + food_estimate (검증용, 카드에는 food_estimate 없음)."""
+    """1인 기준. total = transit + admission.
+
+    food_estimate는 안건 6 결정(12/21)으로 항상 0 (식비는 예산에 넣지 않음, 카드에도 없음).
+    """
 
     transit: int = Field(ge=0)
     admission: int = Field(ge=0)
