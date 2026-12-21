@@ -34,7 +34,12 @@
     ],
     "planned_arrive_at": "2026-12-28T12:30:00+09:00",
     "lat": null,
-    "lng": null
+    "lng": null,
+    "bus_numbers": [
+      "31",
+      "604",
+      "급행3"
+    ]
   },
   "leave_last_place_by": "2026-12-28T17:15:00+09:00",
   "return_alert_at": "2026-12-28T16:45:00+09:00"
