@@ -23,7 +23,8 @@
         "30",
         "33-1",
         "102"
-      ]
+      ],
+      "move": null
     },
     {
       "seq": 2,
@@ -36,5 +37,6 @@
   ],
   "leave_last_place_by": "2026-12-28T17:15:00+09:00",
   "return_alert_at": "2026-12-28T16:45:00+09:00",
+  "outbound_bus": null,
   "return_bus": null
 }

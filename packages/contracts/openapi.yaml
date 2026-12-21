@@ -18,6 +18,9 @@ info:
       (TripStepOpen.bus_numbers). 정류장 이름·거리·주소는 주지 않는다. decisions.md 안건 3 결정 칸은 3명 합의 후.
     - 돌아가는 길 터미널 안내: TripPublic.return_bus (12/21 에뮬레이터 실사용 점검 후 추가).
       어느 터미널에서 몇 시 차를 타면 되는지 앱이 보여 줄 수 있게, 카드의 return_time을 여행에도 같이 준다.
+    - 출발·이동 안내: TripPublic.outbound_bus, TripStepOpen.move (12/21 에뮬레이터 실사용 점검 후 추가).
+      여행을 시작하면 먼저 대전 쪽 터미널과 탈 차를 보여 주고, 열린 단계마다 어디서 무엇을 타고 몇 분 가는지 보여 준다.
+      경로 API 없이 코스 검증 때 잡은 이동 구간(거리 추정)만 쓴다 (12/21 이태희 결정). 정류장 수·하차 정류장 이름은 주지 않는다.
   license:
     name: Proprietary
     url: https://example.invalid/mystery-trip/license
@@ -503,6 +506,29 @@ components:
         fare:
           type: integer
           minimum: 0
+    StepMove:
+      type: object
+      additionalProperties: false
+      description: |
+        이 열린 단계까지 가는 방법. 코스 검증 때 잡은 이동 구간이다 (경로 API 없음).
+        - from_label: 어디서 출발하는지. 지역 도착 터미널·역 이름 또는 바로 앞 장소 이름 (둘 다 이미 공개된 것).
+        - 목적지 이름·하차 정류장 이름·정류장 수는 없다. 탈 버스 번호는 같은 단계의 bus_numbers.
+        - minutes는 걷기·기다리는 여유를 넣은 전체 이동 시간이다. is_estimate=true면 거리로 추정한 값.
+      required: [from_label, mode, minutes, is_estimate]
+      properties:
+        from_label:
+          type: string
+          examples: [부여시외버스터미널]
+        mode:
+          type: string
+          description: 도보 | 시내버스 (그 밖의 값이 올 수 있다. 앱은 모르는 값을 그대로 보여 준다)
+          examples: [시내버스]
+        minutes:
+          type: integer
+          minimum: 0
+          examples: [20]
+        is_estimate:
+          type: boolean
     ReturnBus:
       type: object
       additionalProperties: false
@@ -732,6 +758,13 @@ components:
             type: string
             pattern: '^(급행|광역|마을|외곽|특구|지선|간선|순환|A)?[0-9]{1,4}(-[0-9]{1,2})?$'
           examples: [['31', '604', '급행3']]
+        move:
+          description: |
+            이 단계까지 가는 방법. 대전 시내 여행의 첫 단계처럼 앞 이동 구간이 없거나 코스 기록을 못 읽으면 null.
+            키가 없어도 null과 같은 뜻이다 (이 칸을 넣기 전 서버 응답과 호환). 앱은 그때 이동 안내를 보여 주지 않는다.
+          oneOf:
+            - $ref: '#/components/schemas/StepMove'
+            - type: 'null'
     TripStepRevealed:
       type: object
       additionalProperties: false
@@ -835,6 +868,13 @@ components:
           $ref: '#/components/schemas/DateTimeKst'
         return_alert_at:
           $ref: '#/components/schemas/DateTimeKst'
+        outbound_bus:
+          description: |
+            여행 첫 이동: 대전 쪽 터미널·역에서 탈 차 (카드의 outbound_bus와 같은 차). 여행을 시작하면 앱이 맨 먼저 보여 준다.
+            대전 시내 여행이거나 지역 교통 정보가 없으면 null. 키가 없어도 null과 같은 뜻이다 (이 칸을 넣기 전 서버 응답과 호환).
+          oneOf:
+            - $ref: '#/components/schemas/OutboundBus'
+            - type: 'null'
         return_bus:
           description: |
             돌아가는 차. 대전 시내 여행이거나 지역 귀가 교통 정보가 없으면 null.
