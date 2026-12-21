@@ -50,6 +50,7 @@ class MissionRow:
     prompt: str
     accepted_answers: tuple[str, ...] | None
     answer_verified: bool
+    min_party: int | None = None
 
 
 @dataclass(frozen=True)
@@ -68,6 +69,7 @@ class Place:
     lng: float | None
     open_all_year: bool | None
     tag_material: str | None = None
+    sub_tags: tuple[str, ...] = ()  # 노션 세부 태그 (키워드 태그 템플릿 재료, B9)
     story: str | None = None
     nearest_stop: str | None = None
     kakao_place_id: str | None = None
@@ -148,7 +150,7 @@ def closure_from(r: dict) -> ClosureRule:
 def mission_from(r: dict) -> MissionRow:
     return MissionRow(mission_type=r["mission_type"], prompt=r["prompt"],
                       accepted_answers=_tup(r.get("accepted_answers")),
-                      answer_verified=bool(r.get("answer_verified")))
+                      answer_verified=bool(r.get("answer_verified")), min_party=r.get("min_party"))
 
 
 def place_from(p: dict, hours=(), closures=(), missions=()) -> Place:
@@ -159,6 +161,7 @@ def place_from(p: dict, hours=(), closures=(), missions=()) -> Place:
         lat=float(p["lat"]) if p.get("lat") is not None else None,
         lng=float(p["lng"]) if p.get("lng") is not None else None,
         open_all_year=p.get("open_all_year"), tag_material=p.get("tag_material"), story=p.get("story"),
+        sub_tags=tuple(p.get("sub_tags") or ()),
         nearest_stop=p.get("nearest_stop"), kakao_place_id=p.get("kakao_place_id"),
         kakao_place_url=p.get("kakao_place_url"),
         hours=tuple(hours_from(h) for h in hours), closures=tuple(closure_from(c) for c in closures),
