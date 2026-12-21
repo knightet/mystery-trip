@@ -1,0 +1,6 @@
+{
+  "code": "GENERATION_TIMEOUT",
+  "message_ko": "코스를 만드는 데 60초가 넘게 걸렸어요. 잠시 뒤 다시 시도해 주세요.",
+  "message_en": "Building your course took more than 60 seconds. Please try again in a moment.",
+  "request_id": "req_0000000001"
+}

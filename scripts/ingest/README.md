@@ -1,0 +1,17 @@
+# scripts/ingest — 장소 풀 넣기 (B3·B4)
+
+저장소 루트에서 실행한다. 결과 파일은 `scripts/ingest/out/`에 생긴다 (커밋하지 않음).
+
+| 순서 | 명령 | 하는 일 |
+| --- | --- | --- |
+| 1 | `.venv\Scripts\python -m scripts.ingest.notion_import --dry-run` | 노션 내보내기(data/raw/notion_*_v0.json)를 나눠 보기만 함. parse_failures.csv, categories_cut.csv, import_preview.json |
+| 2 | `.venv\Scripts\python -m scripts.ingest.coverage_report` | 지역별 검증완료·맛집·빈칸 표 (out/coverage.md) |
+| 3 | `.venv\Scripts\python -m scripts.ingest.notion_import` | DB에 넣기 (.env의 DATABASE_URL). 다시 돌려도 중복 없음 |
+| 4 | `.venv\Scripts\python -m scripts.ingest.tourapi_coords --manual-only --apply` | data/raw/coords_manual.csv 좌표 넣기 → 노션 '검증 완료'인 곳은 검증완료로 올림 |
+| 4' | `.venv\Scripts\python -m scripts.ingest.tourapi_coords --apply` | TourAPI 승인 뒤 (TOUR_API_KEY, TOUR_API_SEARCH_URL) |
+| 5 | `.venv\Scripts\python -m scripts.ingest.kakao_ids --apply` | kakao_place_id·place_url만 저장 (KAKAO_REST_API_KEY) |
+| 6 | `.venv\Scripts\python -m scripts.ingest.coverage_report --db` | DB 기준 점검 |
+
+- 운영시간·휴무 파서 규칙과 기대 결과: docs/sample_strings.md (pytest가 그 문서를 그대로 읽어 확인).
+- coords_review.csv에 남은 장소: TourAPI 후보 중 같은 곳이 있으면 data/raw/coords_tourapi_pick.csv(name,region,contentid,title,lat,lng — lat·lng는 그 응답의 mapy·mapx)에 적는다. TourAPI에 없으면 공식 출처로 coords_manual.csv에 적는다.
+- kakao_review.csv에 남은 장소는 사람이 골라 넣는다.

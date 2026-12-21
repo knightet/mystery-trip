@@ -1,0 +1,28 @@
+{
+  "step": {
+    "seq": 2,
+    "status": "ARRIVED",
+    "tags": [
+      "빵집·디저트",
+      "노포"
+    ],
+    "planned_arrive_at": "2026-12-28T11:35:00+09:00",
+    "name": "성심당 본점",
+    "lat": null,
+    "lng": null,
+    "alight_stop": "대흥동성당 정류장",
+    "kakao_place_url": null,
+    "missions": [
+      {
+        "mission_id": "00000000-0000-4000-8000-000000000202",
+        "type": "사진",
+        "prompt": "대표 메뉴 튀김소보로를 들고 본점 간판 앞에서 인증샷",
+        "skippable": true
+      }
+    ],
+    "mission_result": null,
+    "arrived_at": "2026-12-28T11:38:00+09:00"
+  },
+  "leave_last_place_by": "2026-12-28T17:15:00+09:00",
+  "return_alert_at": "2026-12-28T16:45:00+09:00"
+}
