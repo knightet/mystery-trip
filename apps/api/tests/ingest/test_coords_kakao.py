@@ -108,3 +108,15 @@ def test_kakao_loose_match_must_start_with_our_name():
             "place_url": "u2"}
     doc, _ = kakao_ids.match_kakao("백마강 유람선(구드래나루터)", "부여", [boat])
     assert doc["id"] == "2"  # 지역 이름 머리는 떼고 비교
+
+
+def test_relink_only_when_coords_match():
+    """좌표는 있는데 출처 메모가 지워진 장소: 다시 찾은 결과의 좌표가 DB 좌표와 같을 때만 출처를 잇는다."""
+    def fetch(_):
+        return fixture("tourapi_search_gapsa.json")
+
+    same = {"name": "갑사·오리숲", "region": "공주", "lat": 36.3727, "lng": 127.1897}
+    moved = {**same, "lat": 36.4}
+    linked, missed = tourapi_coords.relink([same, moved], fetch, {})
+    assert [d["source_url"] for d in linked] == ["TourAPI contentid=100001"]
+    assert missed == [{"name": "갑사·오리숲", "region": "공주", "reason": "좌표가 다른 결과"}]
