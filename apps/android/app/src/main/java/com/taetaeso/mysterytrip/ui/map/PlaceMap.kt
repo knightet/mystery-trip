@@ -32,10 +32,13 @@ import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 /**
  * The revealed places on a Kakao map, joined in the order they were visited.
  * Nothing at all while there is no place to show, or when the window is too low for a map and text.
+ * @param way drawn as a dotted line
+ * @param shopNames whether the map may name shops and sights. Not while the end of the line is still a secret
+ *
  * Do not lay anything over it: the Kakao logo has to stay visible.
  */
 @Composable
-fun PlaceMap(pins: List<Pin>, modifier: Modifier = Modifier) {
+fun PlaceMap(pins: List<Pin>, modifier: Modifier = Modifier, way: Way? = null, shopNames: Boolean = true) {
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     if (pins.isEmpty() || window < 480.dp) return
 
@@ -50,7 +53,15 @@ fun PlaceMap(pins: List<Pin>, modifier: Modifier = Modifier) {
         val names = pins.joinToString { "${it.seq} ${it.name}" }
         val description = stringResource(R.string.map_places, names)
         Box(frame.semantics { contentDescription = description }) {
-            KakaoMapView(pins, onBroken = { broken = true }, Modifier.fillMaxSize())
+            KakaoMapView(pins, way, shopNames, onBroken = { broken = true }, Modifier.fillMaxSize())
+        }
+        if (way != null) {
+            Text(
+                stringResource(R.string.map_way),
+                Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp),
+                style = Lettering.note,
+                color = SecretTheme.colors.textSoft,
+            )
         }
     } else {
         Column(

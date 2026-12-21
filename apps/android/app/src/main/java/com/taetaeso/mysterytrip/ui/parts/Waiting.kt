@@ -22,6 +22,8 @@ import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import kotlinx.coroutines.delay
+import java.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /** In place of a screen that has nothing to show yet: still asking, or it went wrong. */
@@ -62,8 +64,10 @@ fun ServerTime.isPast(): Boolean {
     val clock = mysteryTripApp().clock
     val past by produceState(clock.instant() >= toInstant(), this) {
         while (true) {
-            value = clock.instant() >= toInstant()
-            delay(15.seconds)
+            val left = Duration.between(clock.instant(), toInstant()).toMillis().milliseconds
+            value = !left.isPositive()
+            // On the dot, but look again now and then: the phone may have slept or its clock may have been set.
+            delay(if (value) 15.seconds else left.coerceIn(1.milliseconds, 15.seconds))
         }
     }
     return past

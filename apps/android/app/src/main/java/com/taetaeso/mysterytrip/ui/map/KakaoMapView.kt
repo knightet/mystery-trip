@@ -36,7 +36,13 @@ import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 
 /** The only file that talks to the Kakao SDK. Compose it only after the SDK has started. */
 @Composable
-internal fun KakaoMapView(pins: List<Pin>, onBroken: () -> Unit, modifier: Modifier = Modifier) {
+internal fun KakaoMapView(
+    pins: List<Pin>,
+    way: Way?,
+    shopNames: Boolean,
+    onBroken: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val colors = SecretTheme.colors
     val broken by rememberUpdatedState(onBroken)
@@ -59,6 +65,7 @@ internal fun KakaoMapView(pins: List<Pin>, onBroken: () -> Unit, modifier: Modif
 
                     override fun onMapReady(ready: KakaoMap) {
                         ready.isPoiClickable = false
+                        ready.isPoiVisible = shopNames
                         map = ready
                     }
                 },
@@ -69,8 +76,8 @@ internal fun KakaoMapView(pins: List<Pin>, onBroken: () -> Unit, modifier: Modif
         view.resume()
         onPauseOrDispose { view.pause() }
     }
-    LaunchedEffect(map, pins) {
-        map?.show(pins, context, visited = colors.secret, passedBy = colors.textOff)
+    LaunchedEffect(map, pins, way) {
+        map?.show(pins, way, context, visited = colors.secret, passedBy = colors.textOff)
     }
     AndroidView(factory = { view }, modifier)
 }
@@ -79,9 +86,17 @@ private const val CLOSE = 15
 private const val PIN_DP = 30
 private const val LINE_DP = 4
 
+private const val DASHES = 12
+
+private fun Way.dashes(): List<List<LatLng>> {
+    fun at(part: Double) = LatLng.from(fromLat + (toLat - fromLat) * part, fromLng + (toLng - fromLng) * part)
+    val pieces = 2.0 * DASHES - 1
+    return List(DASHES) { listOf(at(2 * it / pieces), at((2 * it + 1) / pieces)) }
+}
+
 private fun Pin.position(): LatLng = LatLng.from(lat, lng)
 
-private fun KakaoMap.show(pins: List<Pin>, context: Context, visited: Color, passedBy: Color) {
+private fun KakaoMap.show(pins: List<Pin>, way: Way?, context: Context, visited: Color, passedBy: Color) {
     val density = context.resources.displayMetrics.density
 
     routeLineManager?.layer?.run {
@@ -90,6 +105,10 @@ private fun KakaoMap.show(pins: List<Pin>, context: Context, visited: Color, pas
         if (walked.size > 1) {
             val style = RouteLineStyle.from(LINE_DP * density, visited.toArgb())
             addRouteLine(RouteLineOptions.from(RouteLineSegment.from(walked, style)))
+        }
+        way?.dashes()?.forEach { dash ->
+            val style = RouteLineStyle.from(LINE_DP * density, visited.toArgb())
+            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(dash, style)))
         }
     }
     labelManager?.layer?.run {
@@ -101,9 +120,10 @@ private fun KakaoMap.show(pins: List<Pin>, context: Context, visited: Color, pas
             addLabel(LabelOptions.from(pin.position()).setStyles(LabelStyles.from(style)).setClickable(false))
         }
     }
+    val points = pins.map { it.position() } + listOfNotNull(way?.let { LatLng.from(it.toLat, it.toLng) })
     moveCamera(
-        if (pins.size == 1) CameraUpdateFactory.newCenterPosition(pins.first().position(), CLOSE)
-        else CameraUpdateFactory.fitMapPoints(pins.map { it.position() }.toTypedArray(), (PIN_DP * density).toInt(), CLOSE),
+        if (points.size == 1) CameraUpdateFactory.newCenterPosition(points.first(), CLOSE)
+        else CameraUpdateFactory.fitMapPoints(points.toTypedArray(), (PIN_DP * density).toInt(), CLOSE),
     )
 }
 

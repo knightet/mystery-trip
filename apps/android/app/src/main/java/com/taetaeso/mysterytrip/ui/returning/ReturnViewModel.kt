@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.taetaeso.mysterytrip.alert.ReturnAlert
 import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.attempt
@@ -12,7 +13,7 @@ import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import kotlinx.coroutines.launch
 
-class ReturnViewModel(private val api: TripApi, private val code: String) : ViewModel() {
+class ReturnViewModel(private val api: TripApi, private val alert: ReturnAlert, private val code: String) : ViewModel() {
 
     var trip by mutableStateOf<TripPublic?>(null)
         private set
@@ -39,6 +40,7 @@ class ReturnViewModel(private val api: TripApi, private val code: String) : View
             if (now.status != TripStatus.FINISHED) now = api.advanceTrip(code)
         }
         trip = now
+        alert.forget()
         over = true
     }
 
