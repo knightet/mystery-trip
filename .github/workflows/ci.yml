@@ -22,6 +22,6 @@ jobs:
           pip install -r apps/api/requirements.txt
           pip install -e packages/contracts
       - name: 린트
-        run: ruff check apps/api eval
+        run: ruff check apps/api eval scripts
       - name: 테스트 (네트워크·실제 DB 없이)
         run: python -m pytest apps/api -q

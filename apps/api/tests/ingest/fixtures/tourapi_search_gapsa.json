@@ -1,0 +1,6 @@
+{"response": {"header": {"resultCode": "0000", "resultMsg": "OK"},
+  "body": {"items": {"item": [
+    {"title": "갑사(공주)", "addr1": "충청남도 공주시 계룡면 갑사로 567-3", "mapx": "127.1897", "mapy": "36.3727", "contentid": "100001"},
+    {"title": "갑사 템플스테이", "addr1": "충청남도 공주시 계룡면 갑사로 567-3", "mapx": "127.1890", "mapy": "36.3720", "contentid": "100002"},
+    {"title": "갑사", "addr1": "경상북도 어딘가", "mapx": "128.0", "mapy": "36.0", "contentid": "100003"}
+  ]}, "numOfRows": 20, "pageNo": 1, "totalCount": 3}}}
