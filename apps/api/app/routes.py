@@ -39,6 +39,20 @@ def health_v1() -> dict:
     return {"status": "ok"}
 
 
+def get_regions_repo():
+    """지역 목록용 장소 저장소. DB가 있으면 실제 DB, 없으면 개발용 가짜 장소 (테스트에서 바꿔 끼움)."""
+    from app.repo.places import get_place_repo
+
+    return get_place_repo()
+
+
+@router.get("/regions")
+def regions(repo: Annotated[object, Depends(get_regions_repo)]) -> dict:
+    from app.services.regions import list_regions
+
+    return list_regions(repo)
+
+
 Deps = Annotated[GenerateDeps, Depends(get_generate_deps)]
 
 
