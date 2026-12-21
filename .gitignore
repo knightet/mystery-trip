@@ -1,0 +1,30 @@
+# 키·로컬 설정 (커밋 금지)
+.env
+.env.*
+!.env.example
+local.properties
+
+# 노션 내보내기·로컬 DB (AGENTS.md: data/raw 커밋 금지)
+data/raw/*
+!data/raw/README.md
+data/local/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.pytest_cache/
+
+# Android / Gradle
+.gradle/
+build/
+*.apk
+*.aab
+.idea/
+*.iml
+
+# OS·도구
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
