@@ -1,4 +1,4 @@
-"""Supabase DB 한 번에 세팅 (B1 적용 + B3 가져오기 + B4 좌표 + 점검).
+"""Supabase DB 한 번에 세팅 (B1 적용 + B3 가져오기 + B4 좌표 + 이야기 재료 + 점검).
 
     .venv\\Scripts\\python -m scripts.db_setup                 마이그레이션 + seed + 노션 가져오기 + 직접 입력 좌표 + 점검
     .venv\\Scripts\\python -m scripts.db_setup --schema-only   마이그레이션 + seed만
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
         check(url)
         return 0
 
-    from scripts.ingest import notion_import, tourapi_coords
+    from scripts.ingest import notion_import, tourapi_coords, tourapi_overview
 
     if (RAW / "notion_places_v0.json").exists():
         print("2) 노션 가져오기")
@@ -90,7 +90,10 @@ def main(argv: list[str] | None = None) -> int:
         print("2) data/raw/notion_places_v0.json이 없어 가져오기를 건너뜀")
     print("3) 직접 입력 좌표 (data/raw/coords_manual.csv)")
     tourapi_coords.main(["--manual-only", "--apply"])
-    print("4) 점검")
+    if tourapi_overview.CACHE.exists():
+        print("4) 이야기 재료 (data/raw/tour_overview.json 저장본, API 안 부름)")
+        tourapi_overview.main(["--cached-only", "--apply"])
+    print("5) 점검")
     check(url)
     return 0
 
