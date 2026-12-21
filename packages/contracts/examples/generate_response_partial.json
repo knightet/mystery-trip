@@ -6,7 +6,7 @@
   "cards": [
     {
       "index": 0,
-      "title": "예시 제목 0",
+      "title": "원도심 빵·골목",
       "region": "대전",
       "category_sequence": [
         "역사·유산",
@@ -31,50 +31,57 @@
     },
     {
       "index": 1,
-      "title": "예시 제목 1",
+      "title": "숲길 산림욕과 얼큰한 점심",
       "region": "대전",
       "category_sequence": [
+        "자연·풍경",
         "맛집·카페",
-        "역사·유산",
-        "맛집·카페"
+        "액티비티"
       ],
       "cost": {
-        "transit": 1550,
+        "transit": 3000,
         "admission": 0,
-        "total": 1550,
+        "total": 3000,
         "is_estimate": true
       },
-      "duration_min": 225,
+      "duration_min": 409,
       "depart_terminal": "대전역",
       "outbound_bus": null,
       "return_time": null,
-      "leave_last_place_by": "2026-12-28T17:15:00+09:00",
-      "return_alert_at": "2026-12-28T16:45:00+09:00",
+      "leave_last_place_by": "2026-12-28T18:00:00+09:00",
+      "return_alert_at": "2026-12-28T17:30:00+09:00",
       "booking_recommended": false,
       "risk_flags": [],
       "transit_is_estimate": true
     },
     {
       "index": 2,
-      "title": "예시 제목 2",
-      "region": "대전",
+      "title": "옛 왕도 한나절과 칼국수 한 그릇",
+      "region": "공주",
       "category_sequence": [
         "역사·유산",
         "맛집·카페",
-        "맛집·카페"
+        "역사·유산"
       ],
       "cost": {
-        "transit": 1550,
-        "admission": 0,
-        "total": 1550,
+        "transit": 18200,
+        "admission": 6000,
+        "total": 24200,
         "is_estimate": true
       },
-      "duration_min": 225,
-      "depart_terminal": "대전역",
-      "outbound_bus": null,
-      "return_time": null,
-      "leave_last_place_by": "2026-12-28T17:15:00+09:00",
-      "return_alert_at": "2026-12-28T16:45:00+09:00",
+      "duration_min": 431,
+      "depart_terminal": "대전복합터미널",
+      "outbound_bus": {
+        "mode": "시외버스",
+        "from_terminal": "대전복합터미널",
+        "to_terminal": "공주종합버스터미널",
+        "depart_at": "2026-12-28T10:00:00+09:00",
+        "arrive_at": "2026-12-28T11:00:00+09:00",
+        "fare": 6100
+      },
+      "return_time": "2026-12-28T17:00:00+09:00",
+      "leave_last_place_by": "2026-12-28T16:40:00+09:00",
+      "return_alert_at": "2026-12-28T16:10:00+09:00",
       "booking_recommended": false,
       "risk_flags": [],
       "transit_is_estimate": true
