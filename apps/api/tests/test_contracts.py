@@ -287,7 +287,7 @@ def test_step_route_has_no_place_or_alight_keys(registry):
 
 def test_rules_route_numbers():
     rules = load_json(CONFIG_DIR / "rules.json")
-    keys = ("odsay_daily_cap", "odsay_warn_ratio", "route_cache_min", "route_timeout_sec",
+    keys = ("odsay_daily_cap", "odsay_load_lane", "odsay_warn_ratio", "route_cache_min", "route_timeout_sec",
             "route_walk_only_m")
     for key in keys:
         assert key in rules and key in rules["_sources"], key
