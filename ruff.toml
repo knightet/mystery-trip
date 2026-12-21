@@ -1,0 +1,6 @@
+# scripts/ 린트 설정 (apps/api는 apps/api/pyproject.toml을 씀)
+line-length = 130
+target-version = "py310"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
