@@ -31,6 +31,16 @@ android {
         buildConfigField("String", "API_BASE_URL", quoted(local("API_BASE_URL")))
     }
 
+    // Without a key of its own the release build still works, but the APK cannot be installed.
+    val releaseKey = local("RELEASE_STORE_FILE").takeIf(String::isNotBlank)?.let { path ->
+        signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = local("RELEASE_STORE_PASSWORD")
+            keyAlias = local("RELEASE_KEY_ALIAS", "mysterytrip")
+            keyPassword = local("RELEASE_STORE_PASSWORD")
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField("boolean", "USE_FAKE_API", local("USE_FAKE_API", "true").toBoolean().toString())
@@ -38,6 +48,10 @@ android {
         release {
             // The examples are not packed into a release, so it always talks to the server.
             buildConfigField("boolean", "USE_FAKE_API", "false")
+            signingConfig = releaseKey
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
