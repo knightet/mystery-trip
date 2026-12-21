@@ -13,4 +13,5 @@
 | 6 | `.venv\Scripts\python -m scripts.ingest.coverage_report --db` | DB 기준 점검 |
 
 - 운영시간·휴무 파서 규칙과 기대 결과: docs/sample_strings.md (pytest가 그 문서를 그대로 읽어 확인).
-- coords_review.csv / kakao_review.csv에 남은 장소는 사람이 공식 출처로 골라 coords_manual.csv에 적는다.
+- coords_review.csv에 남은 장소: TourAPI 후보 중 같은 곳이 있으면 data/raw/coords_tourapi_pick.csv(name,region,contentid,title,lat,lng — lat·lng는 그 응답의 mapy·mapx)에 적는다. TourAPI에 없으면 공식 출처로 coords_manual.csv에 적는다.
+- kakao_review.csv에 남은 장소는 사람이 골라 넣는다.
