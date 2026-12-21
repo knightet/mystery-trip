@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import re
@@ -82,17 +83,22 @@ def serialize_summary(t: TripRecord) -> dict:
 
 
 # ---------------------------------------------------------------- 공통
+def trip_ref(code: str) -> str:
+    """로그용 여행 표시. 공유 코드 원문은 로그에 남기지 않는다 (B10)."""
+    return "trip#" + hashlib.sha256(code.strip().upper().encode()).hexdigest()[:8]
+
+
 def _load(deps: TripDeps, code: str) -> TripRecord:
     trip = deps.trips.load(code.strip().upper())
     if trip is None:
-        raise ApiError("TRIP_NOT_FOUND", code)
+        raise ApiError("TRIP_NOT_FOUND", trip_ref(code))
     return trip
 
 
 def _step(trip: TripRecord, seq: int) -> StepRecord:
     step = trip.step(seq)
     if step is None:
-        raise ApiError("STEP_NOT_FOUND", f"{trip.share_code} seq={seq}")
+        raise ApiError("STEP_NOT_FOUND", f"{trip_ref(trip.share_code)} seq={seq}")
     return step
 
 
@@ -182,14 +188,14 @@ def arrive(deps: TripDeps, code: str, seq: int, method: str = "BUTTON", lat: flo
     if step.status in REVEALED:  # 다시 보내도 같은 결과 (앱 재시도)
         return {"step": serialize_public_step(step), **_times(trip)}
     if step.status != "OPEN":
-        raise ApiError("STEP_LOCKED", f"{trip.share_code} seq={seq} {step.status}")
+        raise ApiError("STEP_LOCKED", f"{trip_ref(trip.share_code)} seq={seq} {step.status}")
     if method == "GEO":
         if lat is None or lng is None:
             raise ApiError("VALIDATION_ERROR", "GEO에는 lat·lng가 필요")
         radius = config.rules()["arrival_radius_m"]
         # 위치는 여기서 비교만 하고 버린다 (저장·로그 안 함)
         if step.lat is None or step.lng is None or distance_m(lat, lng, step.lat, step.lng) > radius:
-            raise ApiError("TOO_FAR", f"{trip.share_code} seq={seq}", m=radius)
+            raise ApiError("TOO_FAR", f"{trip_ref(trip.share_code)} seq={seq}", m=radius)
     step.status, step.arrived_at, step.arrive_method = "ARRIVED", now_kst(), method
     deps.trips.update(trip)
     return {"step": serialize_public_step(step), **_times(trip)}
@@ -222,18 +228,18 @@ def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action:
     trip = _load(deps, code)
     step = _step(trip, seq)
     if step.status in ("DONE", "SKIPPED"):
-        raise ApiError("STEP_ALREADY_DONE", f"{trip.share_code} seq={seq}")
+        raise ApiError("STEP_ALREADY_DONE", f"{trip_ref(trip.share_code)} seq={seq}")
     if step.status != "ARRIVED":
-        raise ApiError("STEP_LOCKED", f"{trip.share_code} seq={seq} {step.status}")
+        raise ApiError("STEP_LOCKED", f"{trip_ref(trip.share_code)} seq={seq} {step.status}")
     mission = next((m for m in step.missions if m["mission_id"] == str(mission_id)), None)
     if mission is None:
-        raise ApiError("MISSION_NOT_FOUND", f"{trip.share_code} seq={seq} {mission_id}")
+        raise ApiError("MISSION_NOT_FOUND", f"{trip_ref(trip.share_code)} seq={seq} {mission_id}")
 
     explanation = None
     if action == "SKIP":
         result = "SKIPPED"
     elif mission["type"] == "사진":
-        raise ApiError("PHOTO_MISSION_SKIP_ONLY", f"{trip.share_code} seq={seq}")
+        raise ApiError("PHOTO_MISSION_SKIP_ONLY", f"{trip_ref(trip.share_code)} seq={seq}")
     elif mission.get("accepted_answers"):
         if action != "ANSWER" or not (answer or "").strip():
             raise ApiError("VALIDATION_ERROR", "퀴즈는 action=ANSWER와 answer가 필요")
@@ -259,7 +265,7 @@ def advance(deps: TripDeps, code: str) -> dict:
     여행 날짜 당일이고 예정보다 이르면 남은 단계 예정 시각을 그만큼 앞당긴다 (늦어도 뒤로 미루지는 않음)."""
     trip = _load(deps, code)
     if trip.status == "FINISHED":
-        raise ApiError("TRIP_FINISHED", trip.share_code)
+        raise ApiError("TRIP_FINISHED", trip_ref(trip.share_code))
     step = _step(trip, trip.current_seq)
     now = now_kst()
     if step.status in ("OPEN", "ARRIVED"):
@@ -279,5 +285,5 @@ def advance(deps: TripDeps, code: str) -> dict:
 def summary(deps: TripDeps, code: str) -> dict:
     trip = _load(deps, code)
     if trip.status != "FINISHED" and now_kst() < trip.leave_last_place_by:
-        raise ApiError("SUMMARY_NOT_READY", trip.share_code)
+        raise ApiError("SUMMARY_NOT_READY", trip_ref(trip.share_code))
     return serialize_summary(trip)
