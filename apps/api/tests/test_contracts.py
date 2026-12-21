@@ -36,6 +36,8 @@ API_EXAMPLES = {
     "mission_response.json": "MissionResponse",
     "mission_response_skip.json": "MissionResponse",
     "trip_summary.json": "TripSummary",
+    "step_route.json": "StepRoute",
+    "step_route_none.json": "StepRoute",
     "error.json": "Error",
 }
 
@@ -284,6 +286,28 @@ def test_intensity_and_reveal_modes(openapi):
     modes = [m["code"] for m in load_json(CONFIG_DIR / "reveal_modes.json")["reveal_modes"]]
     assert modes == openapi["components"]["schemas"]["RevealMode"]["enum"]
     assert list(counts) == openapi["components"]["schemas"]["Intensity"]["enum"]
+
+
+def test_step_route_has_no_place_or_alight_keys(registry):
+    """B9-2: 길 안내에는 장소 이름·마지막 하차 정류장 키가 아예 없다 (스키마가 막는다)."""
+    v = component_validator(registry, "StepRoute")
+    route = load_json(EXAMPLES_DIR / "step_route.json")
+    assert v.is_valid(route)
+    for extra in ({"name": "x"}, {"alight_stop": "x"}):
+        assert not v.is_valid({**route, **extra})
+    leg = route["legs"][1]
+    assert not v.is_valid({**route, "legs": [{**leg, "alight_stop": "x"}]})
+    assert not v.is_valid({**route, "legs": [{**leg, "end_name": "x"}]})
+    none = load_json(EXAMPLES_DIR / "step_route_none.json")
+    assert none["legs"] == [] and none["reason"] and none["attribution"] is None
+
+
+def test_rules_route_numbers():
+    rules = load_json(CONFIG_DIR / "rules.json")
+    keys = ("kakao_route_daily_cap", "kakao_route_warn_ratio", "route_timeout_sec", "route_walk_only_m")
+    for key in keys:
+        assert key in rules and key in rules["_sources"], key
+    assert "route_cache_min" not in rules  # 카카오 결과는 메모리에도 두지 않는다
 
 
 def test_schema_name_before_arrival_only_in_full(registry):
