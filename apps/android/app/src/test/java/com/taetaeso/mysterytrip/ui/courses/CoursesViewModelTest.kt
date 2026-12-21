@@ -4,6 +4,7 @@ import com.taetaeso.mysterytrip.data.Contracts
 import com.taetaeso.mysterytrip.data.CoursePlanner
 import com.taetaeso.mysterytrip.data.FakeTripApi
 import com.taetaeso.mysterytrip.data.TripApi
+import com.taetaeso.mysterytrip.data.TripDiary
 import com.taetaeso.mysterytrip.data.TripWish
 import com.taetaeso.mysterytrip.data.model.GenerateRequest
 import com.taetaeso.mysterytrip.data.model.GenerateResponse
@@ -50,11 +51,12 @@ class CoursesViewModelTest {
 
     private val server = Server()
     private val planner = CoursePlanner(server)
+    private val diary = TripDiary()
 
     private suspend fun arrive(): CoursesViewModel {
         planner.begin(TripWish(date = LocalDate.of(2026, 12, 28)))
         planner.generate("ko")
-        return CoursesViewModel(planner, server)
+        return CoursesViewModel(planner, server, diary)
     }
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -127,6 +129,6 @@ class CoursesViewModelTest {
 
     @Test
     fun `nothing is offered when the app was closed in between`() {
-        assertNull(CoursesViewModel(CoursePlanner(server), server).offer)
+        assertNull(CoursesViewModel(CoursePlanner(server), server, diary).offer)
     }
 }

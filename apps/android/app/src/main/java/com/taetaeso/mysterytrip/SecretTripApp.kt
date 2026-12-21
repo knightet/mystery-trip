@@ -9,6 +9,7 @@ import com.taetaeso.mysterytrip.data.CoursePlanner
 import com.taetaeso.mysterytrip.data.FakeTripApi
 import com.taetaeso.mysterytrip.data.RealTripApi
 import com.taetaeso.mysterytrip.data.TripApi
+import com.taetaeso.mysterytrip.data.TripDiary
 import java.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
@@ -23,6 +24,8 @@ class SecretTripApp : Application() {
     val catalog: Catalog by lazy { Catalog.load { name -> readAsset("contracts/config/$name.json") } }
 
     val planner: CoursePlanner by lazy { CoursePlanner(tripApi) }
+
+    val diary = TripDiary()
 
     val clock: Clock = Clock.systemUTC()
 

@@ -21,8 +21,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object Generating
 @Serializable data object Courses
 @Serializable data class Trip(val code: String)
-@Serializable data object Return
-@Serializable data object Summary
+@Serializable data class Return(val code: String)
+@Serializable data class Summary(val code: String)
 
 @Composable
 fun SecretTripNavigation(nav: NavHostController = rememberNavController()) {
@@ -36,16 +36,24 @@ fun SecretTripNavigation(nav: NavHostController = rememberNavController()) {
         }
         composable<Courses> {
             // Once the trip has begun there is no way back to choosing.
-            SecretTheme(Night) { CoursesScreen(onBack = { nav.popBackStack() }, onLeave = { nav.replace(Start, with = Trip(it)) }) }
+            SecretTheme(Night) { CoursesScreen(onBack = { nav.popBackStack() }, onLeave = { nav.startOver(Trip(it)) }) }
         }
         composable<Trip> { entry ->
-            SecretTheme(Night) { TripScreen(onNext = { nav.replace(entry.toRoute<Trip>(), with = Return) }) }
+            val code = entry.toRoute<Trip>().code
+            // The trip chooses night or day itself.
+            TripScreen(
+                code,
+                onWayHome = { nav.navigate(Return(code)) { launchSingleTop = true } },
+                onFinished = { nav.startOver(Return(code)) },
+            )
         }
-        composable<Return> {
-            SecretTheme(Night) { ReturnScreen(onNext = { nav.replace(Return, with = Summary) }) }
+        composable<Return> { entry ->
+            val code = entry.toRoute<Return>().code
+            val back = if (nav.previousBackStackEntry == null) null else ({ nav.popBackStack(); Unit })
+            SecretTheme(Night) { ReturnScreen(code, onBack = back, onFinished = { nav.startOver(Summary(code)) }) }
         }
-        composable<Summary> {
-            SecretTheme(Day) { SummaryScreen(onNext = { nav.replace(Summary, with = Start) }) }
+        composable<Summary> { entry ->
+            SecretTheme(Day) { SummaryScreen(entry.toRoute<Summary>().code, onNext = { nav.startOver(Start) }) }
         }
     }
 }
@@ -54,6 +62,14 @@ fun SecretTripNavigation(nav: NavHostController = rememberNavController()) {
 private fun NavHostController.replace(screen: Any, with: Any) {
     navigate(with) {
         popUpTo(screen) { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+/** Goes to [screen] with nothing to come back to. */
+private fun NavHostController.startOver(screen: Any) {
+    navigate(screen) {
+        popUpTo(graph.id) { inclusive = true }
         launchSingleTop = true
     }
 }

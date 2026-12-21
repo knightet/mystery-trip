@@ -6,20 +6,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.taetaeso.mysterytrip.data.ApiException
 import com.taetaeso.mysterytrip.data.CoursePlanner
+import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.TripApi
-import com.taetaeso.mysterytrip.data.model.ApiError
+import com.taetaeso.mysterytrip.data.TripDiary
+import com.taetaeso.mysterytrip.data.attempt
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-class CoursesViewModel(private val planner: CoursePlanner, private val api: TripApi) : ViewModel() {
+class CoursesViewModel(
+    private val planner: CoursePlanner,
+    private val api: TripApi,
+    private val diary: TripDiary,
+) : ViewModel() {
 
     enum class Work { NONE, REDRAWING, LEAVING }
-
-    /** [error] is what the server said, null when it could not be reached at all. */
-    data class Failure(val error: ApiError?)
 
     /** Null when Android closed the app in between: the courses are gone and have to be asked for again. */
     var offer by mutableStateOf(planner.offer)
@@ -67,7 +68,9 @@ class CoursesViewModel(private val planner: CoursePlanner, private val api: Trip
         val offer = offer ?: return
         val card = shown?.let(offer.cards::get) ?: return
         working(Work.LEAVING) {
-            tripCode = api.createTrip(TripCreateRequest(offer.generationId, card.index, offer.revealMode)).shareCode
+            val created = api.createTrip(TripCreateRequest(offer.generationId, card.index, offer.revealMode))
+            diary.begin(card)
+            tripCode = created.shareCode
         }
     }
 
@@ -76,17 +79,8 @@ class CoursesViewModel(private val planner: CoursePlanner, private val api: Trip
         work = kind
         failure = null
         viewModelScope.launch {
-            try {
-                ask()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ApiException) {
-                failure = Failure(e.error)
-            } catch (_: Exception) {
-                failure = Failure(null)
-            } finally {
-                work = Work.NONE
-            }
+            failure = attempt(ask)
+            work = Work.NONE
         }
     }
 }

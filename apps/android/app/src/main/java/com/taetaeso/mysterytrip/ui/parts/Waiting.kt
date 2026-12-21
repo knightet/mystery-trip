@@ -1,0 +1,70 @@
+package com.taetaeso.mysterytrip.ui.parts
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.taetaeso.mysterytrip.R
+import com.taetaeso.mysterytrip.data.Failure
+import com.taetaeso.mysterytrip.data.model.ServerTime
+import com.taetaeso.mysterytrip.secretTripApp
+import com.taetaeso.mysterytrip.ui.theme.Lettering
+import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
+
+/** In place of a screen that has nothing to show yet: still asking, or it went wrong. */
+@Composable
+fun WaitingScreen(failure: Failure?, onRetry: () -> Unit) {
+    ScreenFrame(
+        headline = stringResource(if (failure == null) R.string.loading else R.string.loading_failed),
+        buttons = {
+            if (failure != null) MainButton(stringResource(R.string.try_again), onRetry, Modifier.weight(1f))
+        },
+    ) {
+        if (failure == null) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 48.dp),
+                contentAlignment = Alignment.Center,
+            ) { CircularProgressIndicator() }
+        }
+        FailureText(failure)
+    }
+}
+
+@Composable
+fun FailureText(failure: Failure?) {
+    if (failure == null) return
+    Text(
+        failure.error.message(),
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        style = Lettering.note,
+        color = SecretTheme.colors.warning,
+    )
+}
+
+/** Whether that time has come. Changes by itself while the screen is open. */
+@Composable
+fun ServerTime.isPast(): Boolean {
+    val clock = secretTripApp().clock
+    val past by produceState(clock.instant() >= toInstant(), this) {
+        while (true) {
+            value = clock.instant() >= toInstant()
+            delay(15.seconds)
+        }
+    }
+    return past
+}

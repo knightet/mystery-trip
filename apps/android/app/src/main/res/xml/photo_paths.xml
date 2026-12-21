@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folder the camera app may write to. Emptied as soon as the picture has been read. -->
+<paths>
+    <cache-path name="mission" path="mission/" />
+</paths>

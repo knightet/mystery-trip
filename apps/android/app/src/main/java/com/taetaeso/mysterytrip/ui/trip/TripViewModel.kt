@@ -1,0 +1,164 @@
+package com.taetaeso.mysterytrip.ui.trip
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.taetaeso.mysterytrip.data.Failure
+import com.taetaeso.mysterytrip.data.TripApi
+import com.taetaeso.mysterytrip.data.TripDiary
+import com.taetaeso.mysterytrip.data.attempt
+import com.taetaeso.mysterytrip.data.model.Mission
+import com.taetaeso.mysterytrip.data.model.MissionAction
+import com.taetaeso.mysterytrip.data.model.MissionRequest
+import com.taetaeso.mysterytrip.data.model.MissionResponse
+import com.taetaeso.mysterytrip.data.model.MissionResult
+import com.taetaeso.mysterytrip.data.model.StepStatus
+import com.taetaeso.mysterytrip.data.model.TripPublic
+import com.taetaeso.mysterytrip.data.model.TripStatus
+import com.taetaeso.mysterytrip.data.model.TripStep
+import kotlinx.coroutines.launch
+
+/** The trip while it is going on: either on the way to a secret place, or at [place]. */
+class TripViewModel(private val api: TripApi, private val diary: TripDiary, val code: String) : ViewModel() {
+
+    enum class Work { NONE, LOADING, MOVING_ON, SENDING }
+
+    /** What came of the last mission sent. */
+    data class Verdict(val missionId: String, val result: MissionResult, val explanation: String?)
+
+    var trip by mutableStateOf<TripPublic?>(null)
+        private set
+
+    /** The place the traveller is at. Null on the way to the next one. */
+    var place by mutableStateOf<TripStep.Revealed?>(null)
+        private set
+
+    /** True right after arriving, until the seal has been seen to open. */
+    var sealed by mutableStateOf(false)
+        private set
+    var verdict by mutableStateOf<Verdict?>(null)
+        private set
+    var photoUnreadable by mutableStateOf(false)
+        private set
+    var work by mutableStateOf(Work.NONE)
+        private set
+    var failure by mutableStateOf<Failure?>(null)
+        private set
+
+    init {
+        load()
+    }
+
+    fun load() = working(Work.LOADING) {
+        val now = api.getTrip(code)
+        trip = now
+        place = now.steps.filterIsInstance<TripStep.Revealed>()
+            .find { it.seq == now.currentSeq && it.status == StepStatus.ARRIVED }
+    }
+
+    fun arrive() {
+        val heading = trip?.heading ?: return
+        working(Work.MOVING_ON) {
+            val answer = api.arriveStep(code, heading.seq)
+            trip = trip?.with(answer.step)?.copy(
+                leaveLastPlaceBy = answer.leaveLastPlaceBy,
+                returnAlertAt = answer.returnAlertAt,
+            )
+            verdict = null
+            place = answer.step
+            sealed = true
+        }
+    }
+
+    fun sealOpened() {
+        sealed = false
+    }
+
+    /** Ends the step as it is and opens the next one, without a stamp. */
+    fun skipStep() {
+        val mission = place?.missions?.firstOrNull { it.skippable }
+        working(Work.MOVING_ON) {
+            if (mission != null) {
+                take(api.submitMission(code, checkNotNull(place).seq, MissionRequest(mission.missionId, MissionAction.SKIP)))
+            } else {
+                trip = api.advanceTrip(code)
+            }
+            place = null
+        }
+    }
+
+    /** Leaves a place that is finished. */
+    fun goOn() {
+        if (place?.status != StepStatus.ARRIVED) place = null
+    }
+
+    fun answer(mission: Mission, text: String) = send(mission, MissionAction.ANSWER, answer = text)
+
+    /** The words stay on this phone. The server only learns that the mission is done. */
+    fun write(mission: Mission, text: String) {
+        val seq = place?.seq ?: return
+        send(mission, MissionAction.DONE) { diary.note(seq, text) }
+    }
+
+    /** @param read gives the picture as JPEG, or null when it cannot be opened */
+    fun sendPhoto(mission: Mission, read: suspend () -> ByteArray?) =
+        send(mission, MissionAction.DONE, read = read)
+
+    private fun send(
+        mission: Mission,
+        action: MissionAction,
+        answer: String? = null,
+        read: (suspend () -> ByteArray?)? = null,
+        onPassed: () -> Unit = {},
+    ) {
+        val seq = place?.seq ?: return
+        working(Work.SENDING) {
+            verdict = null
+            val photo = read?.invoke()
+            if (read != null && photo == null) {
+                photoUnreadable = true
+                return@working
+            }
+            val response = api.submitMission(code, seq, MissionRequest(mission.missionId, action, answer), photo)
+            take(response)
+            verdict = Verdict(mission.missionId, response.result, response.explanation)
+            if (response.result == MissionResult.PASSED) onPassed()
+        }
+    }
+
+    private fun take(answer: MissionResponse) {
+        val now = trip ?: return
+        val over = answer.step.status != StepStatus.ARRIVED
+        val moved = answer.nextStep?.let { now.with(answer.step).with(it).copy(currentSeq = it.seq) } ?: now.with(answer.step)
+        trip = moved.copy(
+            stamps = now.stamps + if (answer.stamp) 1 else 0,
+            status = if (over && answer.step.seq == now.steps.maxOf { it.seq }) TripStatus.FINISHED else now.status,
+            leaveLastPlaceBy = answer.leaveLastPlaceBy,
+            returnAlertAt = answer.returnAlertAt,
+        )
+        place = answer.step
+    }
+
+    private fun working(kind: Work, ask: suspend () -> Unit) {
+        if (work != Work.NONE) return
+        work = kind
+        failure = null
+        photoUnreadable = false
+        viewModelScope.launch {
+            failure = attempt(ask)
+            work = Work.NONE
+        }
+    }
+}
+
+/** The secret place the traveller is heading to. */
+val TripPublic.heading: TripStep.Open?
+    get() = steps.filterIsInstance<TripStep.Open>().firstOrNull()
+
+/** How many stops are behind the traveller, visited or not. */
+val TripPublic.finishedSteps: Int
+    get() = steps.count { it.status == StepStatus.DONE || it.status == StepStatus.SKIPPED }
+
+private fun TripPublic.with(step: TripStep) = copy(steps = steps.map { if (it.seq == step.seq) step else it })

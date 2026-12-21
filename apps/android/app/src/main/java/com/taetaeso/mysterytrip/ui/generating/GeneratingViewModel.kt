@@ -5,10 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.taetaeso.mysterytrip.data.ApiException
 import com.taetaeso.mysterytrip.data.CoursePlanner
+import com.taetaeso.mysterytrip.data.attempt
 import com.taetaeso.mysterytrip.data.model.ApiError
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -46,18 +45,9 @@ class GeneratingViewModel(private val planner: CoursePlanner, private val lang: 
                 delay(ALMOST_AFTER - CHECKING_AFTER)
                 state = State.Working(Stage.ALMOST)
             }
-            val result = try {
-                planner.generate(lang)
-                State.Done
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ApiException) {
-                State.Failed(e.error)
-            } catch (_: Exception) {
-                State.Failed(null)
-            }
+            val failure = attempt { planner.generate(lang) }
             clock.cancel()
-            state = result
+            state = if (failure == null) State.Done else State.Failed(failure.error)
         }
     }
 

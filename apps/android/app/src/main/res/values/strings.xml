@@ -5,10 +5,14 @@
 
     <!-- Shared parts -->
     <string name="step_locked">%1$d번째 장소는 아직 비밀이에요</string>
-    <string name="step_progress">장소 %2$d곳 중 %1$d곳을 다녀왔어요</string>
+    <string name="step_progress">장소 %2$d곳 중 %1$d곳을 지났어요</string>
     <string name="last_ride_later">막차를 지켜보고 있어요</string>
     <string name="last_ride_now">이제 돌아갈 시간이에요</string>
     <string name="last_ride_leave_by">마지막 장소를 %1$s까지 떠나요</string>
+    <string name="loading">불러오고 있어요</string>
+    <string name="loading_failed">불러오지 못했어요</string>
+    <string name="last_ride_show">보기</string>
+    <string name="stamps">도장 %1$d개</string>
     <string name="back">뒤로</string>
     <string name="ok">확인</string>
     <string name="cancel">취소</string>
@@ -86,14 +90,56 @@
     <string name="course_close">다른 모자 보기</string>
 
     <!-- Trip -->
-    <string name="trip_headline">다음 장소로 가는 중</string>
-    <string name="trip_next">도착했어요</string>
+    <string name="trip_heading">%1$d번째 장소로 가는 중</string>
+    <string name="trip_planned_arrival">%1$s쯤 도착할 예정이에요</string>
+    <string name="trip_arrived">도착했어요</string>
+    <string name="trip_skip">건너뛰기</string>
+    <string name="trip_skip_title">이 장소를 건너뛸까요?</string>
+    <string name="trip_skip_text">바로 다음 장소의 태그를 열어요. 건너뛴 장소로는 다시 돌아올 수 없어요</string>
+    <string name="place_revealed">%1$d번째 장소 공개</string>
+    <string name="place_alight_stop">내리는 곳: %1$s</string>
+    <string name="place_next">다음 장소로</string>
+    <string name="place_finish">여행 마무리로</string>
+    <string name="mission_optional">미션은 하고 싶을 때만 하면 돼요</string>
+    <string name="mission_skip">미션 건너뛰고 다음으로</string>
+    <string name="mission_photo">사진 미션</string>
+    <string name="mission_find">찾기 미션</string>
+    <string name="mission_quiz">퀴즈 미션</string>
+    <string name="mission_buy">맛보기·체험 미션</string>
+    <string name="mission_note">기록 미션</string>
+    <string name="mission_game">일행 대결</string>
+    <string name="mission_checking">확인하고 있어요</string>
+    <string name="mission_passed">성공! 도장을 받았어요</string>
+    <string name="mission_failed">아쉬워요. 다시 해 보거나 건너뛰어도 돼요</string>
+    <string name="photo_take">사진 찍기</string>
+    <string name="photo_pick">앨범에서 고르기</string>
+    <string name="photo_not_kept">사진은 확인에만 쓰고 저장하지 않아요</string>
+    <string name="photo_unreadable">사진을 열지 못했어요. 다른 사진으로 해 주세요</string>
+    <string name="quiz_answer">정답</string>
+    <string name="note_line">한 줄로 남겨 보세요</string>
+    <string name="game_winner">누가 이겼나요?</string>
 
     <!-- Return -->
-    <string name="return_headline">이제 돌아갈 시간이에요</string>
+    <string name="return_title">돌아가는 길</string>
+    <string name="return_headline_done">오늘 여행 끝! 이제 돌아갈 시간이에요</string>
+    <string name="return_headline_late">이제 돌아갈 시간이에요</string>
+    <string name="return_headline_early">아직 시간이 있어요</string>
+    <string name="return_left">아직 안 가 본 장소: %1$d곳</string>
+    <string name="return_leave_by">마지막 장소에서 떠나야 하는 시각</string>
+    <string name="return_ride">돌아오는 차 출발</string>
     <string name="return_next">여행 마무리하기</string>
+    <string name="return_ask_title">여기서 여행을 마칠까요?</string>
+    <string name="return_ask_text">남은 %1$d곳은 건너뛰고 이름을 모두 공개해요. 되돌릴 수 없어요</string>
 
     <!-- Summary -->
     <string name="summary_headline">Secret Trip 완주!</string>
+    <string name="summary_headline_partly">오늘 여행 끝!</string>
+    <string name="summary_visited">오늘 다녀온 %1$s %2$d곳이에요</string>
+    <string name="summary_badge">%1$s 배지</string>
+    <string name="summary_cost">교통비와 입장료</string>
+    <string name="summary_places">오늘의 장소</string>
+    <string name="summary_notes">남긴 기록</string>
+    <string name="summary_stamp">도장 받음</string>
+    <string name="summary_not_visited">건너뜀</string>
     <string name="summary_next">처음으로</string>
 </resources>

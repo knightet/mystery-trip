@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.ApiError
-import com.taetaeso.mysterytrip.data.model.ServerTime
-import com.taetaeso.mysterytrip.data.model.inSeoul
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -39,5 +37,3 @@ fun ApiError?.message(): String = when {
     screenLanguage() == "en" -> messageEn
     else -> messageKo
 }
-
-fun clockTime(time: ServerTime): String = time.inSeoul().format(DateTimeFormatter.ofPattern("HH:mm"))
