@@ -1,0 +1,41 @@
+# CODEOWNERS — PR이 열리면 아래 담당자에게 리뷰 요청이 자동으로 간다.
+# 담당 구역은 AGENTS.md "팀과 담당 구역" 표를 따른다. 표가 바뀌면 이 파일도 같이 고친다.
+# 아래쪽 줄이 위쪽 줄보다 우선한다.
+#
+# knightet      = B 이태희 (백엔드·API·데이터·배포)
+# soyim04       = A 임소영 (AI·에이전트)
+# alsxoghd01359 = C 민태홍 (안드로이드 앱·UX·데모)
+
+# 기본: 따로 정하지 않은 파일
+*                               @knightet
+
+# B 이태희
+/apps/api/                      @knightet
+/db/                            @knightet
+/scripts/                       @knightet
+/data/                          @knightet
+/render.yaml                    @knightet
+/apps/api/requirements.txt      @knightet
+
+# A 임소영
+/apps/api/app/agent/            @soyim04
+/apps/api/tests/agent/          @soyim04
+/prompts/                       @soyim04
+/eval/                          @soyim04
+
+# C 민태홍
+/apps/android/                  @alsxoghd01359
+
+# 세 명 공동 — [contract]는 3명 모두 승인 (contract-change 스킬)
+/packages/contracts/            @knightet @soyim04 @alsxoghd01359
+
+# 세 명 공동 — 문서 (리뷰 1명, decisions.md "결정" 칸은 3명 합의 후)
+/docs/                          @knightet @soyim04 @alsxoghd01359
+
+# 세 명 공동 — 규칙 (3명 합의 후)
+/AGENTS.md                      @knightet @soyim04 @alsxoghd01359
+/CLAUDE.md                      @knightet @soyim04 @alsxoghd01359
+/README.md                      @knightet @soyim04 @alsxoghd01359
+/.claude/                       @knightet @soyim04 @alsxoghd01359
+/.github/                       @knightet @soyim04 @alsxoghd01359
+/.env.example                   @knightet @soyim04 @alsxoghd01359
