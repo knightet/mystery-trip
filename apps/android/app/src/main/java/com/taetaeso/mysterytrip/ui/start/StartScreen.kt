@@ -22,7 +22,7 @@ import com.taetaeso.mysterytrip.data.Catalog
 import com.taetaeso.mysterytrip.data.TripWish
 import com.taetaeso.mysterytrip.data.model.Intensity
 import com.taetaeso.mysterytrip.data.model.RevealMode
-import com.taetaeso.mysterytrip.secretTripApp
+import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
 import com.taetaeso.mysterytrip.ui.parts.dayText
@@ -36,7 +36,7 @@ import java.time.temporal.ChronoUnit
 /** People, budget, date, hours, pace and reveal mode. Region and theme are never asked. */
 @Composable
 fun StartScreen(onNext: () -> Unit) {
-    val app = secretTripApp()
+    val app = mysteryTripApp()
     val model = viewModel { StartViewModel(app.clock, app.planner) }
     StartForm(
         wish = model.wish,

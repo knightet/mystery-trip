@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Korean is the default. Every string here also needs an English one in values-en. -->
 <resources>
-    <string name="app_name" translatable="false">Secret Trip</string>
+    <string name="app_name" translatable="false">Mystery Trip</string>
 
     <!-- Shared parts -->
     <string name="step_locked">%1$d번째 장소는 아직 비밀이에요</string>
@@ -132,7 +132,7 @@
     <string name="return_ask_text">남은 %1$d곳은 건너뛰고 이름을 모두 공개해요. 되돌릴 수 없어요</string>
 
     <!-- Summary -->
-    <string name="summary_headline">Secret Trip 완주!</string>
+    <string name="summary_headline">Mystery Trip 완주!</string>
     <string name="summary_headline_partly">오늘 여행 끝!</string>
     <string name="summary_visited">오늘 다녀온 %1$s %2$d곳이에요</string>
     <string name="summary_badge">%1$s 배지</string>

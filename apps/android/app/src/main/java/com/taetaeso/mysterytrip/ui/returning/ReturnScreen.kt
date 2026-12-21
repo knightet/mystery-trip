@@ -22,7 +22,7 @@ import com.taetaeso.mysterytrip.data.model.CourseCard
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.inSeoul
-import com.taetaeso.mysterytrip.secretTripApp
+import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
@@ -36,7 +36,7 @@ import com.taetaeso.mysterytrip.ui.trip.finishedSteps
 /** When to leave for home. Opens after the last place, or earlier from the banner. */
 @Composable
 fun ReturnScreen(code: String, onBack: (() -> Unit)?, onFinished: () -> Unit) {
-    val app = secretTripApp()
+    val app = mysteryTripApp()
     val model = viewModel { ReturnViewModel(app.tripApi, code) }
     val trip = model.trip
 

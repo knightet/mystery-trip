@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SecretTrip"
+rootProject.name = "MysteryTrip"
 include(":app")

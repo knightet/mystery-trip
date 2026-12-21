@@ -22,7 +22,7 @@ import com.taetaeso.mysterytrip.data.model.MissionResult
 import com.taetaeso.mysterytrip.data.model.SummaryStep
 import com.taetaeso.mysterytrip.data.model.TripSummary
 import com.taetaeso.mysterytrip.data.model.inSeoul
-import com.taetaeso.mysterytrip.secretTripApp
+import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.perPerson
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.NumberBadge
@@ -37,7 +37,7 @@ import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 /** Everything revealed at the end. */
 @Composable
 fun SummaryScreen(code: String, onNext: () -> Unit) {
-    val app = secretTripApp()
+    val app = mysteryTripApp()
     val model = viewModel { SummaryViewModel(app.tripApi, code) }
     val summary = model.summary
     if (summary == null) WaitingScreen(model.failure, onRetry = model::load) else Memories(summary, app.diary, app.catalog, onNext)

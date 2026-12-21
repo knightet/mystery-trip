@@ -22,7 +22,7 @@ import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.inSeoul
-import com.taetaeso.mysterytrip.secretTripApp
+import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.KeywordTags
 import com.taetaeso.mysterytrip.ui.parts.LastRideBanner
@@ -44,7 +44,7 @@ import com.taetaeso.mysterytrip.ui.trip.TripViewModel.Work
 /** Night on the way to a secret place, day once the traveller is there. */
 @Composable
 fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit) {
-    val app = secretTripApp()
+    val app = mysteryTripApp()
     val model = viewModel { TripViewModel(app.tripApi, app.diary, code) }
     val trip = model.trip
     val place = model.place

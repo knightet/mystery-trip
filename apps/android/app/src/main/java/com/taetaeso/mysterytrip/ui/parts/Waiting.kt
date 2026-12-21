@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.model.ServerTime
-import com.taetaeso.mysterytrip.secretTripApp
+import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import kotlinx.coroutines.delay
@@ -59,7 +59,7 @@ fun FailureText(failure: Failure?) {
 /** Whether that time has come. Changes by itself while the screen is open. */
 @Composable
 fun ServerTime.isPast(): Boolean {
-    val clock = secretTripApp().clock
+    val clock = mysteryTripApp().clock
     val past by produceState(clock.instant() >= toInstant(), this) {
         while (true) {
             value = clock.instant() >= toInstant()

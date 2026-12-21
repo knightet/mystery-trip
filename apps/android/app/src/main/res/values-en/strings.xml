@@ -129,7 +129,7 @@
     <string name="return_ask_text">The remaining stops (%1$d) are skipped and all names are revealed. This cannot be undone</string>
 
     <!-- Summary -->
-    <string name="summary_headline">Secret Trip complete!</string>
+    <string name="summary_headline">Mystery Trip complete!</string>
     <string name="summary_headline_partly">That was today\'s trip</string>
     <string name="summary_visited">%1$s, places visited: %2$d</string>
     <string name="summary_badge">%1$s badge</string>

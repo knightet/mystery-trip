@@ -25,7 +25,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class Summary(val code: String)
 
 @Composable
-fun SecretTripNavigation(nav: NavHostController = rememberNavController()) {
+fun MysteryTripNavigation(nav: NavHostController = rememberNavController()) {
     NavHost(nav, startDestination = Start) {
         composable<Start> {
             SecretTheme(Night) { StartScreen(onNext = { nav.navigate(Generating) }) }
