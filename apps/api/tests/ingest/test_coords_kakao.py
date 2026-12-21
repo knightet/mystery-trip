@@ -120,3 +120,25 @@ def test_relink_only_when_coords_match():
     linked, missed = tourapi_coords.relink([same, moved], fetch, {})
     assert [d["source_url"] for d in linked] == ["TourAPI contentid=100001"]
     assert missed == [{"name": "갑사·오리숲", "region": "공주", "reason": "좌표가 다른 결과"}]
+
+
+def test_kakao_picks_win_without_search(tmp_path):
+    """사람이 고른 id가 검색보다 먼저다. 쉼표 든 이름은 따옴표로, 숫자 아닌 id는 버린다."""
+    pick = tmp_path / "kakao_pick.csv"
+    pick.write_text(
+        "name,region,kakao_place_id\n"
+        '"온천칼국수 (봉명동, 물총칼국수)",대전,27392262\n'
+        "이상한 줄,대전,abc\n",
+        encoding="utf-8",
+    )
+    picks = kakao_ids.load_picks(pick)
+    assert picks == {("온천칼국수 (봉명동, 물총칼국수)", "대전"): "27392262"}
+
+    def no_search(*_):
+        raise AssertionError("고른 곳은 검색하지 않는다")
+
+    name = "온천칼국수 (봉명동, 물총칼국수)"
+    done, review = kakao_ids.resolve([{"name": name, "region": "대전"}], no_search, picks)
+    assert done == [{"name": name, "region": "대전", "kakao_place_id": "27392262",
+                     "kakao_place_url": "http://place.map.kakao.com/27392262"}]
+    assert review == []
