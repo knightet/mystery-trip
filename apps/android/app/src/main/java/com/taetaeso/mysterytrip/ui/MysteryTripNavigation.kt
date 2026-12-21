@@ -1,6 +1,8 @@
 package com.taetaeso.mysterytrip.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -25,7 +27,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class Summary(val code: String)
 
 @Composable
-fun MysteryTripNavigation(nav: NavHostController = rememberNavController()) {
+fun MysteryTripNavigation(wayHome: String?, onWayHomeShown: () -> Unit, nav: NavHostController = rememberNavController()) {
     NavHost(nav, startDestination = Start) {
         composable<Start> {
             SecretTheme(Night) { StartScreen(onNext = { nav.navigate(Generating) }) }
@@ -55,6 +57,17 @@ fun MysteryTripNavigation(nav: NavHostController = rememberNavController()) {
         composable<Summary> { entry ->
             SecretTheme(Day) { SummaryScreen(entry.toRoute<Summary>().code, onNext = { nav.startOver(Start) }) }
         }
+    }
+
+    LaunchedEffect(wayHome) {
+        if (wayHome == null) return@LaunchedEffect
+        val here = nav.currentBackStackEntry?.destination
+        if (here?.hasRoute<Return>() != true) {
+            // The app may have been closed since. Going back has to lead to the trip either way.
+            if (here?.hasRoute<Trip>() != true) nav.startOver(Trip(wayHome))
+            nav.navigate(Return(wayHome))
+        }
+        onWayHomeShown()
     }
 }
 

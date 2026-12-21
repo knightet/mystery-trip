@@ -7,6 +7,7 @@ import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.TripSummary
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,6 +22,19 @@ class PinsTest {
         val ahead = trip.steps.filterIsInstance<TripStep.Open>().single().copy(lat = 36.1, lng = 127.1)
         val steps = trip.steps.map { if (it.seq == ahead.seq) ahead else it }
         assertTrue(trip.copy(steps = steps).pins.isEmpty())
+    }
+
+    @Test
+    fun `the way leads from the last place visited to the one ahead`() {
+        fun at(seq: Int, visited: Boolean) = arrived.copy(
+            seq = seq, lat = 36.0 + seq, lng = 127.0 + seq, arrivedAt = arrived.arrivedAt.takeIf { visited },
+        )
+        val ahead = trip.steps.filterIsInstance<TripStep.Open>().single().copy(seq = 3, lat = 36.9, lng = 127.9)
+
+        assertEquals(Way(37.0, 128.0, 36.9, 127.9), trip.copy(steps = listOf(at(1, true), at(2, false), ahead)).way)
+        assertNull("nothing visited yet", trip.copy(steps = listOf(at(1, false), at(2, false), ahead)).way)
+        assertNull("no position", trip.copy(steps = listOf(at(1, true), at(2, true), ahead.copy(lat = null))).way)
+        assertNull("nothing ahead", trip.copy(steps = listOf(at(1, true), at(2, true))).way)
     }
 
     @Test

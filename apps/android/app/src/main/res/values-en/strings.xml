@@ -7,6 +7,12 @@
     <string name="last_ride_now">Time to head back</string>
     <string name="map_places">Map of the places so far: %1$s</string>
     <string name="map_failed">The map could not be loaded. Everything else still works</string>
+    <string name="map_way">The dotted line points towards the next stop</string>
+    <string name="alert_channel">Time to head home</string>
+    <string name="alert_off">Notifications are off. We can only tell you when to head home while the app is open</string>
+    <string name="alert_turn_on">Turn on</string>
+    <string name="alert_later">Later</string>
+    <string name="alert_way_home">See the way home</string>
     <string name="last_ride_leave_by">Leave the last stop by %1$s</string>
     <string name="loading">Loading</string>
     <string name="loading_failed">We could not load this</string>

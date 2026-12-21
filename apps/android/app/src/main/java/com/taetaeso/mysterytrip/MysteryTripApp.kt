@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
 import com.kakao.vectormap.KakaoMapSdk
+import com.taetaeso.mysterytrip.alert.ReturnAlarm
+import com.taetaeso.mysterytrip.alert.ReturnAlert
 import com.taetaeso.mysterytrip.data.Catalog
 import com.taetaeso.mysterytrip.data.CoursePlanner
 import com.taetaeso.mysterytrip.data.FakeTripApi
@@ -29,6 +31,8 @@ class MysteryTripApp : Application() {
     val diary = TripDiary()
 
     val clock: Clock = Clock.systemUTC()
+
+    val returnAlert: ReturnAlert by lazy { ReturnAlarm(this, clock) }
 
     /**
      * Starts the Kakao SDK the first time a map is needed. False without a key, and on a processor the SDK

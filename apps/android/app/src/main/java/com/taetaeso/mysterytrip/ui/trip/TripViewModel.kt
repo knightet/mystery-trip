@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.taetaeso.mysterytrip.alert.ReturnAlert
 import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.TripDiary
@@ -21,7 +22,12 @@ import com.taetaeso.mysterytrip.data.model.TripStep
 import kotlinx.coroutines.launch
 
 /** The trip while it is going on: either on the way to a secret place, or at [place]. */
-class TripViewModel(private val api: TripApi, private val diary: TripDiary, val code: String) : ViewModel() {
+class TripViewModel(
+    private val api: TripApi,
+    private val diary: TripDiary,
+    private val alert: ReturnAlert,
+    val code: String,
+) : ViewModel() {
 
     enum class Work { NONE, LOADING, MOVING_ON, SENDING }
 
@@ -148,6 +154,7 @@ class TripViewModel(private val api: TripApi, private val diary: TripDiary, val 
         photoUnreadable = false
         viewModelScope.launch {
             failure = attempt(ask)
+            trip?.let(alert::watch)
             work = Work.NONE
         }
     }

@@ -10,6 +10,12 @@
     <string name="last_ride_now">이제 돌아갈 시간이에요</string>
     <string name="map_places">다녀온 장소 지도: %1$s</string>
     <string name="map_failed">지도를 불러오지 못했어요. 나머지는 그대로 볼 수 있어요</string>
+    <string name="map_way">점선은 다음 장소가 있는 방향이에요</string>
+    <string name="alert_channel">돌아갈 시간 알림</string>
+    <string name="alert_off">알림이 꺼져 있어요. 앱을 켜 뒀을 때만 알려 드려요</string>
+    <string name="alert_turn_on">켜기</string>
+    <string name="alert_later">나중에</string>
+    <string name="alert_way_home">돌아가는 길 보기</string>
     <string name="last_ride_leave_by">마지막 장소를 %1$s까지 떠나요</string>
     <string name="loading">불러오고 있어요</string>
     <string name="loading_failed">불러오지 못했어요</string>

@@ -37,7 +37,7 @@ import com.taetaeso.mysterytrip.ui.trip.finishedSteps
 @Composable
 fun ReturnScreen(code: String, onBack: (() -> Unit)?, onFinished: () -> Unit) {
     val app = mysteryTripApp()
-    val model = viewModel { ReturnViewModel(app.tripApi, code) }
+    val model = viewModel { ReturnViewModel(app.tripApi, app.returnAlert, code) }
     val trip = model.trip
 
     LaunchedEffect(model.over) { if (model.over) onFinished() }

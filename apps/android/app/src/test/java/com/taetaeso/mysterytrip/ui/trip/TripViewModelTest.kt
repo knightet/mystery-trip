@@ -1,5 +1,6 @@
 package com.taetaeso.mysterytrip.ui.trip
 
+import com.taetaeso.mysterytrip.alert.ReturnAlert
 import com.taetaeso.mysterytrip.data.Contracts
 import com.taetaeso.mysterytrip.data.FakeTripApi
 import com.taetaeso.mysterytrip.data.TripApi
@@ -11,6 +12,7 @@ import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.MissionResult
 import com.taetaeso.mysterytrip.data.model.RevealMode
+import com.taetaeso.mysterytrip.data.model.ServerTime
 import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -39,12 +41,14 @@ class TripViewModelTest {
     private class Server(private val fake: TripApi = FakeTripApi(readExample = Contracts::example)) : TripApi by fake {
         var online = true
         var strict = false
+        var alertAt: ServerTime? = null
         val sent = mutableListOf<MissionRequest>()
         var photo: ByteArray? = null
 
         override suspend fun arriveStep(code: String, seq: Int, request: ArriveRequest): ArriveResponse {
             if (!online) throw IOException()
-            return fake.arriveStep(code, seq, request)
+            val answer = fake.arriveStep(code, seq, request)
+            return answer.copy(returnAlertAt = alertAt ?: answer.returnAlertAt)
         }
 
         override suspend fun submitMission(code: String, seq: Int, request: MissionRequest, photo: ByteArray?): MissionResponse {
@@ -59,12 +63,19 @@ class TripViewModelTest {
         }
     }
 
+    private class Alert : ReturnAlert {
+        var at: ServerTime? = null
+        override fun watch(trip: TripPublic) { at = trip.returnAlertAt }
+        override fun forget() { at = null }
+    }
+
     private val server = Server()
+    private val alert = Alert()
     private val diary = TripDiary()
 
     private suspend fun depart(): TripViewModel {
         val code = server.createTrip(TripCreateRequest("any", 0, RevealMode.PARTIAL)).shareCode
-        return TripViewModel(server, diary, code)
+        return TripViewModel(server, diary, alert, code)
     }
 
     private fun TripViewModel.mission() = place!!.missions.first()
@@ -173,7 +184,7 @@ class TripViewModelTest {
     fun `opening the app again comes back to the same place`() = runTest {
         val model = depart()
         model.arrive()
-        val again = TripViewModel(server, diary, model.code)
+        val again = TripViewModel(server, diary, alert, model.code)
         assertEquals(model.place, again.place)
         assertFalse("the seal opens only once", again.sealed)
     }
@@ -182,7 +193,7 @@ class TripViewModelTest {
     fun `finishing early passes by what is left`() = runTest {
         val model = depart()
         model.arrive()
-        val home = ReturnViewModel(server, model.code)
+        val home = ReturnViewModel(server, alert, model.code)
         assertEquals(1, home.trip!!.currentSeq)
         home.finish()
 
@@ -190,5 +201,21 @@ class TripViewModelTest {
         val trip: TripPublic = server.getTrip(model.code)
         assertEquals(TripStatus.FINISHED, trip.status)
         assertEquals(1, server.getTripSummary(model.code).steps.count { it.arrivedAt != null })
+    }
+
+    @Test
+    fun `the alert follows the time the server gives, until the trip is over`() = runTest {
+        val model = depart()
+        assertEquals(model.trip!!.returnAlertAt, alert.at)
+
+        val earlier = model.trip!!.returnAlertAt.minusMinutes(20)
+        server.alertAt = earlier
+        model.arrive()
+        assertEquals(earlier, alert.at)
+
+        val home = ReturnViewModel(server, alert, model.code)
+        assertEquals("still on the way", earlier, alert.at)
+        home.finish()
+        assertNull(alert.at)
     }
 }

@@ -25,6 +25,7 @@ import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.map.PlaceMap
 import com.taetaeso.mysterytrip.ui.map.pins
+import com.taetaeso.mysterytrip.ui.map.way
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.KeywordTags
 import com.taetaeso.mysterytrip.ui.parts.LastRideBanner
@@ -47,7 +48,7 @@ import com.taetaeso.mysterytrip.ui.trip.TripViewModel.Work
 @Composable
 fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit) {
     val app = mysteryTripApp()
-    val model = viewModel { TripViewModel(app.tripApi, app.diary, code) }
+    val model = viewModel { TripViewModel(app.tripApi, app.diary, app.returnAlert, code) }
     val trip = model.trip
     val place = model.place
 
@@ -62,6 +63,22 @@ fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit) {
             if (model.sealed) OpeningSeal(onOpened = model::sealOpened)
         }
     }
+
+    if (trip == null || finished) return
+    AskForNotifications()
+    var told by rememberSaveable { mutableStateOf(false) }
+    if (!told && !model.sealed && trip.returnAlertAt.isPast()) {
+        SecretTheme(if (place == null) Night else Day, darkTop = true) {
+            TimeToGoDialog(
+                trip.leaveLastPlaceBy,
+                onLater = { told = true },
+                onWayHome = {
+                    told = true
+                    onWayHome()
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -73,7 +90,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     ScreenFrame(
         headline = stringResource(R.string.trip_heading, heading.seq),
         note = stringResource(R.string.trip_planned_arrival, heading.plannedArriveAt.inSeoul()),
-        top = { PlaceMap(trip.pins) },
+        top = { PlaceMap(trip.pins, way = trip.way, shopNames = false) },
         buttons = {
             SideButton(stringResource(R.string.trip_skip), { asking = true }, enabled = idle)
             MainButton(stringResource(R.string.trip_arrived), model::arrive, Modifier.weight(1f), enabled = idle)
@@ -83,6 +100,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
         KeywordTags(heading.tags)
         FailureText(model.failure)
         LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
+        NotificationsOffCard()
         trip.steps.forEach { step ->
             when (step) {
                 is TripStep.Revealed -> PlainCard {
