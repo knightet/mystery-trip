@@ -13,6 +13,7 @@ py -3.11 -m venv .venv
 
 - 실제 DB를 쓰려면 저장소 루트에 `.env`를 만들고 `DATABASE_URL=` 한 줄을 넣는다.
   값(Supabase Session pooler 주소)은 이태희가 팀 채팅이 아닌 **개인 메시지**로 따로 준다. `.env`는 커밋하지 않는다.
+  - 비밀번호에 `@ # / ? :` 같은 글자가 있으면 주소에서는 `%40 %23 %2F %3F %3A`처럼 바꿔 써야 한다. 안 바꾸면 접속 주소가 깨진다.
 - `.env`가 없으면 `get_place_repo()`가 **가짜 개발용 데이터**(`apps/api/tests/fixtures/places_dev.json`, "가짜 장소 A 박물관" 같은 지어낸 장소 14곳)를 돌려주고 경고 로그를 남긴다.
 
 ## 2. 코드에서 부르기
@@ -82,6 +83,7 @@ repo = FakePlaceRepo.from_json(REPO_ROOT / "apps/api/tests/fixtures/places_dev.j
 
 ## 6. 지금 데이터의 한계 (12/21)
 
+- 실제 DB(Supabase)에는 12/21 적용 완료: 장소 101, 운영시간 100, 휴무 86, 미션 101, 교통 8, 공휴일 2. RLS 모두 켜짐, 공개 정책 없음.
 - **좌표가 0곳이라 실제 DB의 검증완료는 0곳이다.** 좌표가 들어가면(TourAPI 또는 `data/raw/coords_manual.csv`) 노션 '검증 완료' 72곳이 자동으로 검증완료로 올라간다.
   그 전까지 실제 DB로 `list_candidates`를 부르면 `NoRegionAvailable`이 난다 → 그동안은 가짜 데이터나 `region=`을 지정해 개발한다.
 - 운영시간 원문에 '출처 간 차이'·'점포별'·'확인 필요'가 있는 장소(대전 동춘당·한밭수목원 등 23곳)는 운영시간을 비워 두어 후보에서 빠진다 (`scripts/ingest/out/parse_failures.csv`).
