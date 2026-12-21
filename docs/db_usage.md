@@ -71,6 +71,8 @@ repo = FakePlaceRepo.from_json(REPO_ROOT / "apps/api/tests/fixtures/places_dev.j
 | `repo.transit_routes(region=None)` | 대전 ↔ 지역 교통 (가는 편·오는 편, 막차) |
 
 - 태그·미션 재료: `Place.tag_material`, `Place.story`, `Place.missions` (퀴즈는 `answer_verified=False`면 쓰지 않는다).
+- `Place.story`는 TourAPI 공통정보 조회(detailCommon2)의 **개요(overview) 원문**이다 (`scripts.ingest.tourapi_overview`, 출처는 `note`의 'TourAPI detailCommon2 contentid=…'). 공식 소개글이라 사실 재료로 쓸 수 있지만,
+  **장소 이름·지역 이름이 들어 있으니 키워드 태그로 그대로 옮기면 안 된다** (태그 만들기는 A6). 저작권 표시는 공공누리 제1유형(출처 표시) — README에 'TourAPI(한국관광공사)' 출처를 적는다.
 - 그날 열었는지만 따로 보고 싶으면 `app.opening.day_status(place, date, HolidayCalendar(repo.holidays()), config.rules())`.
 
 ## 5. 실제 DB 상태 확인 (이태희)
@@ -85,6 +87,7 @@ repo = FakePlaceRepo.from_json(REPO_ROOT / "apps/api/tests/fixtures/places_dev.j
 
 - 실제 DB(Supabase): 장소 101, 운영시간 100, 휴무 86, 미션 101, 교통 8, 공휴일 2. RLS 모두 켜짐, 공개 정책 없음.
 - 좌표: 91곳 (모두 TourAPI). 자동 일치 73곳 + 사람이 후보에서 고른 18곳(`data/raw/coords_tourapi_pick.csv`).
+- 이야기 재료(`story`): TourAPI 개요로 91곳(검증완료 68곳 전부). 태그 재료(`tag_material`)는 노션 원본에 17곳뿐이라 검증완료 중 57곳이 비어 있다 — 둘 다 빈 검증완료 장소는 0곳.
 - **검증완료 68곳.** 지역 켜짐: 대전 15·공주 13·부여 14·청주 16. **세종은 꺼짐** (검증완료 10곳이지만 맛집이 2곳뿐, 기준 3곳).
   → `DEMO_REGION`을 안 주면 이 네 지역 중 seed로 하나가 골라진다.
 - 좌표가 아직 없는 노션 '검증 완료' 4곳: 대전 클라이밍짐리드·타슈 갑천변 라이딩, 부여 백마강길, 세종 부강옥.

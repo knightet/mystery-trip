@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only what the system draws before Compose starts. Screen colours live in ui/theme. -->
+    <color name="window_night">#1B1C37</color>
+</resources>
