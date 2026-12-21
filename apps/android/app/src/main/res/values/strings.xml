@@ -37,6 +37,26 @@
     <string name="day_pattern">M월 d일 (E)</string>
     <string name="language_code">ko</string>
 
+    <!-- Home -->
+    <string name="home_headline">목적지를 모르고 떠나는 하루</string>
+    <string name="home_note">대전에서 출발하는 당일치기 미스터리 여행</string>
+    <string name="home_start">여정 시작</string>
+    <string name="home_start_note">미스터리한 하루의 시작</string>
+    <string name="home_going_on">진행 중인 여정</string>
+    <string name="home_going_on_note">여행이 이어지고 있어요</string>
+    <string name="home_at_place">%1$d번째 장소에 있어요</string>
+    <string name="home_all_passed">모든 장소를 지났어요</string>
+    <string name="home_go_on">이어서 하기</string>
+    <string name="home_trip_to">%1$s 여행</string>
+    <string name="home_past">지나온 여정</string>
+    <string name="home_past_note">%1$s · %2$d곳</string>
+    <string name="home_how">이렇게 떠나요</string>
+    <string name="home_how_1">인원과 예산, 시간만 정해요</string>
+    <string name="home_how_2">모자 셋 중 하나를 골라요</string>
+    <string name="home_how_3">키워드만 보고 다음 장소로 가요</string>
+    <string name="home_how_4">도착하면 장소와 미션이 열려요</string>
+    <string name="home_how_5">막차 시간은 앱이 지켜봐요</string>
+
     <!-- Start -->
     <string name="start_headline">어떤 하루를 보낼까요?</string>
     <string name="start_note">정해 주시면 목적지는 비밀로 하고 코스를 골라 드려요</string>
@@ -151,11 +171,11 @@
 
     <!-- Summary -->
     <string name="summary_headline">Mystery Trip 완주!</string>
-    <string name="summary_headline_partly">오늘 여행 끝!</string>
-    <string name="summary_visited">오늘 다녀온 %1$s %2$d곳이에요</string>
+    <string name="summary_headline_partly">여행 끝!</string>
+    <string name="summary_visited">%1$s, %2$s에서 %3$d곳을 다녀왔어요</string>
     <string name="summary_badge">%1$s 배지</string>
     <string name="summary_cost">교통비와 입장료</string>
-    <string name="summary_places">오늘의 장소</string>
+    <string name="summary_places">이날의 장소</string>
     <string name="summary_notes">남긴 기록</string>
     <string name="summary_stamp">도장 받음</string>
     <string name="summary_not_visited">건너뜀</string>

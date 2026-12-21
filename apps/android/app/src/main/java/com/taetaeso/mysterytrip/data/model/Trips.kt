@@ -167,7 +167,10 @@ data class TripSummary(
     val steps: List<SummaryStep>,
     @SerialName("leave_last_place_by") val leaveLastPlaceBy: ServerTime,
     @SerialName("return_alert_at") val returnAlertAt: ServerTime,
-)
+) {
+    /** Places the traveller really was at; a place passed by has no arrival time. */
+    val visited: Int get() = steps.count { it.arrivedAt != null }
+}
 
 @Serializable
 data class SummaryStep(
