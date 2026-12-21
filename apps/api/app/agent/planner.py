@@ -1,0 +1,100 @@
+"""코스 고르기(LLM 조합) 한 번의 호출. 검증(validate_plan)과 재조합 루프는 pipeline(A2)이 맡는다.
+
+LLM 답이 형식에 안 맞거나 후보에 없는 place_id가 있으면 버리고 이유를 붙여 다시 묻는다
+(최대 rules.json max_retries번).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from agent_io import Candidate, GenerateRequest, PlanDraft
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.agent.llm import LLMClient, LLMError, complete_json
+from app.agent.prompt import render_prompts
+from app.config import rules
+
+
+class PlannerPlan(PlanDraft):
+    """LLM이 내는 한 안. PlanDraft에 로그용 focus만 더한다 (focus는 PlanDraft에 넣지 않는다)."""
+
+    focus: list[str] = Field(default_factory=list)
+
+
+class PlannerOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    plans: list[PlannerPlan] = Field(min_length=1)
+
+
+@dataclass
+class PlannerResult:
+    ok: bool
+    plans: list[PlanDraft] = field(default_factory=list)
+    focus: list[list[str]] = field(default_factory=list)  # 로그용. plans와 같은 순서
+    error: str | None = None
+    attempts: int = 0
+    unresolved: list[str] = field(default_factory=list)  # 채우지 못한 프롬프트 자리
+
+
+def check_plans(
+    plans: list[PlannerPlan], candidates: list[Candidate], region: str, place_count: int
+) -> list[str]:
+    """스키마로 못 잡는 문제: 후보에 없는 place_id, 다른 지역, 중복, 장소 수."""
+    known = {c.place_id for c in candidates}
+    problems: list[str] = []
+    for i, plan in enumerate(plans, start=1):
+        ids = [s.place_id for s in plan.stops]
+        unknown = [p for p in ids if p not in known]
+        if unknown:
+            problems.append(f"{i}번 코스에 후보에 없는 place_id가 있다: {', '.join(unknown)}")
+        if len(set(ids)) != len(ids):
+            problems.append(f"{i}번 코스에 같은 장소가 두 번 있다")
+        if len(ids) != place_count:
+            problems.append(f"{i}번 코스의 장소가 {len(ids)}곳이다 (정확히 {place_count}곳이어야 한다)")
+        if plan.region != region:
+            problems.append(f"{i}번 코스의 region이 '{plan.region}'이다 ('{region}'이어야 한다)")
+    return problems
+
+
+def compose_plans(
+    request: GenerateRequest,
+    candidates: list[Candidate],
+    *,
+    client: LLMClient | None = None,
+    extra: dict[str, str] | None = None,
+) -> PlannerResult:
+    """후보(지역 1곳)로 코스 조합안을 받는다. 못 받으면 ok=False와 이유."""
+    regions = {c.region for c in candidates}
+    if len(regions) != 1:
+        return PlannerResult(ok=False, error=f"후보는 지역 1곳이어야 한다 (받은 지역 {len(regions)}곳)")
+    region = regions.pop()
+
+    prompt = render_prompts(request, candidates, region, extra)
+    max_attempts = int(rules()["max_retries"])
+    user = prompt.user
+    last_error = "알 수 없는 오류"
+    attempt = 0
+    while attempt < max_attempts:
+        attempt += 1
+        out = complete_json(prompt.system, user, PlannerOutput, client=client)
+        if isinstance(out, LLMError):
+            last_error = out.message
+            if out.kind in ("config", "transport"):
+                break  # 다시 물어도 소용없다
+            problems = [out.message]
+        else:
+            problems = check_plans(out.plans, candidates, region, prompt.place_count)
+            if not problems:
+                return PlannerResult(
+                    ok=True,
+                    plans=[PlanDraft(region=p.region, title=p.title, stops=p.stops) for p in out.plans],
+                    focus=[p.focus for p in out.plans],
+                    attempts=attempt,
+                    unresolved=prompt.unresolved,
+                )
+            last_error = "; ".join(problems)
+        notes = "\n".join(f"- {p}" for p in problems)
+        user = f"{prompt.user}\n\n[이전 답의 문제 — 고쳐서 JSON만 다시 답하라]\n{notes}"
+    return PlannerResult(ok=False, error=last_error, attempts=attempt, unresolved=prompt.unresolved)
