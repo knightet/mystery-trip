@@ -170,7 +170,7 @@ def _parse_hours(text: str, res: ParseResult) -> list[dict]:
                 rows[-1]["note"] = note_hit.group(0)
             continue
         # 단독 브레이크 문장
-        m = re.match(r"(?:브레이크|휴게|브레이크타임)\s*" + RANGE, main)
+        m = re.match(r"(?:브레이크\s*타임|브레이크|휴게|준비\s*시간)\s*" + RANGE, main)
         if m:
             rows = _split_breaks(rows, m.group(1), m.group(2))
             continue
@@ -189,7 +189,7 @@ def _parse_hours(text: str, res: ParseResult) -> list[dict]:
                 rows.append(hour_row(always_open=True))
             continue
         area, spec, o, c = m.group(1), m.group(2), m.group(3), m.group(4)
-        if area and (area in ("동절기", "하절기") or weekday_spec(area)[0]):
+        if area and (area in ("동절기", "하절기", "매일") or weekday_spec(area)[0]):  # '매일'은 구역이 아님
             spec, area = spec or area, None
         if area:
             area_carry = area
@@ -211,8 +211,8 @@ def _parse_hours(text: str, res: ParseResult) -> list[dict]:
                 extra.append(hour_row(season=season_of(ms), months=ms, open_time=mm.group(3).zfill(5),
                                      close_time=mm.group(4).zfill(5), area=area))
                 continue
-            mm = re.fullmatch(r"휴게\s+(.+)", ps)
-            if mm:  # "(휴게 12:00~13:00, 18:00~19:00)"
+            mm = re.fullmatch(r"(?:휴게|브레이크\s*타임|브레이크|준비\s*시간)\s+(.+)", ps)
+            if mm:  # "(휴게 12:00~13:00, 18:00~19:00)", "(브레이크 15:00~17:00)"
                 for b in re.finditer(RANGE, mm.group(1)):
                     new = _split_breaks(new, b.group(1).zfill(5), b.group(2).zfill(5))
                 continue
@@ -358,6 +358,15 @@ def parse_place(hours: str | None, last: str | None, off: list[str] | None) -> P
             res.open_all_year = False if res.closure_rules else None
         return res
 
+    # 12/21 팀 결정(이태희): "상시 개방 = 언제나 엶". 괄호 밖에 '상시'가 있으면 구역·가게별 메모가 있어도
+    # 장소 전체를 always_open으로 본다. 휴무 칸은 체험관 같은 일부 구역 기준일 수 있어 쓰지 않는다.
+    if re.search(r"상시", re.sub(r"\([^)]*\)", "", hours)):
+        res.place_hours = [hour_row(always_open=True)]
+        res.open_all_year = True
+        if re.search(RANGE, hours) or off or any(w in hours for w in FAIL_WORDS):
+            res.issues.append(("동절기 운영시간", "상시 개방으로 봄 — 구역·가게별 시각과 휴무 칸은 넣지 않음 (12/21 팀 결정)"))
+        return res
+
     for w in FAIL_WORDS:
         if w in hours:
             res.failed = True
@@ -379,7 +388,7 @@ def parse_place(hours: str | None, last: str | None, off: list[str] | None) -> P
         res.issues.append(("휴무", "구역 예외: " + area_exc.group(1).strip() + "는 " + area_exc.group(2) + "만 휴무"))
         work = work.replace(area_exc.group(0), "")
 
-    if "연중무휴" in work:
+    if "연중무휴" in re.sub(r"\([^)]*\)", "", work):  # 괄호 속 "관광공사는 연중무휴" 같은 다른 출처 메모는 안 봄
         res.open_all_year = True
         mm = re.search(r"\(단,[^)]*\)", work)
         if mm:
