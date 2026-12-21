@@ -81,6 +81,20 @@ fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit, onGo
     }
 }
 
+/** City buses that stop near the next place. A few are enough to look out for. */
+@Composable
+private fun Buses(numbers: List<String>) {
+    if (numbers.isEmpty()) return
+    val shown = numbers.take(MOST_BUSES).joinToString(" · ")
+    val more = numbers.size - MOST_BUSES
+    Text(
+        if (more > 0) stringResource(R.string.trip_buses_more, shown, more) else stringResource(R.string.trip_buses, shown),
+        style = Lettering.body,
+    )
+}
+
+private const val MOST_BUSES = 4
+
 @Composable
 private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Unit) {
     val heading = trip.heading ?: return
@@ -98,6 +112,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     ) {
         StepBar(total = trip.steps.size, finished = trip.finishedSteps)
         KeywordTags(heading.tags)
+        Buses(heading.busNumbers)
         if (heading.lat != null && heading.lng != null) ArrivalWatch(model)
         FailureText(model.failure)
         LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
