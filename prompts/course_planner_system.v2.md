@@ -99,7 +99,6 @@
 - `app_name`은 코드가 `Mystery Trip`을 넣는다 (이름 변경 PR #11 반영). 바꿀 때는 `app/agent/prompt.py` APP_NAME 한 곳만 고친다.
 
 ### 아직 정해지지 않은 것 (코드가 채우지 못하면 `{{...}}`가 그대로 남는다)
-- rules.json·intensity.json에 키가 없는 자리: `plan_count`, `stay_min_low`, `stay_min_high`, `meal_count_min`, `lunch_start`, `lunch_end`, `sunset_time`.
 - `few_shot_examples`: 코드가 지역당 예시 1개(현재 후보에 모든 장소가 있는 것만)를 넣는다. 없으면 "(예시 없음)".
 - 일정 강도별 장소 수는 config/intensity.json 값(기획서 3-6 제안값)을 쓴다.
 - 지역 고르기는 decisions.md 기본안 D3대로 list_candidates가 지역 1곳을 골라 준다.

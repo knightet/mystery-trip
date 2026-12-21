@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import pytest
 
@@ -9,6 +10,7 @@ from app.agent.prompt import (
     load_templates,
     party_type,
     render_prompts,
+    sunset_time,
 )
 from app.config import enabled_regions, load, rules
 from tests.agent.conftest import SAMPLE
@@ -70,22 +72,33 @@ def test_render_fills_known_values(request_normal, region_candidates):
     assert NO_FEW_SHOT in p.system
 
 
-def test_unknown_rules_stay_as_placeholders(request_normal, region_candidates):
+def test_rule_values_fill_all_placeholders(request_normal, region_candidates):
     p = render_prompts(request_normal, region_candidates, "공주")
-    assert p.unresolved == [
-        "lunch_end",
-        "lunch_start",
-        "meal_count_min",
-        "stay_min_high",
-        "stay_min_low",
-        "sunset_time",
-    ]
-    assert "{{sunset_time}}" in p.system
+    assert p.unresolved == []
+    r = rules()
+    row = next(x for x in load("intensity.json")["intensities"] if x["code"] == "NORMAL")
+    assert f"{row['stay_min_low']}" in p.system and f"{row['stay_min_high']}" in p.system
+    assert r["lunch_start"] in p.system and r["lunch_end"] in p.system
+    assert sunset_time(request_normal.trip_date) in p.system
 
 
-def test_extra_values_fill_placeholders(request_normal, region_candidates):
-    p = render_prompts(request_normal, region_candidates, "공주", extra={"sunset_time": "17:30"})
-    assert "sunset_time" not in p.unresolved
+def test_sunset_follows_month_of_trip_date():
+    sunsets = rules()["sunset_by_month"]
+    assert set(sunsets) == {str(m) for m in rules()["winter_months"]}
+    assert sunsets["12"] == "17:20" and sunsets["1"] == "17:30"
+    assert sunset_time(date(2026, 12, 23)) == sunsets["12"]
+    assert sunset_time(date(2027, 1, 9)) == sunsets["1"]
+    assert sunset_time(date(2026, 11, 14)) == sunsets["11"]
+    assert sunset_time(date(2027, 2, 20)) == sunsets["2"]
+
+
+def test_sunset_default_for_month_without_value():
+    assert sunset_time(date(2027, 7, 1)) == rules()["sunset_default"]
+
+
+def test_extra_values_override_rule_values(request_normal, region_candidates):
+    p = render_prompts(request_normal, region_candidates, "공주", extra={"sunset_time": "18:00"})
+    assert "18:00" in p.system and "sunset_time" not in p.unresolved
 
 
 def test_candidates_json_has_only_allowed_fields(region_candidates):
