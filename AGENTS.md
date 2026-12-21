@@ -1,4 +1,4 @@
-# AGENTS.md — Secret Trip (미스터리 당일치기 여행 에이전트)
+# AGENTS.md — Mystery Trip (미스터리 당일치기 여행 에이전트)
 
 이 파일은 사람과 AI 코딩 에이전트(Claude Code, Codex, Cursor 등)가 모두 따르는 작업 규칙이다.
 작업을 시작하기 전에 이 파일, 작업할 폴더의 AGENTS.md, docs/spec.md, docs/decisions.md를 읽는다.

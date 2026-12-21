@@ -6,7 +6,7 @@ from app.routes import router
 
 load_dotenv()
 
-app = FastAPI(title="Secret Trip API", version="0.1.0")
+app = FastAPI(title="Mystery Trip API", version="0.1.0")
 install_error_handlers(app)
 app.include_router(router)
 

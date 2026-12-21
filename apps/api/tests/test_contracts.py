@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 CONTRACTS = REPO_ROOT / "packages" / "contracts"
 EXAMPLES_DIR = CONTRACTS / "examples"
 CONFIG_DIR = CONTRACTS / "config"
-OPENAPI_URI = "urn:secret-trip:openapi"
+OPENAPI_URI = "urn:mystery-trip:openapi"
 
 # examples 파일 → openapi.yaml 컴포넌트 이름
 API_EXAMPLES = {
