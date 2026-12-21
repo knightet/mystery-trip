@@ -24,6 +24,7 @@ import com.taetaeso.mysterytrip.data.model.GenerateResponse
 import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.CoursesViewModel.Work
+import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.message
@@ -36,7 +37,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun CoursesScreen(onBack: () -> Unit, onLeave: (tripCode: String) -> Unit) {
     val app = mysteryTripApp()
-    val model = viewModel { CoursesViewModel(app.planner, app.tripApi) }
+    val model = viewModel { CoursesViewModel(app.planner, app.tripApi, app.diary) }
     val offer = model.offer
 
     LaunchedEffect(offer == null) { if (offer == null) onBack() }
@@ -67,7 +68,7 @@ private fun HatChoice(model: CoursesViewModel, offer: GenerateResponse, catalog:
     ) {
         RevealModeLine(offer.revealMode, catalog)
         if (offer.fallback) Notice(stringResource(R.string.courses_fallback))
-        if (model.shown == null) model.failure?.let { Notice(it.error.message()) }
+        if (model.shown == null) FailureText(model.failure)
 
         if (redrawing) {
             ShufflingHats()

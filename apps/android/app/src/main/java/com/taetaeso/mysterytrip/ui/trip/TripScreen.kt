@@ -1,17 +1,113 @@
 package com.taetaeso.mysterytrip.ui.trip
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taetaeso.mysterytrip.R
+import com.taetaeso.mysterytrip.data.model.TripPublic
+import com.taetaeso.mysterytrip.data.model.TripStatus
+import com.taetaeso.mysterytrip.data.model.TripStep
+import com.taetaeso.mysterytrip.data.model.inSeoul
+import com.taetaeso.mysterytrip.mysteryTripApp
+import com.taetaeso.mysterytrip.ui.parts.FailureText
+import com.taetaeso.mysterytrip.ui.parts.KeywordTags
+import com.taetaeso.mysterytrip.ui.parts.LastRideBanner
+import com.taetaeso.mysterytrip.ui.parts.LockedCard
 import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.ui.parts.NumberBadge
+import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
+import com.taetaeso.mysterytrip.ui.parts.SideButton
+import com.taetaeso.mysterytrip.ui.parts.StepBar
+import com.taetaeso.mysterytrip.ui.parts.WaitingScreen
+import com.taetaeso.mysterytrip.ui.parts.isPast
+import com.taetaeso.mysterytrip.ui.theme.Day
+import com.taetaeso.mysterytrip.ui.theme.Lettering
+import com.taetaeso.mysterytrip.ui.theme.Night
+import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import com.taetaeso.mysterytrip.ui.trip.TripViewModel.Work
 
-/** The trip itself: tags, arriving, missions. Comes with C3. */
+/** Night on the way to a secret place, day once the traveller is there. */
 @Composable
-fun TripScreen(onNext: () -> Unit) {
+fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit) {
+    val app = mysteryTripApp()
+    val model = viewModel { TripViewModel(app.tripApi, app.diary, code) }
+    val trip = model.trip
+    val place = model.place
+
+    val finished = trip?.status == TripStatus.FINISHED && place == null
+    LaunchedEffect(finished) { if (finished) onFinished() }
+
+    when {
+        trip == null -> SecretTheme(Night) { WaitingScreen(model.failure, onRetry = model::load) }
+        place == null -> SecretTheme(Night) { OnTheWay(model, trip, onWayHome) }
+        else -> Box {
+            SecretTheme(Day, darkTop = true) { PlacePage(model, trip, place, onWayHome) }
+            if (model.sealed) OpeningSeal(onOpened = model::sealOpened)
+        }
+    }
+}
+
+@Composable
+private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Unit) {
+    val heading = trip.heading ?: return
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val idle = model.work == Work.NONE
+
     ScreenFrame(
-        headline = stringResource(R.string.trip_headline),
-        buttons = { MainButton(stringResource(R.string.trip_next), onNext, Modifier.weight(1f)) },
-    ) {}
+        headline = stringResource(R.string.trip_heading, heading.seq),
+        note = stringResource(R.string.trip_planned_arrival, heading.plannedArriveAt.inSeoul()),
+        buttons = {
+            SideButton(stringResource(R.string.trip_skip), { asking = true }, enabled = idle)
+            MainButton(stringResource(R.string.trip_arrived), model::arrive, Modifier.weight(1f), enabled = idle)
+        },
+    ) {
+        StepBar(total = trip.steps.size, finished = trip.finishedSteps)
+        KeywordTags(heading.tags)
+        FailureText(model.failure)
+        LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
+        trip.steps.forEach { step ->
+            when (step) {
+                is TripStep.Revealed -> PlainCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        NumberBadge(step.seq)
+                        Text(step.name, Modifier.padding(start = 12.dp), style = Lettering.cardTitle)
+                    }
+                }
+                is TripStep.Locked -> LockedCard(step.seq)
+                is TripStep.Open -> Unit // that is what the rest of the screen is about
+            }
+        }
+    }
+
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.trip_skip_title), style = Lettering.button) },
+            text = { Text(stringResource(R.string.trip_skip_text), style = Lettering.body) },
+            confirmButton = {
+                TextButton({
+                    asking = false
+                    model.skipStep()
+                }) { Text(stringResource(R.string.trip_skip), style = Lettering.cardTitle) }
+            },
+            dismissButton = {
+                TextButton({ asking = false }) { Text(stringResource(R.string.cancel), style = Lettering.cardTitle) }
+            },
+        )
+    }
 }

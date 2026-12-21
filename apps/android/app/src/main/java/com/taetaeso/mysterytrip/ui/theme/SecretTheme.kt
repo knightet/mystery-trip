@@ -23,14 +23,16 @@ object SecretTheme {
 /**
  * Colours follow the stage of the trip, not the dark mode of the phone:
  * pass [Night] before arriving and [Day] after.
+ *
+ * @param darkTop whether the status bar lies on something dark
  */
 @Composable
-fun SecretTheme(palette: Palette, content: @Composable () -> Unit) {
+fun SecretTheme(palette: Palette, darkTop: Boolean = palette.isNight, content: @Composable () -> Unit) {
     val window = LocalActivity.current?.window
     if (window != null) {
         SideEffect {
             WindowCompat.getInsetsController(window, window.decorView).apply {
-                isAppearanceLightStatusBars = !palette.isNight
+                isAppearanceLightStatusBars = !darkTop
                 isAppearanceLightNavigationBars = !palette.isNight
             }
         }

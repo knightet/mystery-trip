@@ -2,10 +2,14 @@
 <resources>
     <!-- Shared parts -->
     <string name="step_locked">Stop %1$d is still a secret</string>
-    <string name="step_progress">Visited %1$d of %2$d</string>
+    <string name="step_progress">%1$d of %2$d stops behind you</string>
     <string name="last_ride_later">We are watching the last ride home</string>
     <string name="last_ride_now">Time to head back</string>
     <string name="last_ride_leave_by">Leave the last stop by %1$s</string>
+    <string name="loading">Loading</string>
+    <string name="loading_failed">We could not load this</string>
+    <string name="last_ride_show">View</string>
+    <string name="stamps">Stamps: %1$d</string>
     <string name="back">Back</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
@@ -83,14 +87,56 @@
     <string name="course_close">Other hats</string>
 
     <!-- Trip -->
-    <string name="trip_headline">On the way to the next stop</string>
-    <string name="trip_next">I\'m here</string>
+    <string name="trip_heading">On the way to stop %1$d</string>
+    <string name="trip_planned_arrival">You should be there around %1$s</string>
+    <string name="trip_arrived">I\'m here</string>
+    <string name="trip_skip">Skip</string>
+    <string name="trip_skip_title">Skip this stop?</string>
+    <string name="trip_skip_text">The tags of the next stop open right away. You cannot come back to this one</string>
+    <string name="place_revealed">Revealed: stop %1$d</string>
+    <string name="place_alight_stop">Get off at %1$s</string>
+    <string name="place_next">Next stop</string>
+    <string name="place_finish">To the end of the trip</string>
+    <string name="mission_optional">Missions are up to you</string>
+    <string name="mission_skip">Skip the mission and go on</string>
+    <string name="mission_photo">Photo mission</string>
+    <string name="mission_find">Find it</string>
+    <string name="mission_quiz">Quiz</string>
+    <string name="mission_buy">Taste or try</string>
+    <string name="mission_note">One line</string>
+    <string name="mission_game">Group challenge</string>
+    <string name="mission_checking">Checking</string>
+    <string name="mission_passed">You did it! Here is your stamp</string>
+    <string name="mission_failed">Not quite. Try again or skip it</string>
+    <string name="photo_take">Take a photo</string>
+    <string name="photo_pick">Choose a photo</string>
+    <string name="photo_not_kept">Photos are only checked, never kept</string>
+    <string name="photo_unreadable">We could not open that photo. Please use another one</string>
+    <string name="quiz_answer">Your answer</string>
+    <string name="note_line">Write one line</string>
+    <string name="game_winner">Who won?</string>
 
     <!-- Return -->
-    <string name="return_headline">Time to head back</string>
+    <string name="return_title">The way home</string>
+    <string name="return_headline_done">That was the last stop. Time to head back</string>
+    <string name="return_headline_late">Time to head back</string>
+    <string name="return_headline_early">There is still time</string>
+    <string name="return_left">Stops not visited yet: %1$d</string>
+    <string name="return_leave_by">Leave the last stop by</string>
+    <string name="return_ride">Ride home leaves at</string>
     <string name="return_next">Finish the trip</string>
+    <string name="return_ask_title">Finish the trip here?</string>
+    <string name="return_ask_text">The remaining stops (%1$d) are skipped and all names are revealed. This cannot be undone</string>
 
     <!-- Summary -->
     <string name="summary_headline">Mystery Trip complete!</string>
+    <string name="summary_headline_partly">That was today\'s trip</string>
+    <string name="summary_visited">%1$s, places visited: %2$d</string>
+    <string name="summary_badge">%1$s badge</string>
+    <string name="summary_cost">Transport and admission</string>
+    <string name="summary_places">Today\'s places</string>
+    <string name="summary_notes">What you wrote</string>
+    <string name="summary_stamp">Stamp earned</string>
+    <string name="summary_not_visited">Skipped</string>
     <string name="summary_next">Back to start</string>
 </resources>

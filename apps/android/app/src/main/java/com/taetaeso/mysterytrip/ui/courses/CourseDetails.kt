@@ -25,10 +25,10 @@ import androidx.compose.ui.window.Dialog
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.Catalog
 import com.taetaeso.mysterytrip.data.model.CourseCard
+import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.SideButton
-import com.taetaeso.mysterytrip.ui.parts.clockTime
 import com.taetaeso.mysterytrip.ui.parts.duration
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.parts.won
@@ -48,7 +48,7 @@ private fun CourseCard.stops(catalog: Catalog): List<String> {
 }
 
 @Composable
-private fun CourseCard.perPerson(): String {
+fun CourseCard.perPerson(): String {
     val amount = won(cost.total)
     return stringResource(R.string.per_person, if (cost.isEstimate) stringResource(R.string.about, amount) else amount)
 }
@@ -105,9 +105,9 @@ fun CourseDialog(
                     FactChip(card.perPerson())
                     if (stops.isNotEmpty()) FactChip(stringResource(R.string.course_stops, stops.size))
                     card.outboundBus?.let {
-                        FactChip(stringResource(R.string.course_outbound, clockTime(it.departAt), it.fromTerminal, it.mode))
+                        FactChip(stringResource(R.string.course_outbound, it.departAt.inSeoul(), it.fromTerminal, it.mode))
                     }
-                    card.returnTime?.let { FactChip(stringResource(R.string.course_return, clockTime(it))) }
+                    card.returnTime?.let { FactChip(stringResource(R.string.course_return, it.inSeoul())) }
                 }
                 Text(stringResource(R.string.course_cost_note), style = Lettering.note, color = colors.textSoft)
                 if (failure != null) Text(failure, style = Lettering.note, color = colors.warning)
