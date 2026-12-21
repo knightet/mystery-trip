@@ -345,7 +345,7 @@ class _Run:
         leave_by = deadline - to_term
         lead = timedelta(minutes=rules.get("return_alert_lead_min", rules["return_buffer_min"]))
 
-        food = 0  # 안건 6 기본안: 예산 = 대중교통 + 이용료. food_estimate는 쓰지 않는다
+        food = 0  # 안건 6 결정(12/21): 예산 = 대중교통 + 이용료. 식비 추정은 쓰지 않는다
         total = self.transit + self.admission + food
         if total > req.budget_per_person:
             pricey = max(pids, key=lambda i: self.data.places[i].fee_adult or 0, default=None)

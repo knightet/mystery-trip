@@ -17,7 +17,7 @@
     { "kind": "STAY", "place_id": "00000000-0000-4000-8000-000000000103", "from_id": null, "to_id": null, "mode": null, "start_at": "2026-12-28T12:30:00+09:00", "end_at": "2026-12-28T13:30:00+09:00", "is_estimate": false },
     { "kind": "MOVE", "place_id": null, "from_id": "00000000-0000-4000-8000-000000000103", "to_id": "terminal:대전역", "mode": "도보", "start_at": "2026-12-28T13:30:00+09:00", "end_at": "2026-12-28T13:45:00+09:00", "is_estimate": true }
   ],
-  "cost": { "transit": 1550, "admission": 0, "food_estimate": 10000, "total": 11550, "is_estimate": true },
+  "cost": { "transit": 1550, "admission": 0, "food_estimate": 0, "total": 1550, "is_estimate": true },
   "leave_last_place_by": "2026-12-28T17:15:00+09:00",
   "return_alert_at": "2026-12-28T16:45:00+09:00"
 }
