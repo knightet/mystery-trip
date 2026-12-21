@@ -17,11 +17,12 @@ from app.config import load, rules
 from app.paths import PROMPTS_DIR
 from app.services.generate import CARD_COUNT
 
-PROMPT_FILE = "course_planner_system.v1.md"
-PROMPT_VERSION = "v1"
+PROMPT_FILE = "course_planner_system.v2.md"
+PROMPT_VERSION = "v2"
 # main의 이름(이름 변경 PR #11 반영). 바꿀 때는 여기 한 곳만 고친다.
 APP_NAME = "Mystery Trip"
 NO_FEW_SHOT = "(예시 없음)"
+NO_THEMES = "(지정 없음 — 코스마다 중심 카테고리를 다르게 한다)"
 # 카드 수. 계약 GenerateResponse.cards는 3장 고정이라 rules.json에 키가 없다. 서버 값을 그대로 쓴다.
 PLAN_COUNT = CARD_COUNT
 
@@ -128,6 +129,7 @@ def build_values(
         "seed": "없음" if request.seed is None else str(request.seed),
         "candidates_json": candidates_json(candidates),
         "few_shot_examples": NO_FEW_SHOT,
+        "plan_themes": NO_THEMES,
     }
     values.update(extra or {})
     return values
