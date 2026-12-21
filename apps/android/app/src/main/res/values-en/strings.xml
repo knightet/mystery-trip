@@ -6,19 +6,81 @@
     <string name="last_ride_later">We are watching the last ride home</string>
     <string name="last_ride_now">Time to head back</string>
     <string name="last_ride_leave_by">Leave the last stop by %1$s</string>
+    <string name="back">Back</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="try_again">Try again</string>
+    <string name="no_connection">We could not connect. Please try again in a moment</string>
+    <string name="about">about %1$s</string>
+    <string name="per_person">%1$s each</string>
+    <string name="won">₩%1$,d</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="day_pattern">EEE, MMM d</string>
+    <string name="language_code">en</string>
 
     <!-- Start -->
     <string name="start_headline">What kind of day would you like?</string>
     <string name="start_note">Tell us a little. We pick the course and keep the destination secret.</string>
     <string name="start_next">Get my courses</string>
+    <string name="start_title">Your trip</string>
+    <string name="start_people">People</string>
+    <string name="start_men">Men</string>
+    <string name="start_women">Women</string>
+    <string name="count_people">%1$d</string>
+    <string name="count_less">%1$s: one less</string>
+    <string name="count_more">%1$s: one more</string>
+    <string name="problem_nobody">Choose at least one person</string>
+    <string name="start_budget">Budget per person</string>
+    <string name="start_budget_is">Budget per person %1$s</string>
+    <string name="start_date">Date</string>
+    <string name="date_today">Today</string>
+    <string name="date_tomorrow">Tomorrow</string>
+    <string name="date_days_ahead">Days from now: %1$d</string>
+    <string name="start_hours">Hours</string>
+    <string name="start_departure">Leave Daejeon</string>
+    <string name="start_return">Back in Daejeon</string>
+    <string name="problem_past">That time has already passed. Change the time or the date</string>
+    <string name="problem_return">You need to come back after you leave</string>
+    <string name="start_pace">Pace</string>
+    <string name="pace_hard">See as much as we can</string>
+    <string name="pace_normal">A bit of everything</string>
+    <string name="pace_relaxed">Take it slow</string>
+    <string name="start_reveal">How much to reveal</string>
+    <string name="reveal_full">Tell us the whole course</string>
+    <string name="reveal_partial">Only the region and kinds of places</string>
+    <string name="reveal_random">Only the region</string>
 
     <!-- Generating -->
     <string name="generating_headline">Putting your courses together</string>
-    <string name="generating_next">Next</string>
+    <string name="generating_note">This can take up to a minute</string>
+    <string name="generating_picking">Picking places that go together</string>
+    <string name="generating_checking">Checking hours, budget and the last ride home</string>
+    <string name="generating_almost">Just a little longer</string>
+    <string name="generating_failed">We could not make your courses</string>
+    <string name="generating_change">Change the plan</string>
 
     <!-- Courses -->
     <string name="courses_headline">Pick one hat</string>
     <string name="courses_next">Go with this course</string>
+    <string name="courses_title">Choose a course</string>
+    <string name="courses_full">You see the name of every place</string>
+    <string name="courses_partial">You see the region and the kinds of places</string>
+    <string name="courses_random">You see only the region</string>
+    <string name="courses_fallback">Nothing matched exactly, so these are sample courses</string>
+    <string name="courses_redraw">Draw again (%1$d)</string>
+    <string name="courses_redrawing">Shuffling the hats</string>
+    <string name="hat_name">Hat %1$s</string>
+    <string name="hat_spoken">Hat %1$s, look inside</string>
+    <string name="hat_seen_label">%1$s · %2$s</string>
+    <string name="hat_seen_spoken">Hat %1$s, %2$s, look again</string>
+    <string name="course_name">%1$s · %2$s</string>
+    <string name="course_stops">Stops: %1$d</string>
+    <string name="course_outbound">%1$s %3$s from %2$s</string>
+    <string name="course_return">Ride back at %1$s</string>
+    <string name="course_cost_note">Transport and admission only</string>
+    <string name="course_close">Other hats</string>
 
     <!-- Trip -->
     <string name="trip_headline">On the way to the next stop</string>

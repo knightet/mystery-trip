@@ -20,8 +20,10 @@ import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.TripSummary
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration
 
 /**
  * A server that lives in the app, for screens and tests without a network.
@@ -30,9 +32,13 @@ import kotlinx.coroutines.sync.withLock
  * (which step is open, how many stamps) is kept here. The examples describe a mission for one step
  * only, so the other steps borrow it.
  *
+ * @param generateTime how long making courses pretends to take
  * @param readExample returns the text of an example, given its file name without ".json"
  */
-class FakeTripApi(private val readExample: (String) -> String) : TripApi {
+class FakeTripApi(
+    private val generateTime: Duration = Duration.ZERO,
+    private val readExample: (String) -> String,
+) : TripApi {
 
     private val lock = Mutex()
     private var trip: TripPublic? = null
@@ -41,14 +47,16 @@ class FakeTripApi(private val readExample: (String) -> String) : TripApi {
 
     override suspend fun listRegions(): RegionsResponse = example("regions_response")
 
-    override suspend fun generateCourses(request: GenerateRequest): GenerateResponse =
-        example(
+    override suspend fun generateCourses(request: GenerateRequest): GenerateResponse {
+        delay(generateTime)
+        return example(
             when (request.revealMode) {
                 RevealMode.FULL -> "generate_response_full"
                 RevealMode.PARTIAL -> "generate_response_partial"
                 RevealMode.RANDOM -> "generate_response_random"
             },
         )
+    }
 
     override suspend fun createTrip(request: TripCreateRequest): TripCreateResponse = lock.withLock {
         val example = example<TripCreateResponse>("trip_create_response")

@@ -19,7 +19,7 @@ import org.junit.Test
 
 class FakeTripApiTest {
 
-    private val api = FakeTripApi(Contracts::example)
+    private val api = FakeTripApi(readExample = Contracts::example)
 
     private suspend fun start(mode: RevealMode = RevealMode.PARTIAL): String =
         api.createTrip(TripCreateRequest("any", planIndex = 0, revealMode = mode)).shareCode
