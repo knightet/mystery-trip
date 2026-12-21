@@ -72,6 +72,23 @@
       "check": { "date": "2026-12-23", "depart": "08:30", "return_by": "21:00", "budget_per_person": 30000 }
     },
     {
+      "code": "EX-CJ-1",
+      "title": "직지의 고장 원도심과 문화제조창",
+      "region": "청주",
+      "author": "이태희",
+      "stops": [
+        { "name": "청주고인쇄박물관", "stay_min": 80 },
+        { "name": "남주동해장국 (육거리시장)", "stay_min": 50 },
+        { "name": "청주 중앙공원 (압각수·병마절도사영문)", "stay_min": 30 },
+        { "name": "국립현대미술관 청주 (문화제조창)", "stay_min": 90 }
+      ],
+      "depart_note": "대전복합터미널 → 청주시외버스터미널 시외버스",
+      "return_note": "청주시외버스터미널 → 대전복합터미널 (교통편 표 막차 22:00)",
+      "budget_per_person": 30000,
+      "party_size": 2,
+      "check": { "date": "2026-12-23", "depart": "08:30", "return_by": "21:00", "budget_per_person": 30000 }
+    },
+    {
       "code": "DEMO-D1",
       "demo": "D1",
       "title": "원도심 철도관사촌과 빵, 보문산, 우암",

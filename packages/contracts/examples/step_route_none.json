@@ -1,0 +1,10 @@
+{
+  "seq": 1,
+  "available": false,
+  "reason": "NO_ORIGIN",
+  "provider": "NONE",
+  "attribution": null,
+  "total_minutes": null,
+  "fare": null,
+  "legs": []
+}

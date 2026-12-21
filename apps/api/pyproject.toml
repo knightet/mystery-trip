@@ -1,6 +1,7 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = ["live: 실제 키·네트워크를 쓰는 테스트 (키가 없으면 건너뜀, CI에서 안 돎)"]
 
 [tool.ruff]
 line-length = 110

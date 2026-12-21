@@ -72,7 +72,7 @@ def client(repo, monkeypatch):
     app.dependency_overrides.clear()
 
 
-def start(client, mode="FULL"):
+def start(client, mode="PARTIAL"):  # 기본은 이름을 숨기는 방식 (FULL은 B9-3로 여행 중 이름이 보임)
     g = client.post("/api/v1/courses/generate", json=body(mode))
     assert g.status_code == 200, g.text
     r = client.post("/api/v1/trips", json={"generation_id": g.json()["generation_id"], "plan_index": 0,
@@ -90,7 +90,7 @@ NAMES = ("이응노", "성심당", "상소동", "시립미술관", "중앙로역
 
 
 # ---------------------------------------------------------------- 만들기·숨김
-@pytest.mark.parametrize("mode", ["FULL", "PARTIAL", "RANDOM"])
+@pytest.mark.parametrize("mode", ["PARTIAL", "RANDOM"])  # FULL은 test_full_name.py
 def test_create_trip_hides_locked_and_open_steps(client, registry, mode):  # noqa: F811
     data = start(client, mode)
     valid(registry, "TripCreateResponse", data)
