@@ -96,3 +96,15 @@ def test_picks_win_over_search_and_bad_rows_dropped(tmp_path):
     assert done[0]["coord_source"] == "tourapi"
     assert done[0]["source_url"] == "TourAPI contentid=1796079"
     assert (round(done[0]["lat"], 4), round(done[0]["lng"], 4)) == (36.3277, 127.4272)
+
+
+def test_relink_only_when_coords_match():
+    """좌표는 있는데 출처 메모가 지워진 장소: 다시 찾은 결과의 좌표가 DB 좌표와 같을 때만 출처를 잇는다."""
+    def fetch(_):
+        return fixture("tourapi_search_gapsa.json")
+
+    same = {"name": "갑사·오리숲", "region": "공주", "lat": 36.3727, "lng": 127.1897}
+    moved = {**same, "lat": 36.4}
+    linked, missed = tourapi_coords.relink([same, moved], fetch, {})
+    assert [d["source_url"] for d in linked] == ["TourAPI contentid=100001"]
+    assert missed == [{"name": "갑사·오리숲", "region": "공주", "reason": "좌표가 다른 결과"}]
