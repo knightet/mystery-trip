@@ -26,6 +26,8 @@
     <string name="cancel">취소</string>
     <string name="try_again">다시 해 보기</string>
     <string name="no_connection">인터넷에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요</string>
+    <string name="no_answer">서버가 답하지 않아요. 잠시 뒤에 다시 해 주세요</string>
+    <string name="trip_gone">이 여행을 찾을 수 없어요</string>
     <string name="about">약 %1$s</string>
     <string name="per_person">1인 %1$s</string>
     <string name="won">%1$,d원</string>
@@ -123,9 +125,13 @@
     <string name="mission_checking">확인하고 있어요</string>
     <string name="mission_passed">성공! 도장을 받았어요</string>
     <string name="mission_failed">아쉬워요. 다시 해 보거나 건너뛰어도 돼요</string>
+    <string name="mission_missed">아쉬워요. 이번에는 도장을 못 받았어요</string>
+    <string name="find_done">찾았어요</string>
+    <string name="buy_done">해 봤어요</string>
     <string name="photo_take">사진 찍기</string>
     <string name="photo_pick">앨범에서 고르기</string>
     <string name="photo_not_kept">사진은 확인에만 쓰고 저장하지 않아요</string>
+    <string name="photo_not_yet">사진 확인은 아직 준비 중이에요. 이번에는 건너뛰어 주세요</string>
     <string name="photo_unreadable">사진을 열지 못했어요. 다른 사진으로 해 주세요</string>
     <string name="quiz_answer">정답</string>
     <string name="note_line">한 줄로 남겨 보세요</string>

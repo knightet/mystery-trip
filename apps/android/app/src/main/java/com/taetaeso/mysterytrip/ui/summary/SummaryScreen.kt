@@ -42,7 +42,11 @@ fun SummaryScreen(code: String, onNext: () -> Unit) {
     val app = mysteryTripApp()
     val model = viewModel { SummaryViewModel(app.tripApi, code) }
     val summary = model.summary
-    if (summary == null) WaitingScreen(model.failure, onRetry = model::load) else Memories(summary, app.diary, app.catalog, onNext)
+    if (summary == null) {
+        WaitingScreen(model.failure, onRetry = model::load, onGone = onNext)
+    } else {
+        Memories(summary, app.diary, app.catalog, onNext)
+    }
 }
 
 @Composable

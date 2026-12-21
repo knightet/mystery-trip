@@ -2,18 +2,17 @@ package com.taetaeso.mysterytrip.ui.trip
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taetaeso.mysterytrip.alert.ReturnAlert
 import com.taetaeso.mysterytrip.data.FakeTripApi
-import com.taetaeso.mysterytrip.data.TripDiary
 import com.taetaeso.mysterytrip.data.model.ArriveResponse
 import com.taetaeso.mysterytrip.data.model.ContractJson
 import com.taetaeso.mysterytrip.data.model.MissionType
 import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripPublic
+import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.theme.Day
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 
@@ -21,12 +20,12 @@ import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 @Preview
 @Composable
 fun EveryMission() {
-    val assets = LocalContext.current.applicationContext.assets
+    val app = mysteryTripApp()
     val api = FakeTripApi { name ->
-        val text = assets.open("contracts/examples/$name.json").bufferedReader().use { it.readText() }
+        val text = app.assets.open("contracts/examples/$name.json").bufferedReader().use { it.readText() }
         if (name == "arrive_response") withEveryMission(text) else text
     }
-    val model = viewModel { TripViewModel(api, TripDiary(), NoAlert, arrivalRadius = 100, code = "K7QF2M9X") }
+    val model = viewModel { TripViewModel(api, app.diary, NoAlert, arrivalRadius = 100, code = "K7QF2M9X") }
     LaunchedEffect(Unit) {
         api.createTrip(TripCreateRequest("any", 0, RevealMode.PARTIAL))
         model.load()

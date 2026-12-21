@@ -69,7 +69,7 @@ class CoursesViewModel(
         val card = shown?.let(offer.cards::get) ?: return
         working(Work.LEAVING) {
             val created = api.createTrip(TripCreateRequest(offer.generationId, card.index, offer.revealMode))
-            diary.begin(card)
+            diary.begin(created.shareCode, card)
             tripCode = created.shareCode
         }
     }

@@ -100,6 +100,22 @@ abstract class CopyContractJson : DefaultTask() {
     }
 }
 
+/** An APK to hand in that has no server to talk to is of no use, so it is better not made. */
+abstract class CheckServerAddress : DefaultTask() {
+    @get:Input
+    abstract val address: Property<String>
+
+    @TaskAction
+    fun check() {
+        if (!address.get().startsWith("https://")) {
+            throw GradleException("A release needs API_BASE_URL=https://.../api/v1/ in local.properties. See docs/android_build.md.")
+        }
+    }
+}
+
+val checkServerAddress = tasks.register<CheckServerAddress>("checkServerAddress") { address = local("API_BASE_URL") }
+tasks.matching { it.name == "packageRelease" }.configureEach { dependsOn(checkServerAddress) }
+
 androidComponents {
     onVariants { variant ->
         val folders = if (variant.debuggable) listOf("config", "examples") else listOf("config")
@@ -125,10 +141,14 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.datastore)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.serialization)
     implementation(libs.kakao.maps)
 
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
 }

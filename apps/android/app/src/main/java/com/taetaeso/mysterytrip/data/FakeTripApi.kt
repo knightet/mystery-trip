@@ -40,6 +40,8 @@ class FakeTripApi(
     private val readExample: (String) -> String,
 ) : TripApi {
 
+    override val takesPhotos = true
+
     private val lock = Mutex()
     private var trip: TripPublic? = null
 
@@ -87,6 +89,7 @@ class FakeTripApi(
     ): MissionResponse = lock.withLock {
         val now = find(code)
         val step = now.step(seq) as? TripStep.Revealed ?: fail("STEP_LOCKED")
+        if (step.status != StepStatus.ARRIVED) fail("STEP_ALREADY_DONE")
         if (step.missions.none { it.missionId == request.missionId }) fail("MISSION_NOT_FOUND")
 
         val skipped = request.action == MissionAction.SKIP
@@ -95,9 +98,8 @@ class FakeTripApi(
             status = if (skipped) StepStatus.SKIPPED else StepStatus.DONE,
             missionResult = if (skipped) MissionResult.SKIPPED else MissionResult.PASSED,
         )
-        val firstTime = step.status == StepStatus.ARRIVED
         val moved = now
-            .copy(stamps = now.stamps + if (answer.stamp && firstTime) 1 else 0)
+            .copy(stamps = now.stamps + if (answer.stamp) 1 else 0)
             .with(finished)
             .openAfter(seq)
         trip = moved

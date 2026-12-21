@@ -37,7 +37,7 @@ import java.time.temporal.ChronoUnit
 @Composable
 fun StartScreen(onNext: () -> Unit) {
     val app = mysteryTripApp()
-    val model = viewModel { StartViewModel(app.clock, app.planner) }
+    val model = viewModel { StartViewModel(app.clock, app.planner, app.tripApi) }
     StartForm(
         wish = model.wish,
         problem = model.problem,

@@ -48,7 +48,7 @@ fun GeneratingScreen(onDone: () -> Unit, onGiveUp: () -> Unit) {
                 SideButton(stringResource(R.string.generating_change), onGiveUp)
                 MainButton(stringResource(R.string.try_again), model::generate, Modifier.weight(1f))
             },
-        ) { Text(state.error.message(), style = Lettering.body) }
+        ) { Text(state.failure.message(), style = Lettering.body) }
         return
     }
 

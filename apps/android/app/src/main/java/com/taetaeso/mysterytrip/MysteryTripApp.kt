@@ -21,14 +21,14 @@ class MysteryTripApp : Application() {
 
     val tripApi: TripApi by lazy {
         if (BuildConfig.USE_FAKE_API) FakeTripApi(4.seconds) { name -> readAsset("contracts/examples/$name.json") }
-        else RealTripApi()
+        else RealTripApi(BuildConfig.API_BASE_URL)
     }
 
     val catalog: Catalog by lazy { Catalog.load { name -> readAsset("contracts/config/$name.json") } }
 
     val planner: CoursePlanner by lazy { CoursePlanner(tripApi) }
 
-    val diary = TripDiary()
+    val diary: TripDiary by lazy { TripDiary.on(this) }
 
     val clock: Clock = Clock.systemUTC()
 

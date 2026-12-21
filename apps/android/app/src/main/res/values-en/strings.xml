@@ -23,6 +23,8 @@
     <string name="cancel">Cancel</string>
     <string name="try_again">Try again</string>
     <string name="no_connection">We could not connect. Please try again in a moment</string>
+    <string name="no_answer">The server is not answering. Please try again in a moment</string>
+    <string name="trip_gone">We could not find this trip</string>
     <string name="about">about %1$s</string>
     <string name="per_person">%1$s each</string>
     <string name="won">₩%1$,d</string>
@@ -120,9 +122,13 @@
     <string name="mission_checking">Checking</string>
     <string name="mission_passed">You did it! Here is your stamp</string>
     <string name="mission_failed">Not quite. Try again or skip it</string>
+    <string name="mission_missed">Not quite. No stamp this time</string>
+    <string name="find_done">Found it</string>
+    <string name="buy_done">I tried it</string>
     <string name="photo_take">Take a photo</string>
     <string name="photo_pick">Choose a photo</string>
     <string name="photo_not_kept">Photos are only checked, never kept</string>
+    <string name="photo_not_yet">We cannot check photos yet. Please skip this one for now</string>
     <string name="photo_unreadable">We could not open that photo. Please use another one</string>
     <string name="quiz_answer">Your answer</string>
     <string name="note_line">Write one line</string>

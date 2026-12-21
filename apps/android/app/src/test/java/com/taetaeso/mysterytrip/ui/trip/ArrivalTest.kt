@@ -4,6 +4,7 @@ import com.taetaeso.mysterytrip.alert.ReturnAlert
 import com.taetaeso.mysterytrip.data.Catalog
 import com.taetaeso.mysterytrip.data.Contracts
 import com.taetaeso.mysterytrip.data.FakeTripApi
+import com.taetaeso.mysterytrip.data.MemoryStore
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.TripDiary
 import com.taetaeso.mysterytrip.data.model.ArriveMethod
@@ -53,7 +54,7 @@ class ArrivalTest {
 
     private suspend fun depart(api: TripApi = server): TripViewModel {
         val code = api.createTrip(TripCreateRequest("any", 0, RevealMode.PARTIAL)).shareCode
-        return TripViewModel(api, TripDiary(), NoAlert, arrivalRadius = 100, code)
+        return TripViewModel(api, TripDiary(MemoryStore(TripDiary.Page())), NoAlert, arrivalRadius = 100, code)
     }
 
     /** @param metres north of the place */

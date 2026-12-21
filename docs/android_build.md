@@ -46,6 +46,14 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install --abi arm64-v8a -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
+**예시 대신 내 컴퓨터의 서버로 돌릴 때**
+
+1. `apps/api`에서 서버를 켠다 (`uvicorn app.main:app --port 8000`).
+2. `local.properties`에 `USE_FAKE_API=false`와 `API_BASE_URL=http://10.0.2.2:8000/api/v1/`를 넣고 다시 빌드한다. `10.0.2.2`는 에뮬레이터에서 본 내 컴퓨터다.
+3. 실제 휴대폰은 USB로 잇고 `adb reverse tcp:8000 tcp:8000`을 실행한 뒤, 주소를 `http://localhost:8000/api/v1/`로 넣는다.
+
+`http://` 주소는 개발용 앱에서 이 두 곳만 열려 있다. 제출용 앱은 `https://`만 된다.
+
 **개발용 앱의 logcat을 이슈·PR·노션·채팅에 붙이지 않는다.** 카카오 앱 키가 들어 있다.
 
 ## 3. 릴리스 키 만들기 (민태홍, 한 번만)
@@ -58,17 +66,17 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -keystore "$HOME\mysterytrip-release.jks" -alias mysterytrip -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mystery Trip"
 ```
 
-2. `local.properties`에 세 줄을 더한다. Windows에서도 경로에는 `/`를 쓴다.
+2. `local.properties`에 세 줄을 더한다. 경로는 Windows에서도 `/`로 쓰고, 드라이브 글자 뒤의 `:` 앞에 `\`를 붙인다. 안 붙이면 린트가 실패한다.
 
 ```properties
-RELEASE_STORE_FILE=C:/Users/<사용자 이름>/mysterytrip-release.jks
+RELEASE_STORE_FILE=C\:/Users/<사용자 이름>/mysterytrip-release.jks
 RELEASE_STORE_PASSWORD=<방금 정한 비밀번호>
 RELEASE_KEY_ALIAS=mysterytrip
 ```
 
 ## 4. 제출용 앱
 
-1. `local.properties`에 `KAKAO_NATIVE_APP_KEY`와 `API_BASE_URL`(배포된 서버 주소, `https://`)이 있는지 본다. 비어 있어도 빌드는 되지만 쓸 수 없는 앱이 나온다.
+1. `local.properties`에 `KAKAO_NATIVE_APP_KEY`와 `API_BASE_URL`(배포된 서버 주소, `https://`)이 있는지 본다. 서버 주소가 `https://`로 시작하지 않으면 빌드가 멈춘다. 카카오 키는 비어 있어도 빌드되지만 지도가 안 나온다.
 2. 전에 낸 적이 있으면 `app/build.gradle.kts`의 `versionCode`를 1 올린다.
 3. 빌드한다.
 

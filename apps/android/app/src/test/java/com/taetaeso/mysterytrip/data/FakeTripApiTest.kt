@@ -82,7 +82,7 @@ class FakeTripApiTest {
     fun `sending the same mission twice gives one stamp`() = runTest {
         val code = start()
         finishStep(code, 1, MissionAction.DONE)
-        finishStep(code, 1, MissionAction.DONE)
+        assertFails("STEP_ALREADY_DONE") { finishStep(code, 1, MissionAction.DONE) }
 
         val trip = api.getTrip(code)
         assertEquals(1, trip.stamps)

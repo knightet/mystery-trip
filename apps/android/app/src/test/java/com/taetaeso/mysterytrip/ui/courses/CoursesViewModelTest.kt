@@ -3,6 +3,7 @@ package com.taetaeso.mysterytrip.ui.courses
 import com.taetaeso.mysterytrip.data.Contracts
 import com.taetaeso.mysterytrip.data.CoursePlanner
 import com.taetaeso.mysterytrip.data.FakeTripApi
+import com.taetaeso.mysterytrip.data.MemoryStore
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.TripDiary
 import com.taetaeso.mysterytrip.data.TripWish
@@ -51,7 +52,7 @@ class CoursesViewModelTest {
 
     private val server = Server()
     private val planner = CoursePlanner(server)
-    private val diary = TripDiary()
+    private val diary = TripDiary(MemoryStore(TripDiary.Page()))
 
     private suspend fun arrive(): CoursesViewModel {
         planner.begin(TripWish(date = LocalDate.of(2026, 12, 28)))
@@ -82,6 +83,8 @@ class CoursesViewModelTest {
 
         assertEquals(model.offer!!.cards[2].index, server.created.single().planIndex)
         assertNotNull(model.tripCode)
+        assertEquals(model.tripCode, diary.code)
+        assertEquals(model.offer!!.cards[2], diary.course)
     }
 
     @Test

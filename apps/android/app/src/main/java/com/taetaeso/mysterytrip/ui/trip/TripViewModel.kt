@@ -61,6 +61,8 @@ class TripViewModel(
     private var reached by mutableStateOf<Int?>(null)
     private var approaching: Int? = null
 
+    val takesPhotos: Boolean get() = api.takesPhotos
+
     /** The place is close by, but it is up to the traveller to open it. */
     val nearby: Boolean get() = reached != null && reached == trip?.heading?.seq
 
@@ -68,7 +70,9 @@ class TripViewModel(
         load()
     }
 
-    fun load() = working(Work.LOADING) {
+    fun load() = working(Work.LOADING) { catchUp() }
+
+    private suspend fun catchUp() {
         val now = api.getTrip(code)
         trip = now
         place = now.steps.filterIsInstance<TripStep.Revealed>()
@@ -132,6 +136,9 @@ class TripViewModel(
         if (place?.status != StepStatus.ARRIVED) place = null
     }
 
+    /** Nobody checks these. The traveller says so. */
+    fun done(mission: Mission) = send(mission, MissionAction.DONE)
+
     fun answer(mission: Mission, text: String) = send(mission, MissionAction.ANSWER, answer = text)
 
     /** The words stay on this phone. The server only learns that the mission is done. */
@@ -149,7 +156,7 @@ class TripViewModel(
         action: MissionAction,
         answer: String? = null,
         read: (suspend () -> ByteArray?)? = null,
-        onPassed: () -> Unit = {},
+        onPassed: suspend () -> Unit = {},
     ) {
         val seq = place?.seq ?: return
         working(Work.SENDING) {
@@ -186,6 +193,7 @@ class TripViewModel(
         photoUnreadable = false
         viewModelScope.launch {
             failure = attempt(ask)
+            if (failure?.behind == true) failure = attempt { catchUp() }
             trip?.let(alert::watch)
             work = Work.NONE
         }
@@ -199,5 +207,9 @@ val TripPublic.heading: TripStep.Open?
 /** How many stops are behind the traveller, visited or not. */
 val TripPublic.finishedSteps: Int
     get() = steps.count { it.status == StepStatus.DONE || it.status == StepStatus.SKIPPED }
+
+/** How many places are still secret. */
+val TripPublic.secretsLeft: Int
+    get() = steps.count { it !is TripStep.Revealed }
 
 private fun TripPublic.with(step: TripStep) = copy(steps = steps.map { if (it.seq == step.seq) step else it })
