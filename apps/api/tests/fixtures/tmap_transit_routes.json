@@ -1,0 +1,32 @@
+{
+  "_note": "SK open API 'TMAP 대중교통 > 경로 > 대중교통' 공식 문서의 응답 예시(신촌역→상왕십리역, 12/21 확인)를 줄인 것. 경로 2개 중 빠른 쪽을 고르는지 보려고 두 번째 경로는 손으로 늘렸다. 실제 대전 구간 녹화는 TMAP 키를 넣은 뒤 scripts/smoke_transit.py로.",
+  "metaData": {
+    "requestParameters": { "busCount": 3, "subwayCount": 3, "subwayBusCount": 4, "locale": "ko", "reqDttm": "20240130163831" },
+    "plan": {
+      "itineraries": [
+        {
+          "fare": { "regular": { "totalFare": 1400, "currency": { "symbol": "￦", "currency": "원", "currencyCode": "KRW" } } },
+          "totalTime": 1229,
+          "transferCount": 0,
+          "totalWalkDistance": 300,
+          "totalDistance": 9800,
+          "totalWalkTime": 260,
+          "legs": [
+            { "mode": "WALK", "sectionTime": 114, "distance": 128, "start": { "name": "출발지", "lon": 126.936928, "lat": 37.555162 }, "end": { "name": "신촌", "lon": 126.937002, "lat": 37.555169 } },
+            { "mode": "SUBWAY", "sectionTime": 969, "distance": 9500, "route": "수도권2호선", "start": { "name": "신촌", "lon": 126.937002, "lat": 37.555169 }, "end": { "name": "상왕십리", "lon": 127.029, "lat": 37.5644 } },
+            { "mode": "WALK", "sectionTime": 146, "distance": 172, "start": { "name": "상왕십리", "lon": 127.029, "lat": 37.5644 }, "end": { "name": "도착지", "lon": 127.029281, "lat": 37.564436 } }
+          ],
+          "pathType": 1
+        },
+        {
+          "fare": { "regular": { "totalFare": 1500 } },
+          "totalTime": 2400,
+          "transferCount": 1,
+          "totalDistance": 11000,
+          "legs": [ { "mode": "BUS", "sectionTime": 2400, "distance": 11000 } ],
+          "pathType": 2
+        }
+      ]
+    }
+  }
+}
