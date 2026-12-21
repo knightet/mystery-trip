@@ -14,6 +14,9 @@ info:
     - 12/20 결정 칸이 빈 안건은 기본안으로 썼다: 안건 3 ② (단계가 OPEN이면 좌표만, 이름·하차 정류장은 도착 후),
       안건 4 넣음 (mission에 사진 multipart 선택), 안건 5 카테고리 6개, 안건 6 카드·예산 = 대중교통 + 이용료.
     - /health는 Render health check용으로 루트(/health)에도 같은 응답을 둔다 (서버 구현).
+    - FULL 여행 중 장소 이름(B9-3): reveal_mode가 FULL이면 잠긴·열린 단계에도 name이 있다 (spec 공개 방식 표,
+      reveal-rules '여행 중 다음 장소: FULL은 이미 이름이 보임'). PARTIAL·RANDOM은 키 자체가 없다.
+      하차 정류장·미션은 FULL이어도 도착 전에는 없다.
     - 열린 단계 버스 번호(B9-2 ②'): 12/21 이태희 결정으로 외부 경로 API(ODsay) 없이, 열린 단계에 '탈 버스 번호'만 준다
       (TripStepOpen.bus_numbers). 정류장 이름·거리·주소는 주지 않는다. decisions.md 안건 3 결정 칸은 3명 합의 후.
   license:
@@ -660,7 +663,9 @@ components:
     TripStepLocked:
       type: object
       additionalProperties: false
-      description: 잠긴 단계. seq·status만 있고 name·lat·lng·alight_stop·tags·missions 키가 없다.
+      description: |
+        잠긴 단계. seq·status만 있고 lat·lng·alight_stop·tags·missions 키가 없다.
+        name은 FULL 여행에서만 있다 (B9-3). PARTIAL·RANDOM에서는 키 자체가 없다.
       required: [seq, status]
       properties:
         seq:
@@ -669,14 +674,26 @@ components:
         status:
           type: string
           const: LOCKED
+        name:
+          type: string
+          minLength: 1
+          description: |
+            장소 이름. 여행의 reveal_mode가 FULL일 때만 있다 (B9-3). PARTIAL·RANDOM에서는 키 자체가 없다.
+            (TripPublic이 reveal_mode와 함께 검사한다.)
     TripStepOpen:
       type: object
       additionalProperties: false
       description: |
         열린 단계 (도착 전). 태그·도착 예정 시각·좌표 (12/20 안건 3 기본안 ②)와 탈 버스 번호 (B9-2 ②').
-        name·alight_stop·missions 키는 없다.
+        alight_stop·missions 키는 없다. name은 FULL 여행에서만 있다 (B9-3).
       required: [seq, status, tags, planned_arrive_at, lat, lng]
       properties:
+        name:
+          type: string
+          minLength: 1
+          description: |
+            장소 이름. 여행의 reveal_mode가 FULL일 때만 있다 (B9-3). PARTIAL·RANDOM에서는 키 자체가 없다.
+            (TripPublic이 reveal_mode와 함께 검사한다.)
         seq:
           type: integer
           minimum: 1
@@ -807,6 +824,20 @@ components:
           $ref: '#/components/schemas/DateTimeKst'
         return_alert_at:
           $ref: '#/components/schemas/DateTimeKst'
+      # B9-3: PARTIAL·RANDOM이면 잠긴·열린 단계에 name 키가 없어야 한다
+      if:
+        properties:
+          reveal_mode:
+            enum: [PARTIAL, RANDOM]
+      then:
+        properties:
+          steps:
+            items:
+              not:
+                required: [status, name]
+                properties:
+                  status:
+                    enum: [LOCKED, OPEN]
 
     ArriveRequest:
       type: object
