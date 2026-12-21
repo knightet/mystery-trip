@@ -23,8 +23,10 @@ def test_full_trip_shows_names_on_locked_and_open_steps(client, registry):  # no
     steps = data["trip"]["steps"]
     assert [s["status"] for s in steps] == ["OPEN", "LOCKED", "LOCKED"]
     assert names(steps) == ["이응노미술관", "성심당 본점", "상소동 산림욕장"]
-    assert set(steps[0]) == {"seq", "status", "name", "tags", "planned_arrive_at", "lat", "lng"}
-    assert all(set(s) == {"seq", "status", "name"} for s in steps[1:])  # 잠긴 단계는 이름만 더
+    # PARTIAL 여행과 비교해 name 하나만 더 있다 (다른 칸은 방식과 상관없음)
+    hidden = start(client, "PARTIAL")["trip"]["steps"]
+    for s, h in zip(steps, hidden, strict=True):
+        assert {k: v for k, v in s.items() if k != "name"} == {k: v for k, v in h.items()}
     for s in steps:
         assert not (HIDDEN_BEFORE_ARRIVAL & s.keys()), s
     text = json.dumps(data, ensure_ascii=False)
