@@ -23,6 +23,8 @@ import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
+import com.taetaeso.mysterytrip.ui.map.PlaceMap
+import com.taetaeso.mysterytrip.ui.map.pins
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.KeywordTags
 import com.taetaeso.mysterytrip.ui.parts.LastRideBanner
@@ -71,6 +73,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     ScreenFrame(
         headline = stringResource(R.string.trip_heading, heading.seq),
         note = stringResource(R.string.trip_planned_arrival, heading.plannedArriveAt.inSeoul()),
+        top = { PlaceMap(trip.pins) },
         buttons = {
             SideButton(stringResource(R.string.trip_skip), { asking = true }, enabled = idle)
             MainButton(stringResource(R.string.trip_arrived), model::arrive, Modifier.weight(1f), enabled = idle)

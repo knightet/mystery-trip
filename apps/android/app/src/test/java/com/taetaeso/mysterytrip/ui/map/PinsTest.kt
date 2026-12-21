@@ -1,0 +1,44 @@
+package com.taetaeso.mysterytrip.ui.map
+
+import com.taetaeso.mysterytrip.data.Contracts
+import com.taetaeso.mysterytrip.data.model.ArriveResponse
+import com.taetaeso.mysterytrip.data.model.ContractJson
+import com.taetaeso.mysterytrip.data.model.TripPublic
+import com.taetaeso.mysterytrip.data.model.TripStep
+import com.taetaeso.mysterytrip.data.model.TripSummary
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PinsTest {
+
+    private val trip = ContractJson.decodeFromString<TripPublic>(Contracts.example("trip_public"))
+    private val arrived = ContractJson.decodeFromString<ArriveResponse>(Contracts.example("arrive_response")).step
+    private val summary = ContractJson.decodeFromString<TripSummary>(Contracts.example("trip_summary"))
+
+    @Test
+    fun `the place ahead is never on the map, even though its position is known`() {
+        val ahead = trip.steps.filterIsInstance<TripStep.Open>().single().copy(lat = 36.1, lng = 127.1)
+        val steps = trip.steps.map { if (it.seq == ahead.seq) ahead else it }
+        assertTrue(trip.copy(steps = steps).pins.isEmpty())
+    }
+
+    @Test
+    fun `a revealed place is on the map`() {
+        val steps = trip.steps.map { if (it.seq == 1) arrived.copy(seq = 1, lat = 36.1, lng = 127.1) else it }
+        assertEquals(listOf(Pin(1, arrived.name, 36.1, 127.1, visited = true)), trip.copy(steps = steps).pins)
+    }
+
+    @Test
+    fun `a place without a position is left out`() {
+        val steps = summary.steps.map { if (it.seq == 2) it.copy(lat = 36.1, lng = null) else it.copy(lat = 36.2, lng = 127.2) }
+        assertEquals(listOf(1, 3), summary.copy(steps = steps).pins.map { it.seq })
+    }
+
+    @Test
+    fun `places passed by are told apart from visited ones`() {
+        val steps = summary.steps.map { it.copy(lat = 36.2, lng = 127.2) }
+        val pins = summary.copy(steps = steps).pins
+        assertEquals(summary.steps.sortedBy { it.seq }.map { it.arrivedAt != null }, pins.map { it.visited })
+    }
+}

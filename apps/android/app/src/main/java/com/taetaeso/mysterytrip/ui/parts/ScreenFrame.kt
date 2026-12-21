@@ -36,6 +36,7 @@ import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 /**
  * Headline, scrolling content, and buttons that stay at the bottom.
  * With a [title] there is also a top bar, which has a back button when [onBack] is given.
+ * What is in [top] stays above everything and reaches from side to side.
  */
 @Composable
 fun ScreenFrame(
@@ -44,6 +45,7 @@ fun ScreenFrame(
     title: String? = null,
     onBack: (() -> Unit)? = null,
     note: String? = null,
+    top: @Composable () -> Unit = {},
     buttons: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -52,15 +54,16 @@ fun ScreenFrame(
         modifier
             .fillMaxSize()
             .background(colors.background)
-            .safeDrawingPadding()
-            .padding(horizontal = 18.dp),
+            .safeDrawingPadding(),
     ) {
+        top()
         if (title != null) TopBar(title, onBack)
         Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp)
                 .padding(top = if (title == null) 24.dp else 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -73,7 +76,7 @@ fun ScreenFrame(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
+                .padding(horizontal = 18.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             content = buttons,
         )
@@ -86,6 +89,7 @@ private fun TopBar(title: String, onBack: (() -> Unit)?) {
     Box(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = 18.dp)
             .heightIn(min = 56.dp),
         contentAlignment = Alignment.Center,
     ) {

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
+import com.kakao.vectormap.KakaoMapSdk
 import com.taetaeso.mysterytrip.data.Catalog
 import com.taetaeso.mysterytrip.data.CoursePlanner
 import com.taetaeso.mysterytrip.data.FakeTripApi
@@ -28,6 +29,21 @@ class MysteryTripApp : Application() {
     val diary = TripDiary()
 
     val clock: Clock = Clock.systemUTC()
+
+    /**
+     * Starts the Kakao SDK the first time a map is needed. False without a key, and on a processor the SDK
+     * is not made for, such as that of the usual emulator. The app then does without a map.
+     */
+    val hasMap: Boolean by lazy {
+        val key = BuildConfig.KAKAO_NATIVE_APP_KEY
+        if (key.isBlank()) return@lazy false
+        try {
+            KakaoMapSdk.init(this, key)
+            true
+        } catch (_: UnsatisfiedLinkError) {
+            false
+        }
+    }
 
     private fun readAsset(path: String): String = assets.open(path).bufferedReader().use { it.readText() }
 }

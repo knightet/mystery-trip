@@ -24,6 +24,8 @@ import com.taetaeso.mysterytrip.data.model.TripSummary
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.perPerson
+import com.taetaeso.mysterytrip.ui.map.PlaceMap
+import com.taetaeso.mysterytrip.ui.map.pins
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.NumberBadge
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
@@ -52,6 +54,7 @@ private fun Memories(summary: TripSummary, diary: TripDiary, catalog: Catalog, o
     ScreenFrame(
         headline = stringResource(if (summary.complete) R.string.summary_headline else R.string.summary_headline_partly),
         note = stringResource(R.string.summary_visited, region, summary.visited),
+        top = { PlaceMap(summary.pins) },
         buttons = { MainButton(stringResource(R.string.summary_next), onNext, Modifier.weight(1f)) },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

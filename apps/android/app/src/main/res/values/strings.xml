@@ -8,6 +8,8 @@
     <string name="step_progress">장소 %2$d곳 중 %1$d곳을 지났어요</string>
     <string name="last_ride_later">막차를 지켜보고 있어요</string>
     <string name="last_ride_now">이제 돌아갈 시간이에요</string>
+    <string name="map_places">다녀온 장소 지도: %1$s</string>
+    <string name="map_failed">지도를 불러오지 못했어요. 나머지는 그대로 볼 수 있어요</string>
     <string name="last_ride_leave_by">마지막 장소를 %1$s까지 떠나요</string>
     <string name="loading">불러오고 있어요</string>
     <string name="loading_failed">불러오지 못했어요</string>
