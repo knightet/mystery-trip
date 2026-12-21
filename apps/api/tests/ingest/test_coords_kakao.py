@@ -96,3 +96,15 @@ def test_picks_win_over_search_and_bad_rows_dropped(tmp_path):
     assert done[0]["coord_source"] == "tourapi"
     assert done[0]["source_url"] == "TourAPI contentid=1796079"
     assert (round(done[0]["lat"], 4), round(done[0]["lng"], 4)) == (36.3277, 127.4272)
+
+
+def test_kakao_loose_match_must_start_with_our_name():
+    """이름이 가운데 들어 있기만 한 가게는 고르지 않는다 (청주 상당산성 → 근처 카페로 잡힌 사고)."""
+    addr = "충북 청주시 상당구 산성동 1"
+    cafe = {"id": "1", "place_name": "컵넛 청주상당산성점", "address_name": addr, "place_url": "u1"}
+    doc, _ = kakao_ids.match_kakao("청주 상당산성", "청주", [cafe])
+    assert doc is None
+    boat = {"id": "2", "place_name": "부여백마강유람선", "address_name": "충남 부여군 부여읍 구교리 1",
+            "place_url": "u2"}
+    doc, _ = kakao_ids.match_kakao("백마강 유람선(구드래나루터)", "부여", [boat])
+    assert doc["id"] == "2"  # 지역 이름 머리는 떼고 비교

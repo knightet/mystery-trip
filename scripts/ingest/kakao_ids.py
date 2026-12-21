@@ -35,10 +35,17 @@ def match_kakao(place_name: str, region: str, docs: list[dict]) -> tuple[dict | 
     if len(exact) == 1:
         return exact[0], in_region
     if not exact:
-        loose = [d for d in in_region if any(k in norm(d.get("place_name", "")) for k in keys)]
+        # 비슷한 이름은 카카오 이름이 우리 이름으로 '시작'할 때만 (지역 이름 머리는 뗀다).
+        # 이름이 가운데 들어 있기만 한 곳(예: '컵넛 청주상당산성점' 카페)은 고르지 않는다 (12/21 점검)
+        loose = [d for d in in_region if any(_strip_region(norm(d.get("place_name", "")), region).startswith(k)
+                                             for k in keys)]
         if len(loose) == 1:
             return loose[0], in_region
     return None, in_region
+
+
+def _strip_region(name: str, region: str) -> str:
+    return name[len(region):] if name.startswith(region) and len(name) > len(region) else name
 
 
 def keep_only_allowed(doc: dict) -> dict:
