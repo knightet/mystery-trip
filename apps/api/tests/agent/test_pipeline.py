@@ -176,7 +176,10 @@ def test_fake_tools_match_real_tools_signature():
         assert fake == real, n
 
 
-def test_server_loads_real_pipeline():
+def test_server_loads_real_pipeline(monkeypatch):
+    # 서버는 LLM_MODEL·LLM_API_KEY가 있을 때만 이 파이프라인을 쓴다 (#38 안전장치)
+    monkeypatch.setenv("LLM_MODEL", "test-model")
+    monkeypatch.setenv("LLM_API_KEY", "x")
     from app.services.generate import load_pipeline
 
     fn, name = load_pipeline()
