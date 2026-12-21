@@ -16,7 +16,7 @@ import logging
 import math
 import re
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from agent_io import PlanDraft, ValidationResult
@@ -27,10 +27,11 @@ from app.errors import ApiError
 from app.repo.places import PlaceRepo
 from app.repo.trips import ShareCodeTaken, StepRecord, TripRecord, TripRepo
 from app.services.bus_numbers import bus_numbers
-from app.services.cards import return_bus
+from app.services.cards import outbound_bus, return_bus
 from app.services.photo import JudgeFn, Photo, judge
 from app.services.step_content import TagsFn, build_step_content
-from app.validator.loader import IN, pick_route
+from app.transit.service import is_terminal, terminal_name
+from app.validator.loader import IN, OUT, pick_route
 
 log = logging.getLogger(__name__)
 
@@ -54,7 +55,8 @@ def _iso(dt: datetime | None) -> str | None:
 
 
 # ---------------------------------------------------------------- 직렬화 (숨김은 여기서만)
-def serialize_public_step(s: StepRecord) -> dict:
+def serialize_public_step(s: StepRecord, move: dict | None = None) -> dict:
+    """move: 이 단계까지 가는 방법 (계약 StepMove). 열린 단계에만 넣는다."""
     if s.status == "LOCKED":
         return {"seq": s.seq, "status": "LOCKED"}
     out = {"seq": s.seq, "status": s.status, "tags": list(s.tags),
@@ -63,6 +65,7 @@ def serialize_public_step(s: StepRecord) -> dict:
         out.update(lat=s.lat, lng=s.lng)  # 안건 3 기본안 ②: 열린 단계는 좌표
         # B9-2 ②': 탈 버스 번호만 (하차 정류장 이름·거리·주소는 도착 전 숨김)
         out["bus_numbers"] = bus_numbers(s.alight_stop, s.name)
+        out["move"] = move  # 출발점은 이미 공개된 이름(터미널·앞 장소)뿐. 목적지 이름·정류장 없음
         return out
     out.update(
         name=s.name, lat=s.lat, lng=s.lng, alight_stop=s.alight_stop, kakao_place_url=s.kakao_place_url,
@@ -76,33 +79,69 @@ def _times(t: TripRecord) -> dict:
     return {"leave_last_place_by": _iso(t.leave_last_place_by), "return_alert_at": _iso(t.return_alert_at)}
 
 
-def serialize_trip(t: TripRecord, ret: dict | None = None) -> dict:
-    """ret: 돌아가는 차 (계약 ReturnBus, 대전 시내·정보 없음이면 None). trip_return_bus로 구한다."""
+@dataclass
+class TripGuide:
+    """출발·이동·귀가 안내 (계약 TripPublic.outbound_bus·return_bus, TripStepOpen.move). 모두 화면 안내용."""
+
+    outbound_bus: dict | None = None
+    return_bus: dict | None = None
+    moves: dict[str, dict] = field(default_factory=dict)  # place_id → StepMove
+
+
+def serialize_trip(t: TripRecord, guide: TripGuide | None = None) -> dict:
+    """guide: trip_guide로 구한다. 없으면 안내 칸은 모두 null."""
+    g = guide or TripGuide()
+    steps = [serialize_public_step(s, g.moves.get(s.place_id)) for s in t.steps]
     return {"share_code": t.share_code, "trip_date": t.trip_date.isoformat(), "reveal_mode": t.reveal_mode,
             "region": t.region, "status": t.status, "current_seq": t.current_seq, "stamps": t.stamps,
-            "steps": [serialize_public_step(s) for s in t.steps], **_times(t), "return_bus": ret}
+            "steps": steps, **_times(t), "outbound_bus": g.outbound_bus, "return_bus": g.return_bus}
 
 
-def trip_return_bus(deps: TripDeps, trip: TripRecord, check: ValidationResult | None = None) -> dict | None:
-    """돌아가는 길 터미널 안내. 고른 카드의 귀가 구간(카드 return_time과 같은 차)과 지역 오는 편 교통편.
+def step_moves(check: ValidationResult, trip: TripRecord) -> dict[str, dict]:
+    """코스 검증 때 잡은 이동 구간 → 장소별 '여기까지 가는 방법'. 출발점 이름은 터미널 또는 앞 장소."""
+    names = {s.place_id: s.name for s in trip.steps}
+    moves: dict[str, dict] = {}
+    for t in check.timeline:
+        if t.kind != "MOVE" or t.to_id not in names or t.to_id in moves or t.from_id == t.to_id:
+            continue
+        if is_terminal(t.from_id or ""):
+            label = terminal_name(t.from_id)
+        elif t.from_id in names:
+            label = names[t.from_id]
+        else:
+            continue
+        minutes = max(0, int((t.end_at - t.start_at).total_seconds() // 60))
+        moves[t.to_id] = {"from_label": label, "mode": t.mode or "이동", "minutes": minutes,
+                          "is_estimate": t.is_estimate}
+    return moves
+
+
+def _move_for(deps: TripDeps, trip: TripRecord, step: StepRecord) -> dict | None:
+    """새로 열린 단계 하나의 이동 안내 (미션 응답 next_step이 GET 여행 응답과 같게)."""
+    if step.status != "OPEN":
+        return None
+    return trip_guide(deps, trip).moves.get(step.place_id)
+
+
+def trip_guide(deps: TripDeps, trip: TripRecord, check: ValidationResult | None = None) -> TripGuide:
+    """고른 카드의 검증 결과(카드와 같은 차·같은 이동)와 지역 교통편으로 안내를 만든다.
 
     check가 없으면 여행을 만든 코스 기록(generation)에서 읽는다.
-    대전 시내는 오는 편이 없어 코스 기록을 더 읽지 않는다.
-    화면 안내용 칸이라 읽다 실패해도 여행 응답은 막지 않고 None으로 둔다.
+    화면 안내용 칸이라 읽다 실패해도 여행 응답은 막지 않고 빈 안내로 둔다.
     """
     try:
-        inbound = pick_route(deps.places.transit_routes(trip.region), IN)
-        if inbound is None:
-            return None
         if check is None:
             checks = (deps.trips.generation(trip.generation_id) or {}).get("checks") or []
             if trip.plan_index >= len(checks):
-                return None
+                return TripGuide()
             check = ValidationResult.model_validate(checks[trip.plan_index])
-        return return_bus(check, inbound)
-    except Exception:  # noqa: BLE001 — 안내 칸 하나 때문에 여행 조회가 깨지면 안 된다
-        log.warning("돌아가는 차를 찾지 못함 %s", trip_ref(trip.share_code), exc_info=True)
-        return None
+        routes = deps.places.transit_routes(trip.region)
+        return TripGuide(outbound_bus=outbound_bus(check, pick_route(routes, OUT)),
+                         return_bus=return_bus(check, pick_route(routes, IN)), moves=step_moves(check, trip))
+    except Exception:  # noqa: BLE001 — 안내 칸 때문에 여행 조회가 깨지면 안 된다
+        log.warning("이동 안내를 만들지 못함 %s", trip_ref(trip.share_code), exc_info=True)
+        return TripGuide()
+
 
 
 def serialize_summary(t: TripRecord) -> dict:
@@ -197,12 +236,12 @@ def create_trip(deps: TripDeps, generation_id: str, plan_index: int, reveal_mode
             continue
     else:
         raise ApiError("INTERNAL_ERROR", "share_code를 만들지 못함")
-    return {"share_code": trip.share_code, "trip": serialize_trip(trip, trip_return_bus(deps, trip, check))}
+    return {"share_code": trip.share_code, "trip": serialize_trip(trip, trip_guide(deps, trip, check))}
 
 
 def get_trip(deps: TripDeps, code: str) -> dict:
     trip = _load(deps, code)
-    return serialize_trip(trip, trip_return_bus(deps, trip))
+    return serialize_trip(trip, trip_guide(deps, trip))
 
 
 # ---------------------------------------------------------------- 도착
@@ -294,7 +333,8 @@ def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action:
     deps.trips.update(trip)
     return {"result": result, "stamp": step.stamp, "explanation": explanation,
             "step": serialize_public_step(step),
-            "next_step": serialize_public_step(nxt) if nxt is not None else None, **_times(trip)}
+            "next_step": None if nxt is None else serialize_public_step(nxt, _move_for(deps, trip, nxt)),
+            **_times(trip)}
 
 
 # ---------------------------------------------------------------- 앞당기기 · 요약
@@ -317,7 +357,7 @@ def advance(deps: TripDeps, code: str) -> dict:
                     s.planned_leave_at = s.planned_leave_at and s.planned_leave_at - early
     _open_next(trip, step, now)
     deps.trips.update(trip)
-    return serialize_trip(trip, trip_return_bus(deps, trip))
+    return serialize_trip(trip, trip_guide(deps, trip))
 
 
 def summary(deps: TripDeps, code: str) -> dict:
