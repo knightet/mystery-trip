@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MysteryTrip.Starting">
+        <item name="android:windowSplashScreenBackground">@color/window_night</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_logo</item>
+    </style>
+</resources>

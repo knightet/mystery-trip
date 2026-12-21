@@ -16,6 +16,9 @@ import com.taetaeso.mysterytrip.data.model.TripSummary
 
 /** The server, one function per operationId in openapi.yaml. A failed answer throws [ApiException]. */
 interface TripApi {
+    /** Whether photo missions can be handed in. When not, they can only be skipped. */
+    val takesPhotos: Boolean
+
     suspend fun getHealth(): HealthResponse
     suspend fun listRegions(): RegionsResponse
     suspend fun generateCourses(request: GenerateRequest): GenerateResponse

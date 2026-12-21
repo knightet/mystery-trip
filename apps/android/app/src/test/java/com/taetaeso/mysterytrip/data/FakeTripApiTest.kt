@@ -19,7 +19,7 @@ import org.junit.Test
 
 class FakeTripApiTest {
 
-    private val api = FakeTripApi(Contracts::example)
+    private val api = FakeTripApi(readExample = Contracts::example)
 
     private suspend fun start(mode: RevealMode = RevealMode.PARTIAL): String =
         api.createTrip(TripCreateRequest("any", planIndex = 0, revealMode = mode)).shareCode
@@ -82,7 +82,7 @@ class FakeTripApiTest {
     fun `sending the same mission twice gives one stamp`() = runTest {
         val code = start()
         finishStep(code, 1, MissionAction.DONE)
-        finishStep(code, 1, MissionAction.DONE)
+        assertFails("STEP_ALREADY_DONE") { finishStep(code, 1, MissionAction.DONE) }
 
         val trip = api.getTrip(code)
         assertEquals(1, trip.stamps)

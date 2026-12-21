@@ -5,33 +5,159 @@
 
     <!-- Shared parts -->
     <string name="step_locked">%1$d번째 장소는 아직 비밀이에요</string>
-    <string name="step_progress">장소 %2$d곳 중 %1$d곳을 다녀왔어요</string>
+    <string name="step_progress">장소 %2$d곳 중 %1$d곳을 지났어요</string>
     <string name="last_ride_later">막차를 지켜보고 있어요</string>
     <string name="last_ride_now">이제 돌아갈 시간이에요</string>
+    <string name="map_places">다녀온 장소 지도: %1$s</string>
+    <string name="map_failed">지도를 불러오지 못했어요. 나머지는 그대로 볼 수 있어요</string>
+    <string name="map_way">점선은 다음 장소가 있는 방향이에요</string>
+    <string name="alert_channel">돌아갈 시간 알림</string>
+    <string name="alert_off">알림이 꺼져 있어요. 앱을 켜 뒀을 때만 알려 드려요</string>
+    <string name="turn_on">켜기</string>
+    <string name="alert_later">나중에</string>
+    <string name="alert_way_home">돌아가는 길 보기</string>
     <string name="last_ride_leave_by">마지막 장소를 %1$s까지 떠나요</string>
+    <string name="loading">불러오고 있어요</string>
+    <string name="loading_failed">불러오지 못했어요</string>
+    <string name="last_ride_show">보기</string>
+    <string name="stamps">도장 %1$d개</string>
+    <string name="back">뒤로</string>
+    <string name="ok">확인</string>
+    <string name="cancel">취소</string>
+    <string name="try_again">다시 해 보기</string>
+    <string name="no_connection">인터넷에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요</string>
+    <string name="no_answer">서버가 답하지 않아요. 잠시 뒤에 다시 해 주세요</string>
+    <string name="trip_gone">이 여행을 찾을 수 없어요</string>
+    <string name="about">약 %1$s</string>
+    <string name="per_person">1인 %1$s</string>
+    <string name="won">%1$,d원</string>
+    <string name="duration_minutes">%1$d분</string>
+    <string name="duration_hours">%1$d시간</string>
+    <string name="duration_hours_minutes">%1$d시간 %2$d분</string>
+    <string name="day_pattern">M월 d일 (E)</string>
+    <string name="language_code">ko</string>
 
     <!-- Start -->
     <string name="start_headline">어떤 하루를 보낼까요?</string>
     <string name="start_note">정해 주시면 목적지는 비밀로 하고 코스를 골라 드려요</string>
     <string name="start_next">코스 받기</string>
+    <string name="start_title">여행 조건</string>
+    <string name="start_people">인원</string>
+    <string name="start_men">남자</string>
+    <string name="start_women">여자</string>
+    <string name="count_people">%1$d명</string>
+    <string name="count_less">%1$s 한 명 빼기</string>
+    <string name="count_more">%1$s 한 명 더하기</string>
+    <string name="problem_nobody">한 명 이상 골라 주세요</string>
+    <string name="start_budget">1인 예산</string>
+    <string name="start_budget_is">1인 예산 %1$s</string>
+    <string name="start_date">날짜</string>
+    <string name="date_today">오늘</string>
+    <string name="date_tomorrow">내일</string>
+    <string name="date_days_ahead">%1$d일 뒤</string>
+    <string name="start_hours">시간</string>
+    <string name="start_departure">대전 출발</string>
+    <string name="start_return">대전 도착</string>
+    <string name="problem_past">출발 시간이 이미 지났어요. 시간이나 날짜를 바꿔 주세요</string>
+    <string name="problem_return">귀가 시간은 출발보다 늦어야 해요</string>
+    <string name="start_pace">일정 강도</string>
+    <string name="pace_hard">많이 돌아봐요</string>
+    <string name="pace_normal">적당히 둘러봐요</string>
+    <string name="pace_relaxed">천천히 머물러요</string>
+    <string name="start_reveal">공개 방식</string>
+    <string name="reveal_full">코스를 처음부터 다 알려 드려요</string>
+    <string name="reveal_partial">지역과 장소 종류만 알려 드려요</string>
+    <string name="reveal_random">지역만 알고 떠나요</string>
 
     <!-- Generating -->
     <string name="generating_headline">코스를 만들고 있어요</string>
-    <string name="generating_next">다음</string>
+    <string name="generating_note">길면 1분쯤 걸려요</string>
+    <string name="generating_picking">어울리는 장소를 고르고 있어요</string>
+    <string name="generating_checking">시간과 예산, 막차를 맞춰 보고 있어요</string>
+    <string name="generating_almost">조금만 더 기다려 주세요</string>
+    <string name="generating_failed">코스를 만들지 못했어요</string>
+    <string name="generating_change">조건 바꾸기</string>
 
     <!-- Courses -->
     <string name="courses_headline">모자 하나를 골라 주세요</string>
     <string name="courses_next">이 코스로 떠나기</string>
+    <string name="courses_title">코스 고르기</string>
+    <string name="courses_full">장소 이름까지 모두 보여 드려요</string>
+    <string name="courses_partial">지역과 장소 종류 순서만 보여 드려요</string>
+    <string name="courses_random">지역만 보여 드려요</string>
+    <string name="courses_fallback">조건에 꼭 맞는 코스를 찾지 못해 예시 코스를 보여 드려요</string>
+    <string name="courses_redraw">다시 뽑기 %1$d</string>
+    <string name="courses_redrawing">모자를 섞고 있어요</string>
+    <string name="hat_name">모자 %1$s</string>
+    <string name="hat_spoken">모자 %1$s, 열어 보기</string>
+    <string name="hat_seen_label">%1$s · %2$s</string>
+    <string name="hat_seen_spoken">모자 %1$s, %2$s, 다시 보기</string>
+    <string name="course_name">%1$s · %2$s</string>
+    <string name="course_stops">%1$d곳</string>
+    <string name="course_outbound">%1$s %2$s 출발 %3$s</string>
+    <string name="course_return">돌아오는 차 %1$s</string>
+    <string name="course_cost_note">교통비와 입장료만 더한 금액이에요</string>
+    <string name="course_close">다른 모자 보기</string>
 
     <!-- Trip -->
-    <string name="trip_headline">다음 장소로 가는 중</string>
-    <string name="trip_next">도착했어요</string>
+    <string name="trip_heading">%1$d번째 장소로 가는 중</string>
+    <string name="trip_planned_arrival">%1$s쯤 도착할 예정이에요</string>
+    <string name="trip_arrived">도착했어요</string>
+    <string name="arrival_not_allowed">위치를 켜면 도착했을 때 저절로 열려요. 도착 확인에만 쓰고 저장하지 않아요</string>
+    <string name="arrival_switched_off">휴대폰의 위치 기능이 꺼져 있어요. 켜면 도착했을 때 저절로 열려요</string>
+    <string name="arrival_watching">가까이 가면 저절로 열려요</string>
+    <string name="arrival_nearby">바로 근처예요. 도착했다면 아래 버튼을 눌러 주세요</string>
+    <string name="trip_skip">건너뛰기</string>
+    <string name="trip_skip_title">이 장소를 건너뛸까요?</string>
+    <string name="trip_skip_text">바로 다음 장소의 태그를 열어요. 건너뛴 장소로는 다시 돌아올 수 없어요</string>
+    <string name="place_revealed">%1$d번째 장소 공개</string>
+    <string name="place_alight_stop">내리는 곳: %1$s</string>
+    <string name="place_next">다음 장소로</string>
+    <string name="place_finish">여행 마무리로</string>
+    <string name="mission_optional">미션은 하고 싶을 때만 하면 돼요</string>
+    <string name="mission_skip">미션 건너뛰고 다음으로</string>
+    <string name="mission_photo">사진 미션</string>
+    <string name="mission_find">찾기 미션</string>
+    <string name="mission_quiz">퀴즈 미션</string>
+    <string name="mission_buy">맛보기·체험 미션</string>
+    <string name="mission_note">기록 미션</string>
+    <string name="mission_game">일행 대결</string>
+    <string name="mission_checking">확인하고 있어요</string>
+    <string name="mission_passed">성공! 도장을 받았어요</string>
+    <string name="mission_failed">아쉬워요. 다시 해 보거나 건너뛰어도 돼요</string>
+    <string name="mission_missed">아쉬워요. 이번에는 도장을 못 받았어요</string>
+    <string name="find_done">찾았어요</string>
+    <string name="buy_done">해 봤어요</string>
+    <string name="photo_take">사진 찍기</string>
+    <string name="photo_pick">앨범에서 고르기</string>
+    <string name="photo_not_kept">사진은 확인에만 쓰고 저장하지 않아요</string>
+    <string name="photo_not_yet">사진 확인은 아직 준비 중이에요. 이번에는 건너뛰어 주세요</string>
+    <string name="photo_unreadable">사진을 열지 못했어요. 다른 사진으로 해 주세요</string>
+    <string name="quiz_answer">정답</string>
+    <string name="note_line">한 줄로 남겨 보세요</string>
+    <string name="game_winner">누가 이겼나요?</string>
 
     <!-- Return -->
-    <string name="return_headline">이제 돌아갈 시간이에요</string>
+    <string name="return_title">돌아가는 길</string>
+    <string name="return_headline_done">오늘 여행 끝! 이제 돌아갈 시간이에요</string>
+    <string name="return_headline_late">이제 돌아갈 시간이에요</string>
+    <string name="return_headline_early">아직 시간이 있어요</string>
+    <string name="return_left">아직 안 가 본 장소: %1$d곳</string>
+    <string name="return_leave_by">마지막 장소에서 떠나야 하는 시각</string>
+    <string name="return_ride">돌아오는 차 출발</string>
     <string name="return_next">여행 마무리하기</string>
+    <string name="return_ask_title">여기서 여행을 마칠까요?</string>
+    <string name="return_ask_text">남은 %1$d곳은 건너뛰고 이름을 모두 공개해요. 되돌릴 수 없어요</string>
 
     <!-- Summary -->
     <string name="summary_headline">Mystery Trip 완주!</string>
+    <string name="summary_headline_partly">오늘 여행 끝!</string>
+    <string name="summary_visited">오늘 다녀온 %1$s %2$d곳이에요</string>
+    <string name="summary_badge">%1$s 배지</string>
+    <string name="summary_cost">교통비와 입장료</string>
+    <string name="summary_places">오늘의 장소</string>
+    <string name="summary_notes">남긴 기록</string>
+    <string name="summary_stamp">도장 받음</string>
+    <string name="summary_not_visited">건너뜀</string>
     <string name="summary_next">처음으로</string>
 </resources>

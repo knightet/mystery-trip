@@ -1,17 +1,149 @@
 package com.taetaeso.mysterytrip.ui.courses
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taetaeso.mysterytrip.R
-import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.data.Catalog
+import com.taetaeso.mysterytrip.data.model.GenerateResponse
+import com.taetaeso.mysterytrip.data.model.RevealMode
+import com.taetaeso.mysterytrip.mysteryTripApp
+import com.taetaeso.mysterytrip.ui.courses.CoursesViewModel.Work
+import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
+import com.taetaeso.mysterytrip.ui.parts.SideButton
+import com.taetaeso.mysterytrip.ui.parts.message
+import com.taetaeso.mysterytrip.ui.parts.screenLanguage
+import com.taetaeso.mysterytrip.ui.theme.Lettering
+import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import kotlinx.coroutines.launch
 
-/** Three candidate courses to choose from. The hats come with C2. */
+/** Three hats, one course in each. */
 @Composable
-fun CoursesScreen(onNext: () -> Unit) {
+fun CoursesScreen(onBack: () -> Unit, onLeave: (tripCode: String) -> Unit) {
+    val app = mysteryTripApp()
+    val model = viewModel { CoursesViewModel(app.planner, app.tripApi, app.diary) }
+    val offer = model.offer
+
+    LaunchedEffect(offer == null) { if (offer == null) onBack() }
+    LaunchedEffect(model.tripCode) { model.tripCode?.let(onLeave) }
+
+    if (offer != null) HatChoice(model, offer, app.catalog, onBack)
+}
+
+@Composable
+private fun HatChoice(model: CoursesViewModel, offer: GenerateResponse, catalog: Catalog, onBack: () -> Unit) {
+    val lang = screenLanguage()
+    val table = rememberHatTableState(offer, offer.cards.size)
+    val scope = rememberCoroutineScope()
+    val redrawing = model.work == Work.REDRAWING
+
     ScreenFrame(
-        headline = stringResource(R.string.courses_headline),
-        buttons = { MainButton(stringResource(R.string.courses_next), onNext, Modifier.weight(1f)) },
-    ) {}
+        title = stringResource(R.string.courses_title),
+        onBack = onBack,
+        headline = stringResource(if (redrawing) R.string.courses_redrawing else R.string.courses_headline),
+        buttons = {
+            SideButton(
+                stringResource(R.string.courses_redraw, model.redrawsLeft),
+                { model.redraw(lang) },
+                Modifier.weight(1f),
+                enabled = model.redrawsLeft > 0 && model.work == Work.NONE && !table.busy,
+            )
+        },
+    ) {
+        RevealModeLine(offer.revealMode, catalog)
+        if (offer.fallback) Notice(stringResource(R.string.courses_fallback))
+        if (model.shown == null) FailureText(model.failure)
+
+        if (redrawing) {
+            ShufflingHats()
+        } else {
+            val faces = offer.cards.mapIndexed { index, card ->
+                hatFace(hatLetter(index), catalog.region(card.region, english = lang == "en"), index in model.seen)
+            }
+            HatTable(table, faces, onOpened = model::show)
+            offer.cards.forEachIndexed { index, card ->
+                if (index in model.seen) {
+                    CourseRow(hatLetter(index), card, catalog, enabled = !table.busy) { model.show(index) }
+                }
+            }
+        }
+    }
+
+    model.shown?.let { index ->
+        CourseDialog(
+            hatLetter(index),
+            offer.cards[index],
+            catalog,
+            leaving = model.work == Work.LEAVING,
+            failure = model.failure?.let { it.message() },
+            onClose = { if (model.hide()) scope.launch { table.close() } },
+            onLeave = model::leave,
+        )
+    }
+}
+
+private fun hatLetter(index: Int) = ('A' + index).toString()
+
+/** The region is written under a hat only after it has been looked into. */
+@Composable
+private fun hatFace(letter: String, region: String, seen: Boolean) =
+    if (seen) {
+        HatFace(
+            stringResource(R.string.hat_seen_label, letter, region),
+            stringResource(R.string.hat_seen_spoken, letter, region),
+            seen = true,
+        )
+    } else {
+        HatFace(letter, stringResource(R.string.hat_spoken, letter), seen = false)
+    }
+
+@Composable
+private fun RevealModeLine(mode: RevealMode, catalog: Catalog) {
+    val colors = SecretTheme.colors
+    val name = catalog.revealModes.find { it.code == mode }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (name != null) {
+            Surface(shape = CircleShape, color = colors.accentSoft, contentColor = colors.accent) {
+                Text(
+                    if (screenLanguage() == "en") name.nameEn else name.nameKo,
+                    Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    style = Lettering.chip,
+                )
+            }
+        }
+        Text(stringResource(mode.whatIsShown()), style = Lettering.note, color = colors.textSoft)
+    }
+}
+
+@StringRes
+private fun RevealMode.whatIsShown() = when (this) {
+    RevealMode.FULL -> R.string.courses_full
+    RevealMode.PARTIAL -> R.string.courses_partial
+    RevealMode.RANDOM -> R.string.courses_random
+}
+
+@Composable
+private fun Notice(text: String) {
+    Text(
+        text,
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        style = Lettering.note,
+        color = SecretTheme.colors.warning,
+    )
 }

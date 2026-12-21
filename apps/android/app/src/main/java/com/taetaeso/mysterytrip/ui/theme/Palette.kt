@@ -58,3 +58,15 @@ val Day = Palette(
     quiet = Color(0xFFF2F0F5),
     warning = Color(0xFFB42318),
 )
+
+/** The magician's hat is black with a pink band, whatever the palette around it. */
+object HatColors {
+    val felt = Color(0xFF10111E)
+    val feltShade = Color(0xFF05060D)
+    val feltShine = Color(0xFF4A4C66)
+    val hole = Color(0xFF020207)
+    val edge = Pink
+    val bandLight = Pink
+    val bandDark = Purple
+    val sparkle = Color.White
+}
