@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic>=2
+psycopg[binary]>=3
+httpx
+python-dotenv
+python-multipart
+tzdata
+pytest
+ruff
