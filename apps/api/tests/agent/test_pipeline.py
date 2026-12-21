@@ -10,6 +10,7 @@ from app.agent.pipeline import (
     LLM_UNAVAILABLE,
     NO_PASS,
     POOL_TOO_SMALL,
+    TIMEOUT,
     generate_courses,
     overlap_ratio,
     run_generation,
@@ -180,3 +181,46 @@ def test_server_loads_real_pipeline():
 
     fn, name = load_pipeline()
     assert name == "agent" and fn is generate_courses
+
+
+def test_failures_are_kept_when_a_later_round_has_no_validation(request_monday, region_candidates):
+    """1라운드 검증 실패 이유는, 2라운드가 형식 오류만 내도 지워지지 않는다."""
+    closed = {c.place_id for c in region_candidates[:4]}
+    t = tools_for(request_monday, region_candidates, closed_on={"월": closed})
+    first = answer(disjoint_plans(region_candidates, REGION, COUNT))
+    client = FakeLLMClient(responses=[first] + ["JSON 아님"] * 6)
+    run = run_generation(request_monday, t, client=client)
+    assert not run.result.ok and run.result.attempts == int(rules()["max_retries"])
+    assert len(run.result.failures) == 1 and run.result.failures[0].failures[0].rule == "CLOSED"
+
+
+def test_deadline_stops_before_next_round_with_timeout_reason(request_monday, region_candidates):
+    closed = {c.place_id for c in region_candidates[:4]}
+    t = tools_for(request_monday, region_candidates, closed_on={"월": closed})
+    same = answer(disjoint_plans(region_candidates, REGION, COUNT))
+    client = FakeLLMClient(responder=lambda s, u: same)
+    run = run_generation(request_monday, t, client=client, deadline_sec=0)
+    assert run.result.attempts == 1 and len(client.calls) == 1  # 첫 라운드는 항상 한다
+    assert not run.result.ok and run.log.reason == TIMEOUT
+    assert run.result.failures  # 첫 라운드 실패 이유는 남는다
+
+
+def test_next_round_is_skipped_when_remaining_time_is_shorter_than_longest_round(
+    request_monday, region_candidates, monkeypatch
+):
+    """남은 시간이 지금까지 가장 긴 라운드보다 짧으면 다음 라운드를 시작하지 않는다."""
+    import app.agent.pipeline as pl
+
+    clock = {"t": 0.0}
+    monkeypatch.setattr(pl.time, "monotonic", lambda: clock["t"])
+    closed = {c.place_id for c in region_candidates[:4]}
+    t = tools_for(request_monday, region_candidates, closed_on={"월": closed})
+    same = answer(disjoint_plans(region_candidates, REGION, COUNT))
+
+    def slow(system, user):
+        clock["t"] += 20.0  # 한 라운드에 20초
+        return same
+
+    run = run_generation(request_monday, t, client=FakeLLMClient(responder=slow), deadline_sec=50)
+    # 1라운드 후 남은 30초 > 20초 → 2라운드 진행, 2라운드 후 남은 10초 < 20초 → 중단
+    assert run.result.attempts == 2 and run.log.reason == TIMEOUT

@@ -3,9 +3,11 @@
 - 서버(B7)는 generate_courses(request, tools) -> PlanResult를 부른다. 예시 코스 대체는 서버만 한다.
 - generations 기록용 칸(conditions·candidates·model·prompt_version·seed·reason 등)은 PlanResult에 없어서
   run_generation()이 PlanResult와 GenerationLog를 같이 돌려준다 (agent_io는 바꾸지 않았다).
-- 시간·돈·막차 계산은 하지 않는다. tools.validate_plan만 믿는다. get_travel은 부르지 않는다.
+- 시간·돈·막차 계산은 하지 않는다. tools.validate_plan만 믿는다. get_travel은 부르지 않는다
+  (이동 시간은 validator가 안에서 구한다. 여기서 부르면 시간 계산을 따로 하게 된다).
 - 횟수 세기
-    라운드(attempts): LLM 조합 1회 성공 + 각 안 검증. 최대 rules.json max_retries.
+    라운드(attempts): compose_plans 호출 1번 + 성공했다면 각 안 검증. 형식 오류로 답을 못 받은 라운드도
+      1라운드로 센다(무한 루프 방지). 최대 rules.json max_retries.
     형식 재요청: compose_plans 안에서 라운드마다 최대 max_retries (llm_calls에 합산).
 """
 
@@ -132,7 +134,9 @@ def run_generation(
     max_rounds = int(cfg["max_retries"])
     max_overlap = float(cfg["max_overlap_ratio"])
     limit = deadline_sec if deadline_sec is not None else float(cfg["generate_timeout_sec"])
-    deadline = time.monotonic() + limit
+    started = time.monotonic()
+    deadline = started + limit
+    longest_round = 0.0  # 지금까지 가장 오래 걸린 라운드(초). 새 라운드가 마감 안에 끝날 여유가 있는지 본다
     _, place_count = intensity_info(request.intensity)
 
     candidates: list[Candidate] = tools.list_candidates(request)
@@ -183,10 +187,11 @@ def run_generation(
     reason: tuple[str, str] | None = None
 
     while rounds < max_rounds and len(kept) < PLAN_COUNT:
-        if rounds and time.monotonic() >= deadline:
+        if rounds and deadline - time.monotonic() <= longest_round:
             reason = (TIMEOUT, "생성 제한 시간이 다 되어 더 다시 고르지 않았다")
             break
         rounds += 1
+        round_start = time.monotonic()
         need = PLAN_COUNT - len(kept)
         notes = _build_notes(need, [p for p, _ in kept], problems) if rounds > 1 else None
         composed = compose_plans(
@@ -199,6 +204,7 @@ def run_generation(
                 reason = (LLM_UNAVAILABLE, f"LLM을 쓸 수 없다: {composed.error}")
                 break
             problems = [f"- 이전 답을 쓸 수 없었다: {composed.error}"]
+            longest_round = max(longest_round, time.monotonic() - round_start)
             continue
 
         problems = []
@@ -224,7 +230,9 @@ def run_generation(
                 )
                 continue
             kept.append((plan, check))
-        failures = round_failures
+        if round_failures:  # 검증 실패가 없던 라운드(예: 형식 오류)는 앞 라운드의 이유를 지우지 않는다
+            failures = round_failures
+        longest_round = max(longest_round, time.monotonic() - round_start)
 
     if len(kept) < PLAN_COUNT and reason is None:
         reason = (
