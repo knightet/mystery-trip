@@ -1,0 +1,24 @@
+{
+  "_note": "TourAPI KorService2 detailCommon2 응답 모양 (12/21 공산성 contentid=125949 실제 응답의 칸 이름을 따름). overview 글은 테스트용으로 짧게 바꿨다.",
+  "response": {
+    "header": { "resultCode": "0000", "resultMsg": "OK" },
+    "body": {
+      "items": {
+        "item": [
+          {
+            "contentid": "100001",
+            "contenttypeid": "12",
+            "title": "가짜 산성",
+            "modifiedtime": "20261218135320",
+            "cpyrhtDivCd": "Type1",
+            "addr1": "충청남도 공주시 가짜로 1",
+            "mapx": "127.1267906104",
+            "mapy": "36.4629499677",
+            "overview": "백제 시대에 쌓은 성이다.<br>  금강을 끼고 있다.&nbsp;<br /><br /><br><b>둘레</b>는 약 2.6km &amp; 성문 4곳."
+          }
+        ]
+      },
+      "numOfRows": 1, "pageNo": 1, "totalCount": 1
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "_note": "예시 코스 (B7 대체 코스·few-shot·홀드아웃). 장소는 (region, name)으로 적고 scripts/ingest/example_courses.py가 place_id로 바꿔 example_courses에 넣는다. 검증완료 장소만 쓴다. check는 넣을 때 B5 검증 엔진을 돌리는 조건이다 (통과하면 fallback_ready=true).",
+  "_source": "이태희 B 부족분 (12/21). 기본안 안건 9(데모 대전)·기획서 3-6 '보통' 구성(4곳, 점심 맛집·카페 1곳, 실내 1곳 이상). 노션 D1은 소제동 운영시간·대전 중앙시장 상태 때문에 검증을 못 통과해 대전 검증완료 장소로 새로 짰다.",
+  "courses": [
+    {
+      "code": "EX-DJ-1",
+      "title": "원도심 빵과 근대 건물, 밤하늘",
+      "region": "대전",
+      "author": "이태희",
+      "stops": [
+        { "name": "대전근현대사전시관(옛 충남도청사 본관)", "stay_min": 60 },
+        { "name": "성심당 본점", "stay_min": 40 },
+        { "name": "이응노미술관", "stay_min": 60 },
+        { "name": "대전시민천문대", "stay_min": 60 }
+      ],
+      "depart_note": "대전 시내 출발 (시외 교통 없음)",
+      "return_note": "대전 시내",
+      "budget_per_person": 20000,
+      "party_size": 2,
+      "check": { "date": "2026-12-23", "depart": "10:00", "return_by": "20:00", "budget_per_person": 20000 }
+    },
+    {
+      "code": "EX-DJ-2",
+      "title": "유성 과학 한 바퀴와 칼국수",
+      "region": "대전",
+      "author": "이태희",
+      "stops": [
+        { "name": "국립중앙과학관", "stay_min": 120 },
+        { "name": "온천칼국수 (봉명동, 물총칼국수)", "stay_min": 60 },
+        { "name": "화폐박물관(한국조폐공사)", "stay_min": 60 },
+        { "name": "대전시민천문대", "stay_min": 60 }
+      ],
+      "depart_note": "대전 시내 출발 (시외 교통 없음)",
+      "return_note": "대전 시내",
+      "budget_per_person": 20000,
+      "party_size": 2,
+      "check": { "date": "2026-12-23", "depart": "09:30", "return_by": "20:00", "budget_per_person": 20000 }
+    },
+    {
+      "code": "EX-GJ-1",
+      "title": "웅진 백제 왕릉과 산성",
+      "region": "공주",
+      "author": "이태희",
+      "stops": [
+        { "name": "무령왕릉과 왕릉원", "stay_min": 80 },
+        { "name": "새이학가든 (공주국밥)", "stay_min": 60 },
+        { "name": "국립공주박물관", "stay_min": 50 },
+        { "name": "공산성", "stay_min": 90 }
+      ],
+      "depart_note": "대전복합터미널 → 공주종합버스터미널 시외버스",
+      "return_note": "공주종합버스터미널 → 대전복합터미널 (교통편 표 막차)",
+      "budget_per_person": 30000,
+      "party_size": 2,
+      "check": { "date": "2026-12-23", "depart": "08:30", "return_by": "21:00", "budget_per_person": 30000 }
+    },
+    {
+      "code": "EX-BY-1",
+      "title": "사비 백제 박물관과 연못",
+      "region": "부여",
+      "author": "이태희",
+      "stops": [
+        { "name": "국립부여박물관", "stay_min": 60 },
+        { "name": "구드래돌쌈밥", "stay_min": 60 },
+        { "name": "궁남지", "stay_min": 80 },
+        { "name": "부여 왕릉원(능산리 고분군)", "stay_min": 50 }
+      ],
+      "depart_note": "대전서남부터미널 → 부여시외버스터미널 시외버스",
+      "return_note": "부여시외버스터미널 → 대전서남부터미널 (교통편 표 막차 20:30)",
+      "budget_per_person": 30000,
+      "party_size": 2,
+      "check": { "date": "2026-12-23", "depart": "08:30", "return_by": "21:00", "budget_per_person": 30000 }
+    }
+  ]
+}
