@@ -29,11 +29,22 @@ from agent_io import (
     ValidationResult,
 )
 
+from app.agent.diversity import (
+    load_seed_examples,
+    match_theme,
+    pick_example,
+    plan_themes,
+    render_example,
+    render_themes,
+    resolve_seed,
+    shuffle_candidates,
+)
 from app.agent.llm import LLMClient
 from app.agent.planner import compose_plans
 from app.agent.prompt import PLAN_COUNT, PROMPT_VERSION, intensity_info
 from app.clock import KST
 from app.config import rules
+from app.repo.examples import ExampleCourse
 
 log = logging.getLogger(__name__)
 
@@ -57,14 +68,14 @@ class GenerationLog:
     """generations 테이블에 남길 값 (저장은 서버 API가 한다)."""
 
     conditions: dict[str, Any]
-    candidates: list[str]  # place_id
+    candidates: list[str]  # place_id. LLM에 보낸 순서(seed로 섞은 뒤)
     plans: list[PlanDraft]
     checks: list[ValidationResult]
     attempts: int  # 검증 라운드 수
     llm_calls: int  # 형식 재요청을 포함한 LLM 호출 수
     model: str | None  # LLM_MODEL 환경변수 값 (코드에는 모델 이름을 쓰지 않는다)
     prompt_version: str
-    seed: int | None
+    seed: int  # 요청 seed. 요청에 없으면 새로 정한 값 (다시 돌리면 같은 후보 순서)
     reason: str | None = None  # 3장을 못 채운 이유 코드
     reason_ko: str | None = None
     unresolved: list[str] = field(default_factory=list)  # 채우지 못한 프롬프트 자리
@@ -129,7 +140,13 @@ def run_generation(
     *,
     client: LLMClient | None = None,
     deadline_sec: float | None = None,
+    examples: list[ExampleCourse] | None = None,
+    exclude_example_codes: frozenset[str] = frozenset(),
 ) -> GenerationRun:
+    """examples: 서버가 읽어 준 예시 코스(place_id 기준).
+    None이면 db/seed/example_courses.json을 이름으로 맞춘다.
+    exclude_example_codes: eval 홀드아웃에 든 예시 코스 code (few-shot에 쓰지 않는다).
+    """
     cfg = rules()
     max_rounds = int(cfg["max_retries"])
     max_overlap = float(cfg["max_overlap_ratio"])
@@ -139,7 +156,8 @@ def run_generation(
     longest_round = 0.0  # 지금까지 가장 오래 걸린 라운드(초). 새 라운드가 마감 안에 끝날 여유가 있는지 본다
     _, place_count = intensity_info(request.intensity)
 
-    candidates: list[Candidate] = tools.list_candidates(request)
+    seed = resolve_seed(request.seed)
+    candidates: list[Candidate] = shuffle_candidates(tools.list_candidates(request), seed)
     region = candidates[0].region if candidates else None
     state = {"llm_calls": 0, "unresolved": []}
 
@@ -166,7 +184,7 @@ def run_generation(
             llm_calls=state["llm_calls"],
             model=os.getenv("LLM_MODEL") or None,
             prompt_version=PROMPT_VERSION,
-            seed=request.seed,
+            seed=seed,
             reason=reason[0] if reason else None,
             reason_ko=reason[1] if reason else None,
             unresolved=state["unresolved"],
@@ -185,6 +203,12 @@ def run_generation(
     problems: list[str] = []  # 다음 라운드 메모에 넣을 이유
     rounds = 0
     reason: tuple[str, str] | None = None
+    themes = plan_themes(candidates, seed, PLAN_COUNT, place_count)
+    taken_themes: set[int] = set()  # 통과한 코스가 맡은 분위기 번호 (코스의 실제 카테고리 구성으로 정한다)
+    pool = examples if examples is not None else load_seed_examples(candidates)
+    shot = render_example(
+        pick_example(pool, candidates, seed, exclude_example_codes), candidates
+    )
 
     while rounds < max_rounds and len(kept) < PLAN_COUNT:
         if rounds and deadline - time.monotonic() <= longest_round:
@@ -194,9 +218,15 @@ def run_generation(
         round_start = time.monotonic()
         need = PLAN_COUNT - len(kept)
         notes = _build_notes(need, [p for p, _ in kept], problems) if rounds > 1 else None
-        composed = compose_plans(
-            request, candidates, client=client, extra={"plan_count": str(need)}, notes=notes
-        )
+        open_themes = [i for i in range(len(themes)) if i not in taken_themes]
+        extra = {
+            "plan_count": str(need),
+            "seed": str(seed),
+            "plan_themes": render_themes([themes[i] for i in open_themes]),
+        }
+        if shot:
+            extra["few_shot_examples"] = shot
+        composed = compose_plans(request, candidates, client=client, extra=extra, notes=notes)
         state["llm_calls"] += composed.attempts
         state["unresolved"] = composed.unresolved
         if not composed.ok:
@@ -230,6 +260,7 @@ def run_generation(
                 )
                 continue
             kept.append((plan, check))
+            taken_themes.add(match_theme(plan, candidates, themes, set(open_themes)))
         if round_failures:  # 검증 실패가 없던 라운드(예: 형식 오류)는 앞 라운드의 이유를 지우지 않는다
             failures = round_failures
         longest_round = max(longest_round, time.monotonic() - round_start)
@@ -243,7 +274,14 @@ def run_generation(
 
 
 def generate_courses(
-    request: GenerateRequest, tools: AgentTools, *, client: LLMClient | None = None
+    request: GenerateRequest,
+    tools: AgentTools,
+    *,
+    client: LLMClient | None = None,
+    examples: list[ExampleCourse] | None = None,
+    exclude_example_codes: frozenset[str] = frozenset(),
 ) -> PlanResult:
-    """서버 B7이 부르는 진입점. 기록 칸이 필요하면 run_generation()을 쓴다."""
-    return run_generation(request, tools, client=client).result
+    """서버 B7이 부르는 진입점. 기록 칸(seed 포함)이 필요하면 run_generation()을 쓴다."""
+    return run_generation(
+        request, tools, client=client, examples=examples, exclude_example_codes=exclude_example_codes
+    ).result

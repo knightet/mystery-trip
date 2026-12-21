@@ -39,7 +39,7 @@ def test_pass_flow_returns_three_plans_and_log(request_normal, region_candidates
     assert all(c.passed for c in r.checks)
     assert log.llm_calls == 1 and log.reason is None
     assert log.model == "fake" and log.prompt_version == PROMPT_VERSION and log.seed == request_normal.seed
-    assert log.candidates == [c.place_id for c in region_candidates]
+    assert sorted(log.candidates) == sorted(c.place_id for c in region_candidates)  # 순서는 seed로 섞임
     assert log.conditions["weekday"] == "수" and log.conditions["place_count"] == COUNT
     assert log.conditions["region"] == REGION
     assert "plan_count" not in log.unresolved
