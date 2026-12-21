@@ -113,15 +113,16 @@ def get_trip_deps():
 
 @lru_cache
 def _route_service():
-    """B9-2 길 안내. ODSAY_API_KEY가 없어도 만든다 (700m 이하 도보 추정은 되고, 나머지는 NO_KEY)."""
+    """B9-2 길 안내 (카카오 길찾기). KAKAO_REST_API_KEY가 없어도 만든다.
+    키가 없으면 가까운 거리는 도보 추정, 나머지는 NO_KEY."""
     import os
 
     from app import config
-    from app.transit.odsay import OdsayClient
+    from app.transit.kakao_route import KakaoRouteClient
     from app.transit.route import RouteService
 
-    key = os.getenv("ODSAY_API_KEY", "").strip()
-    client = OdsayClient(key, config.rules()["route_timeout_sec"]) if key else None
+    key = os.getenv("KAKAO_REST_API_KEY", "").strip()
+    client = KakaoRouteClient(key, config.rules()["route_timeout_sec"]) if key else None
     return RouteService(client)
 
 

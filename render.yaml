@@ -21,7 +21,7 @@ services:
         sync: false
       - key: TMAP_APP_KEY
         sync: false
-      - key: ODSAY_API_KEY  # B9-2 길 안내 (ODsay 서버 키)
+      - key: KAKAO_REST_API_KEY  # B9-2 길 안내 (카카오 대중교통·도보 경로, 서버만)
         sync: false
       - key: LLM_API_KEY
         sync: false

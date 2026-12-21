@@ -7,7 +7,8 @@
 단계 숨김은 serialize_public_step 한 곳에서만 한다. 요약은 끝났거나 leave_last_place_by가 지난 뒤에만.
 사용자 위치는 반경 안인지만 보고 버린다 (저장·로그 안 함).
 사진은 판정에만 쓰고 버린다 (B9-1, app/services/photo.py).
-열린 단계 길 안내(B9-2): 출발점은 직전 장소(1번은 그 지역 도착 터미널) 좌표. 사용자 위치는 받지 않는다.
+열린 단계 길 안내(B9-2): 출발점은 마지막으로 도착한 장소(없으면 그 지역 도착 터미널) 좌표.
+건너뛴 단계는 출발점이 아니다. 사용자 위치는 받지 않는다. 경로는 카카오 길찾기 (app/transit/route.py).
 경로의 이름 숨김은 serialize_route 한 곳에서만 한다 (마지막 하차 정류장 키 없음, 장소 이름 글자는 ○).
 """
 
@@ -345,10 +346,13 @@ def advance(deps: TripDeps, code: str) -> dict:
 
 
 def _origin(deps: TripDeps, trip: TripRecord, step: StepRecord) -> tuple[float, float] | None:
-    """직전 장소 좌표. 1번 단계는 그 지역 '가는 편' 도착 터미널 좌표 (대전 시내 코스는 없음)."""
-    if step.seq > 1:
-        prev = trip.step(step.seq - 1)
-        return (prev.lat, prev.lng) if prev and prev.lat is not None and prev.lng is not None else None
+    """이 단계 앞에서 마지막으로 도착한(arrived_at 있음) 장소 좌표.
+    도착하지 않고 건너뛴 곳은 출발점이 아니다 (미션만 건너뛴 단계는 도착했으니 출발점이다).
+    앞에 도착한 장소가 없으면(1번 단계, 앞을 모두 건너뜀) 그 지역 '가는 편' 도착 터미널 좌표
+    (대전 시내 코스는 없음)."""
+    for prev in sorted((s for s in trip.steps if s.seq < step.seq), key=lambda s: s.seq, reverse=True):
+        if prev.arrived_at is not None and prev.lat is not None and prev.lng is not None:
+            return prev.lat, prev.lng
     from app.validator.engine import terminal_key
     from app.validator.loader import OUT, pick_route
 
@@ -357,7 +361,7 @@ def _origin(deps: TripDeps, trip: TripRecord, step: StepRecord) -> tuple[float, 
 
 
 def step_route(deps: TripDeps, code: str, seq: int) -> dict:
-    """GET .../route (B9-2). OPEN 단계만. 키·좌표가 없거나 ODsay가 안 되면 오류 대신 available=false."""
+    """GET .../route (B9-2). OPEN 단계만. 키·좌표가 없거나 카카오가 안 되면 오류 대신 available=false."""
     trip = _load(deps, code)
     step = _step(trip, seq)
     if step.status == "LOCKED":
