@@ -105,3 +105,15 @@ def test_transit_after_midnight_and_return_fare():
     assert (rows[1]["fare"], rows[1]["fare_is_estimate"]) == (1700, True)
     assert rows[1]["last_departure"] == "23:40"
     assert "막차 원문" in rows[1]["note"]
+
+
+def test_reimport_keeps_story_and_source_notes():
+    """다시 가져와도 TourAPI 개요(story)·태그 재료와 note의 출처 줄은 지운다면 안 된다 (12/21 사고)."""
+    from scripts.ingest.notion_import import KEEP_NOTE_PREFIXES, place_update_sql
+
+    sql = place_update_sql()
+    assert "story = coalesce(excluded.story, places.story)" in sql
+    assert "tag_material = coalesce(excluded.tag_material, places.tag_material)" in sql
+    assert "note = excluded.note" not in sql
+    assert all(p in sql for p in KEEP_NOTE_PREFIXES)
+    assert "name = excluded.name" in sql  # 나머지 칸은 노션 값

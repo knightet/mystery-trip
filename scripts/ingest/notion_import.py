@@ -230,15 +230,34 @@ TRANSIT_COLS = ["region", "direction", "mode", "from_terminal", "to_terminal", "
                 "checked_at", "note"]
 
 
+# note에서 다시 가져와도 지킬 줄: 다른 스크립트가 붙인 출처 (tourapi_coords·tourapi_overview)
+KEEP_NOTE_PREFIXES = ("좌표 출처:", "이야기 출처:")
+
+
+def place_update_sql() -> str:
+    """on conflict update 절. 노션 칸이 비어 있으면 DB에 이미 채운 재료(TourAPI 개요 등)를 지키고,
+    note는 노션 값 + 기존 note의 출처 줄을 합친다 (12/21 재가져오기에서 story·출처가 지워진 일 때문)."""
+    keep = {"story", "tag_material"}
+    pattern = "^(" + "|".join(KEEP_NOTE_PREFIXES) + ")"
+    kept_note = ("(select string_agg(s, '; ') from unnest(string_to_array(places.note, '; ')) as s "
+                 f"where s ~ '{pattern}')")
+    parts = []
+    for c in PLACE_COLS:
+        if c in keep:
+            parts.append(f"{c} = coalesce(excluded.{c}, places.{c})")
+        elif c == "note":
+            parts.append(f"note = nullif(concat_ws('; ', excluded.note, {kept_note}), '')")
+        else:
+            parts.append(f"{c} = excluded.{c}")
+    return ", ".join(parts)
+
+
 def write_db(records: list[dict], transit: list[dict], dsn: str) -> dict:
     import psycopg  # 실제 DB에 쓸 때만 필요
 
     counts = {"places": 0, "place_hours": 0, "closure_rules": 0, "place_missions": 0, "transit_routes": 0}
     cols = PLACE_COLS + ["lat", "lng", "coord_source", "status"]
-    # 노션 칸이 비어 있으면 DB에 이미 채운 재료(TourAPI 개요 등, tourapi_overview.py)를 지킨다
-    keep = {"story", "tag_material"}
-    update = ", ".join(f"{c} = coalesce(excluded.{c}, places.{c})" if c in keep else f"{c} = excluded.{c}"
-                       for c in PLACE_COLS)
+    update = place_update_sql()
     # 좌표는 이미 있는 값(B4)을 지키고, 상태는 좌표가 있을 때만 검증완료로 둔다
     place_sql = f"""
         insert into places ({", ".join(cols)}) values ({", ".join("%s" for _ in cols)})

@@ -1,0 +1,295 @@
+"""B7 코스 만들기: build_tools, 재조합, 예시 코스 대체, DEMO_REGION, 숨김, 오류 모양. 네트워크·DB 없음.
+
+데이터: tests/fixtures/validator_places.json (12/21 DB에서 뽑은 17곳). 날짜는 2026-12-22(화).
+"""
+
+import time
+from dataclasses import replace
+from datetime import date, datetime, timedelta
+
+import pytest
+import yaml
+from agent_io import GenerateRequest, PlanDraft, PlanResult, PlanStop, TravelLeg
+from fastapi.testclient import TestClient
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
+
+from app.clock import KST
+from app.main import app
+from app.paths import REPO_ROOT
+from app.repo import FakePlaceRepo
+from app.repo.examples import ExampleCourse, FakeExampleRepo
+from app.routes import get_generate_deps
+from app.services import build_tools
+from app.services.generate import GenerateDeps, MemoryGenerationStore
+from app.services.stub_planner import stub_generate_courses
+from tests.test_contracts import CONTRACTS, OPENAPI_URI, component_validator, walk_dicts
+
+FIX = REPO_ROOT / "apps" / "api" / "tests" / "fixtures" / "validator_places.json"
+DAY = "2026-12-22"
+
+
+@pytest.fixture(scope="module")
+def repo():
+    """fixture는 이용료 칸이 비어 있는 곳이 많다 (실제 DB는 무료 = 0). 여기서는 빈칸을 0으로 본다."""
+    base = FakePlaceRepo.from_json(FIX)
+    places = [replace(p, fee_adult=0) if p.fee_adult is None else p for p in base.places(verified_only=False)]
+    return FakePlaceRepo(places, base.holidays(), base.transit_routes())
+
+
+@pytest.fixture(scope="module")
+def registry():
+    spec = yaml.safe_load((CONTRACTS / "openapi.yaml").read_text(encoding="utf-8"))
+    res = Resource.from_contents(spec, default_specification=DRAFT202012)
+    return Registry().with_resource(OPENAPI_URI, res)
+
+
+def pid(repo, prefix):
+    return next(p.id for p in repo.places(verified_only=False) if p.name.startswith(prefix))
+
+
+def walk(from_id, to_id, at):
+    return TravelLeg(from_id=from_id, to_id=to_id, mode="도보", minutes=15, distance_m=1000, fare=0,
+                     depart_at=at, arrive_at=at + timedelta(minutes=15), provider="estimate",
+                     is_estimate=True)
+
+
+def example(code, p):
+    stops = tuple({"seq": i, "place_id": s.place_id, "stay_min": s.stay_min}
+                  for i, s in enumerate(p.stops, 1))
+    return ExampleCourse(code, p.title, p.region, stops)
+
+
+def body(mode="FULL", start="10:00", end="20:00", budget=30000, seed=1):
+    return {"male_count": 1, "female_count": 1, "budget_per_person": budget, "trip_date": DAY,
+            "depart_after": f"{DAY}T{start}:00+09:00", "return_by": f"{DAY}T{end}:00+09:00",
+            "intensity": "RELAXED", "reveal_mode": mode, "seed": seed}
+
+
+def plan(repo, region, title, *prefixes):
+    stops = []
+    for p in prefixes:
+        place = next(x for x in repo.places(verified_only=False) if x.name.startswith(p))
+        stops.append(PlanStop(place_id=place.id, stay_min=place.stay_min))
+    return PlanDraft(region=region, title=title, stops=stops)
+
+
+def good_plans(repo):
+    return [
+        plan(repo, "대전", "근대 건물과 숲", "이응노", "성심당", "상소동"),
+        plan(repo, "대전", "숲길과 얼큰한 점심", "상소동", "대복식당", "보문산"),
+        plan(repo, "대전", "원도심 한 바퀴", "대전근현대사", "성심당", "보문산"),
+    ]
+
+
+@pytest.fixture
+def client(repo, monkeypatch):
+    """의존성을 가짜로 바꿔 끼운 TestClient. deps.pipeline 등은 테스트에서 바꾼다."""
+    monkeypatch.setenv("DEMO_REGION", "대전")
+    deps = GenerateDeps(conn=repo, examples=FakeExampleRepo(), store=MemoryGenerationStore(),
+                        pipeline=lambda req, tools: PlanResult(ok=False, plans=[], attempts=1),
+                        pipeline_name="fake", travel=walk)
+    app.dependency_overrides[get_generate_deps] = lambda: deps
+    c = TestClient(app)
+    c.deps = deps
+    yield c
+    app.dependency_overrides.clear()
+
+
+# ---------------------------------------------------------------- build_tools
+def test_build_tools_with_fake_db(repo):
+    req = GenerateRequest.model_validate(body())
+    tools = build_tools(repo, req, region="대전", travel=walk)
+    names = {c.name for c in tools.list_candidates(req)}
+    assert "성심당 본점" in names
+    assert not any(n.startswith("소제동") for n in names)  # 화요일 운영시간 모름 → 후보 아님
+    assert all(c.region == "대전" for c in tools.list_candidates(req))
+    leg = tools.get_travel(pid(repo, "성심당"), pid(repo, "이응노"), datetime(2026, 12, 22, 10, tzinfo=KST))
+    assert isinstance(leg, TravelLeg)
+    assert tools.validate_plan(good_plans(repo)[0]).passed
+
+
+def test_build_tools_uses_demo_region(repo, monkeypatch):
+    monkeypatch.setenv("DEMO_REGION", "부여")
+    tools = build_tools(repo, GenerateRequest.model_validate(body()), travel=walk)
+    assert tools.region == "부여"
+    assert {c.region for c in tools.list_candidates(tools.request)} == {"부여"}
+
+
+def test_validate_plan_rejects_place_outside_candidates(repo):
+    req = GenerateRequest.model_validate(body())
+    tools = build_tools(repo, req, region="대전", travel=walk)
+    bad = plan(repo, "대전", "x", "소제동", "성심당", "상소동")
+    assert not tools.validate_plan(bad).passed
+
+
+# ---------------------------------------------------------------- 생성 흐름
+def test_fake_llm_fail_then_recombine_then_pass(client, repo, registry):
+    good = good_plans(repo)
+    calls = []
+
+    def fake_llm(request, tools):  # 가짜 LLM: 1회째는 휴무 장소를 넣고, 실패 이유를 보고 바꾼다
+        first = plan(repo, "대전", "근대 건물과 숲", "소제동", "성심당", "상소동")
+        check = tools.validate_plan(first)
+        calls.append(check.passed)
+        assert not check.passed and check.failures[0].place_id == pid(repo, "소제동")
+        checks = [tools.validate_plan(p) for p in good]
+        calls.append(all(c.passed for c in checks))
+        return PlanResult(ok=True, plans=good, checks=checks, attempts=2)
+
+    client.deps.pipeline = fake_llm
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert calls == [False, True]
+    assert data["attempts"] == 2 and data["fallback"] is False
+    assert [c["title"] for c in data["cards"]] == [p.title for p in good]
+    first = [p["name"] for p in data["cards"][0]["places"]]
+    assert first == ["이응노미술관", "성심당 본점", "상소동 산림욕장"]
+    v = component_validator(registry, "GenerateResponse")
+    assert v.is_valid(data), list(v.iter_errors(data))[:3]
+    row = client.deps.store.rows[data["generation_id"]]
+    assert row["region"] == "대전" and len(row["plans"]) == 3 and "error_code" not in row
+
+
+def test_fallback_fills_with_example_courses(client, repo):
+    good = good_plans(repo)
+    client.deps.pipeline = lambda req, tools: PlanResult(ok=False, plans=good[:1], attempts=3)
+    client.deps.examples = FakeExampleRepo([example(f"EX-{k}", g) for k, g in enumerate(good[1:])])
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["fallback"] is True and data["attempts"] == 3
+    assert [c["title"] for c in data["cards"]] == [g.title for g in good]
+    assert client.deps.store.rows[data["generation_id"]]["fallback"] is True
+
+
+def test_example_course_closed_that_day_is_not_used(client, repo):
+    bad = plan(repo, "대전", "소제동 코스", "소제동", "성심당", "상소동")
+    client.deps.examples = FakeExampleRepo([example("EX-X", bad)])
+    client.deps.pipeline = lambda req, tools: PlanResult(ok=False, plans=good_plans(repo)[:2], attempts=3)
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 422
+    assert r.json()["code"] == "NO_COURSE"
+
+
+def test_no_course_error_shape_and_record(client, registry):
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 422
+    err = r.json()
+    assert err["code"] == "NO_COURSE" and err["message_ko"] and err["message_en"]
+    assert component_validator(registry, "Error").is_valid(err)
+    assert [row["error_code"] for row in client.deps.store.rows.values()] == ["NO_COURSE"]
+
+
+def test_pipeline_exception_falls_back(client, repo):
+    good = good_plans(repo)
+
+    def broken(request, tools):
+        raise RuntimeError("LLM 오류")
+
+    client.deps.pipeline = broken
+    client.deps.examples = FakeExampleRepo([example(f"EX-{k}", g) for k, g in enumerate(good)])
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 200 and r.json()["fallback"] is True
+
+
+def test_timeout_returns_generation_timeout(client, registry):
+    def slow(request, tools):
+        time.sleep(0.5)
+        return PlanResult(ok=False, plans=[], attempts=1)
+
+    client.deps.pipeline = slow
+    client.deps.timeout_sec = 0.05
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 504
+    assert r.json()["code"] == "GENERATION_TIMEOUT"
+    assert component_validator(registry, "Error").is_valid(r.json())
+
+
+def test_bad_request_uses_error_shape(client):
+    r = client.post("/api/v1/courses/generate", json=body(start="18:00", end="10:00"))
+    assert r.status_code == 422 and r.json()["code"] == "VALIDATION_ERROR"
+    r = client.post("/api/v1/courses/generate", json={**body(), "region": "대전"})  # 지역은 받지 않는다
+    assert r.status_code == 422 and r.json()["code"] == "VALIDATION_ERROR"
+
+
+# ---------------------------------------------------------------- 숨김 (serialize_card)
+def run_mode(client, repo, mode, plans=None):
+    good = plans or good_plans(repo)
+    client.deps.pipeline = lambda req, tools: PlanResult(ok=True, plans=good, attempts=1)
+    r = client.post("/api/v1/courses/generate", json=body(mode=mode))
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_random_cards_have_no_place_keys(client, repo, registry):
+    data = run_mode(client, repo, "RANDOM")
+    names = {p.name for p in repo.places(verified_only=False)}
+    for card in data["cards"]:
+        assert "places" not in card and "category_sequence" not in card
+        for d in walk_dicts(card):
+            assert not ({"name", "lat", "lng", "alight_stop"} & d.keys())
+        assert not any(n in str(card) for n in names)
+    assert component_validator(registry, "GenerateResponse").is_valid(data)
+
+
+def test_partial_cards_show_categories_only(client, repo, registry):
+    data = run_mode(client, repo, "PARTIAL")
+    assert data["cards"][0]["category_sequence"] == ["전시·예술", "맛집·카페", "자연·풍경"]
+    for card in data["cards"]:
+        assert "places" not in card
+        assert all("name" not in d for d in walk_dicts(card))
+    assert component_validator(registry, "GenerateResponse").is_valid(data)
+
+
+def test_title_with_place_name_is_hidden_in_partial(client, repo):
+    good = good_plans(repo)
+    good[0] = good[0].model_copy(update={"title": "성심당 빵 코스"})
+    data = run_mode(client, repo, "PARTIAL", good)
+    assert data["cards"][0]["title"] == "대전 미스터리 코스 1"
+    full = run_mode(client, repo, "FULL", good)
+    assert full["cards"][0]["title"] == "성심당 빵 코스"
+
+
+def test_outbound_bus_and_return_time_for_buyeo(client, repo, monkeypatch, registry):
+    monkeypatch.setenv("DEMO_REGION", "부여")
+    p = plan(repo, "부여", "사비 박물관과 연못", "국립부여박물관", "구드래돌쌈밥", "궁남지")
+    client.deps.pipeline = lambda req, tools: PlanResult(ok=True, plans=[p], attempts=1)
+    client.deps.examples = FakeExampleRepo([
+        example("EX-B1", plan(repo, "부여", "예시 1", "궁남지", "구드래돌쌈밥", "부여 왕릉원")),
+        example("EX-B2", plan(repo, "부여", "예시 2", "국립부여박물관", "구드래돌쌈밥", "부여 왕릉원")),
+    ])
+    r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
+    assert r.status_code == 200, r.text
+    card = r.json()["cards"][0]
+    route_out = next(t for t in repo.transit_routes("부여") if t.direction == "가는 편")
+    assert card["depart_terminal"] == route_out.from_terminal
+    assert card["outbound_bus"]["fare"] == route_out.fare
+    assert card["outbound_bus"]["depart_at"].startswith(DAY) and card["outbound_bus"]["mode"]
+    assert card["return_time"] is not None
+    assert card["cost"]["total"] == card["cost"]["transit"] + card["cost"]["admission"]
+    assert component_validator(registry, "GenerateResponse").is_valid(r.json())
+
+
+def test_daejeon_card_has_no_intercity_bus(client, repo):
+    card = run_mode(client, repo, "FULL")["cards"][0]
+    assert card["outbound_bus"] is None and card["return_time"] is None
+    assert card["depart_terminal"] == "대전 시내"
+
+
+# ---------------------------------------------------------------- 임시 조합기
+def test_stub_planner_makes_three_passing_plans(repo):
+    req = GenerateRequest.model_validate(body())
+    tools = build_tools(repo, req, region="대전", travel=walk)
+    result = stub_generate_courses(req, tools)
+    assert result.ok and len(result.plans) == 3
+    assert all(c.passed for c in result.checks)
+    assert len({frozenset(s.place_id for s in p.stops) for p in result.plans}) == 3
+
+
+def test_request_date_must_match(client):
+    b = body()
+    b["trip_date"] = str(date(2026, 12, 23))
+    r = client.post("/api/v1/courses/generate", json=b)
+    assert r.status_code == 422 and r.json()["code"] == "VALIDATION_ERROR"
