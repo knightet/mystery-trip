@@ -181,7 +181,7 @@ def test_full_flow_arrive_mission_skip_advance_summary(client, registry):  # noq
     assert client.trips.trips.load(code).step(2).arrive_method == "GEO"
     photo = near.json()["step"]["missions"][0]["mission_id"]
     r = client.post(f"{base}/steps/2/mission", json={"mission_id": photo, "action": "DONE"})
-    assert (r.status_code, r.json()["code"]) == (422, "PHOTO_MISSION_SKIP_ONLY")  # 사진 제출은 B9-1
+    assert (r.status_code, r.json()["code"]) == (422, "PHOTO_REQUIRED")  # 사진 없이 DONE
     r = client.post(f"{base}/steps/2/mission", json={"mission_id": photo, "action": "SKIP"})
     m = r.json()
     assert (m["result"], m["stamp"], m["step"]["status"]) == ("SKIPPED", False, "SKIPPED")

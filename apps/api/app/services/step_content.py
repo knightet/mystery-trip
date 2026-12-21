@@ -74,10 +74,12 @@ def template_tags(place: Place) -> list[str]:
     return tags or list(place.categories)
 
 
-def _mission(type_: str, prompt: str, answers=None) -> dict:
+def _mission(type_: str, prompt: str, answers=None, photo_question: str | None = None) -> dict:
     m = {"mission_id": str(uuid.uuid4()), "type": type_, "prompt": prompt, "skippable": True}
     if answers:
         m["accepted_answers"] = list(answers)
+    if type_ == "사진":  # 판정 질문은 서버만 본다 (B9-1). 칸이 비면 미션 글로 묻는다
+        m["photo_question"] = photo_question or prompt
     return m
 
 
@@ -85,7 +87,8 @@ def template_missions(place: Place, party: int, lang: str = "ko") -> list[dict]:
     rows = [m for m in place.missions if _usable(m)]
     main = sorted((m for m in rows if m.mission_type != "게임"),
                   key=lambda m: MISSION_ORDER.get(m.mission_type, len(MISSION_ORDER)))
-    out = [_mission(main[0].mission_type, main[0].prompt, main[0].accepted_answers)] if main else []
+    out = [_mission(main[0].mission_type, main[0].prompt, main[0].accepted_answers,
+                    main[0].photo_check_question)] if main else []
     game = next((m for m in rows
                  if m.mission_type == "게임" and party >= (m.min_party or GAME_MIN_PARTY)), None)
     if game is not None:
@@ -97,6 +100,7 @@ def template_missions(place: Place, party: int, lang: str = "ko") -> list[dict]:
 def _from_agent(got: StepTagsMissions, place: Place) -> tuple[list[str], list[dict]]:
     tags = [t for t in got.tags if t and not _leaks(t, place)]
     verified_quiz = [m for m in place.missions if m.mission_type == "퀴즈" and _usable(m)]
+    photos = [m for m in place.missions if m.mission_type == "사진"]
     missions = []
     for m in got.missions:
         d = {"mission_id": m.mission_id, "type": m.type, "prompt": m.prompt, "skippable": True}
@@ -107,6 +111,8 @@ def _from_agent(got: StepTagsMissions, place: Place) -> tuple[list[str], list[di
         # A6 Mission에는 정답 칸이 없다: 그 장소의 확인된 퀴즈가 하나뿐일 때만 그 정답으로 채점한다
         if m.type == "퀴즈" and len(verified_quiz) == 1:
             d["accepted_answers"] = list(verified_quiz[0].accepted_answers)
+        if m.type == "사진":  # 그 장소 사진 미션이 하나뿐이면 그 판정 질문, 아니면 A6가 만든 미션 글
+            d["photo_question"] = (photos[0].photo_check_question if len(photos) == 1 else None) or m.prompt
         missions.append(d)
     return tags, missions
 
