@@ -67,6 +67,13 @@ RULE_KEYS = [
     "tags_timeout_sec",
     "region_min_verified",
     "region_min_food",
+    # #42 프롬프트 규칙 값 (A)
+    "meal_count_min",
+    "lunch_start",
+    "lunch_end",
+    "llm_transport_retries",
+    "sunset_by_month",
+    "sunset_default",
 ]
 
 ENABLED_CATEGORIES = {"역사·유산", "전시·예술", "자연·풍경", "쉼·힐링", "액티비티", "맛집·카페"}
