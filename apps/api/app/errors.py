@@ -48,6 +48,8 @@ MESSAGES: dict[str, tuple[int, str, str]] = {
     "SUMMARY_NOT_READY": (409, "여행을 다 마치거나 귀가 시각이 지나야 전체 코스를 볼 수 있어요.",
                           "The full course opens after you finish or once it's time to head home."),
     "STEP_ALREADY_DONE": (409, "이미 끝낸 단계예요.", "This step is already finished."),
+    "STEP_NOT_OPEN": (409, "길 안내는 아직 도착하지 않은 다음 장소만 볼 수 있어요.",  # B9-2 제안
+                      "Directions are only for the next place you haven't reached yet."),
     "TRIP_FINISHED": (409, "이미 끝난 여행이에요.", "This trip has already finished."),
     "TOO_FAR": (409,
                 "장소에서 {m}m 안으로 들어오면 열려요. 위치가 안 맞으면 '도착했어요' 버튼을 눌러 주세요.",

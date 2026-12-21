@@ -1,11 +1,14 @@
 """POST /courses/generate 흐름 (B7).
 
-build_tools → 파이프라인 generate_courses(request, tools) (generate_timeout_sec 안에)
+build_tools → 파이프라인 run_generation(request, tools, deadline_sec=남은 시간) (generate_timeout_sec 안에)
 → 통과한 코스를 서버가 한 번 더 검증
 → 모자라면 예시 코스(fallback_ready) 중 그날 통과하는 것으로 채움 (fallback=true)
 → 그래도 3개가 안 되면 다음 지역으로 다시 (DEMO_REGION이 없을 때만, 시간 안에서)
 → serialize_card → generations 기록.
 예시 코스 대체는 여기서만 한다 (파이프라인 A4는 하지 않는다, contract_draft 4-6).
+AI 파이프라인(generate_courses)은 같은 모듈의 run_generation()으로 부른다.
+남은 시간을 넘겨 파이프라인이 스스로 라운드를 멈추고,
+돌려준 기록(GenerationLog)의 prompt_version·seed·model을 generations에 남긴다.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
 import time
 import uuid
 from collections.abc import Callable
@@ -105,6 +109,20 @@ def load_pipeline() -> tuple[Pipeline, str]:
         return stub_generate_courses, "stub"
 
 
+def _call_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools, remaining: float):
+    """AI 파이프라인이면 같은 모듈의 run_generation(로그·시간 제한 포함)을 부르고, 아니면 그대로 부른다.
+
+    run_generation은 GenerationRun(result, log)을 돌려준다. 남은 시간을 deadline_sec로 넘겨
+    파이프라인이 시간 안에 끝날 라운드만 돌게 한다.
+    """
+    if deps.pipeline_name == "agent":
+        module = sys.modules.get(getattr(deps.pipeline, "__module__", "") or "")
+        run = getattr(module, "run_generation", None)
+        if run is not None:
+            return run(request, tools, deadline_sec=remaining)
+    return deps.pipeline(request, tools)
+
+
 @dataclass
 class GenerateDeps:
     conn: Any  # build_tools에 넘김: psycopg 연결, PlaceRepo, 또는 None(.env의 DB)
@@ -125,18 +143,37 @@ def _check_request(request: GenerateRequest) -> None:
 
 
 def _run_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools,
-                  timeout: float) -> PlanResult:
+                  timeout: float) -> tuple[PlanResult, Any]:
+    """(PlanResult, 파이프라인 기록 또는 None). 시간 제한은 파이프라인에도 넘기고 여기서도 막는다."""
+    remaining = max(timeout, 0.001)
     pool = ThreadPoolExecutor(max_workers=1)
-    fut = pool.submit(deps.pipeline, request, tools)
+    fut = pool.submit(_call_pipeline, deps, request, tools, remaining)
     try:
-        return fut.result(timeout=max(timeout, 0.001))
+        out = fut.result(timeout=remaining)
     except FutureTimeout:
         raise
     except Exception:  # 파이프라인 오류는 예시 코스로 채운다 (로그만)
         log.exception("파이프라인(%s) 실패 — 예시 코스로 채웁니다", deps.pipeline_name)
-        return PlanResult(ok=False, plans=[], attempts=1)
+        return PlanResult(ok=False, plans=[], attempts=1), None
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
+    if isinstance(out, PlanResult):
+        return out, None
+    return out.result, getattr(out, "log", None)
+
+
+def _record_log(row: dict, glog: Any) -> None:
+    """파이프라인 기록에서 generations 칸에 들어가는 것만 옮기고, 나머지는 로그로 남긴다."""
+    if glog is None:
+        return
+    for col in ("model", "prompt_version", "seed"):
+        if getattr(glog, col, None) is not None:
+            row[col] = getattr(glog, col)
+    reason = getattr(glog, "reason", None)
+    notes = getattr(glog, "replan_notes", None) or []
+    if reason or notes:
+        log.info("파이프라인 기록: reason=%s %s llm_calls=%s replan=%s", reason,
+                 getattr(glog, "reason_ko", None) or "", getattr(glog, "llm_calls", None), notes)
 
 
 def _pick(tools: CourseTools, plans: list[PlanDraft], picked: list, seen: set) -> None:
@@ -187,7 +224,7 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         tools = build_tools(snap, request, region=region, travel=deps.travel)
         row.update(region=tools.region, candidates=[c.place_id for c in tools.candidates.candidates])
         try:
-            result = _run_pipeline(deps, request, tools, timeout - (time.monotonic() - t0))
+            result, glog = _run_pipeline(deps, request, tools, timeout - (time.monotonic() - t0))
         except FutureTimeout as e:
             if i == 0:
                 raise fail("GENERATION_TIMEOUT", f"{timeout}s", sec=int(timeout)) from e
@@ -195,6 +232,7 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
 
         picked: list[tuple[PlanDraft, ValidationResult]] = []
         seen: set = set()
+        _record_log(row, glog)
         _pick(tools, result.plans, picked, seen)
         fallback = False
         if len(picked) < CARD_COUNT:

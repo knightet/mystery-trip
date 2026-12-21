@@ -4,6 +4,16 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,19 +21,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.kakao.vectormap.GestureType
 import com.kakao.vectormap.KakaoMap
 import com.kakao.vectormap.KakaoMapReadyCallback
 import com.kakao.vectormap.LatLng
 import com.kakao.vectormap.MapLifeCycleCallback
 import com.kakao.vectormap.MapView
+import com.kakao.vectormap.camera.CameraAnimation
+import com.kakao.vectormap.camera.CameraUpdate
 import com.kakao.vectormap.camera.CameraUpdateFactory
 import com.kakao.vectormap.label.LabelOptions
 import com.kakao.vectormap.label.LabelStyle
@@ -33,6 +53,8 @@ import com.kakao.vectormap.route.RouteLineSegment
 import com.kakao.vectormap.route.RouteLineStyle
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The only file that talks to the Kakao SDK. Compose it only after the SDK has started. */
 @Composable
@@ -45,8 +67,12 @@ internal fun KakaoMapView(
 ) {
     val context = LocalContext.current
     val colors = SecretTheme.colors
+    val beside = with(LocalDensity.current) { BUTTON_DP.dp.roundToPx() }
     val broken by rememberUpdatedState(onBroken)
     var map by remember { mutableStateOf<KakaoMap?>(null) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    // Whoever looks around on the map is not to be pulled back by a change of its size.
+    var lookingAround by remember { mutableStateOf(false) }
 
     val view = remember {
         MapView(context).apply {
@@ -66,6 +92,12 @@ internal fun KakaoMapView(
                     override fun onMapReady(ready: KakaoMap) {
                         ready.isPoiClickable = false
                         ready.isPoiVisible = shopNames
+                        // Keeps the pins out from under the buttons.
+                        ready.setPadding(0, 0, beside, 0)
+                        // North stays up, or there would be no way back to it.
+                        ready.setGestureEnable(GestureType.Rotate, false)
+                        ready.setGestureEnable(GestureType.Tilt, false)
+                        ready.setOnCameraMoveEndListener { _, _, by -> if (by != GestureType.Unknown) lookingAround = true }
                         map = ready
                     }
                 },
@@ -77,15 +109,66 @@ internal fun KakaoMapView(
         onPauseOrDispose { view.pause() }
     }
     LaunchedEffect(map, pins, way) {
+        lookingAround = false
         map?.show(pins, way, context, visited = colors.secret, passedBy = colors.textOff)
     }
-    AndroidView(factory = { view }, modifier)
+    LaunchedEffect(size) {
+        delay(SETTLED) // it is still being pulled larger or smaller
+        if (!lookingAround) map?.showAll(pins, way, context)
+    }
+    Box(modifier) {
+        AndroidView(
+            factory = { view },
+            Modifier
+                .fillMaxSize()
+                .onSizeChanged { size = it },
+        )
+        // At the top, away from the Kakao logo.
+        Column(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(4.dp),
+        ) {
+            fun look(update: CameraUpdate) {
+                lookingAround = true
+                map?.moveCamera(update, CameraAnimation.from(GLIDE))
+            }
+            MapButton(R.drawable.ic_plus, stringResource(R.string.map_closer)) { look(CameraUpdateFactory.zoomIn()) }
+            MapButton(R.drawable.ic_minus, stringResource(R.string.map_farther)) { look(CameraUpdateFactory.zoomOut()) }
+            if (lookingAround) {
+                MapButton(R.drawable.ic_whole, stringResource(R.string.map_whole)) {
+                    lookingAround = false
+                    map?.showAll(pins, way, context)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapButton(@DrawableRes icon: Int, name: String, onClick: () -> Unit) {
+    val colors = SecretTheme.colors
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .size(BUTTON_DP.dp)
+            .padding(4.dp),
+        shape = CircleShape,
+        color = colors.card,
+        contentColor = colors.text,
+        border = BorderStroke(1.dp, colors.line),
+    ) {
+        Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), name, Modifier.size(20.dp)) }
+    }
 }
 
 private const val CLOSE = 15
 private const val PIN_DP = 30
+private const val BUTTON_DP = 48
 private const val LINE_DP = 4
 private const val EDGE_DP = 1.5f
+private const val GLIDE = 200
+private val SETTLED = 120.milliseconds
 
 private fun Way.ends(): List<LatLng> = listOf(LatLng.from(fromLat, fromLng), LatLng.from(toLat, toLng))
 
@@ -116,6 +199,12 @@ private fun KakaoMap.show(pins: List<Pin>, way: Way?, context: Context, visited:
             addLabel(LabelOptions.from(pin.position()).setStyles(LabelStyles.from(style)).setClickable(false))
         }
     }
+    showAll(pins, way, context)
+}
+
+/** Moves the map so that the pins and the way fit on it. */
+private fun KakaoMap.showAll(pins: List<Pin>, way: Way?, context: Context) {
+    val density = context.resources.displayMetrics.density
     val points = pins.map { it.position() } + listOfNotNull(way?.let { LatLng.from(it.toLat, it.toLng) })
     moveCamera(
         if (points.size == 1) CameraUpdateFactory.newCenterPosition(points.first(), CLOSE)

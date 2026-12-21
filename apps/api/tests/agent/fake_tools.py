@@ -37,6 +37,10 @@ class FakeTools:
     validated: list[PlanDraft] = field(default_factory=list)  # validate_plan에 들어온 안 (호출 기록)
     listed: int = 0
     always_fail: bool = False  # True면 첫 장소를 CLOSED로 만들어 항상 실패
+    # place_id → (rule, fix_hint): 그 장소가 코스에 있으면 그 이유로 실패 (예: {"id": ("HOURS", "REORDER")})
+    fail_places: dict[str, tuple[str, str]] = field(default_factory=dict)
+    # (rule, fix_hint): 코스마다 place_id 없이 항상 실패 (예: 귀가 시간 → SHORTEN_STAY)
+    fail_all: tuple[str, str] | None = None
 
     # ---- AgentTools
     def list_candidates(self, request: GenerateRequest) -> list[Candidate]:
@@ -82,7 +86,19 @@ class FakeTools:
                         fix_hint="REPLACE_PLACE",
                     )
                 )
+            elif pid in self.fail_places:
+                rule, hint = self.fail_places[pid]
+                failures.append(
+                    ValidationFailure(
+                        rule=rule, place_id=pid, message_ko=f"{by_id[pid].name}: {rule} 실패", fix_hint=hint
+                    )
+                )
             seen.add(pid)
+        if self.fail_all:
+            rule, hint = self.fail_all
+            failures.append(
+                ValidationFailure(rule=rule, place_id=None, message_ko=f"{rule} 실패", fix_hint=hint)
+            )
         return self._result(plan, by_id, failures)
 
     # ---- 유효한 ValidationResult 만들기
