@@ -235,7 +235,10 @@ def write_db(records: list[dict], transit: list[dict], dsn: str) -> dict:
 
     counts = {"places": 0, "place_hours": 0, "closure_rules": 0, "place_missions": 0, "transit_routes": 0}
     cols = PLACE_COLS + ["lat", "lng", "coord_source", "status"]
-    update = ", ".join(f"{c} = excluded.{c}" for c in PLACE_COLS)
+    # 노션 칸이 비어 있으면 DB에 이미 채운 재료(TourAPI 개요 등, tourapi_overview.py)를 지킨다
+    keep = {"story", "tag_material"}
+    update = ", ".join(f"{c} = coalesce(excluded.{c}, places.{c})" if c in keep else f"{c} = excluded.{c}"
+                       for c in PLACE_COLS)
     # 좌표는 이미 있는 값(B4)을 지키고, 상태는 좌표가 있을 때만 검증완료로 둔다
     place_sql = f"""
         insert into places ({", ".join(cols)}) values ({", ".join("%s" for _ in cols)})

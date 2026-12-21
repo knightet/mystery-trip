@@ -9,6 +9,7 @@
 | 3 | `.venv\Scripts\python -m scripts.ingest.notion_import` | DB에 넣기 (.env의 DATABASE_URL). 다시 돌려도 중복 없음 |
 | 4 | `.venv\Scripts\python -m scripts.ingest.tourapi_coords --manual-only --apply` | data/raw/coords_manual.csv 좌표 넣기 → 노션 '검증 완료'인 곳은 검증완료로 올림 |
 | 4' | `.venv\Scripts\python -m scripts.ingest.tourapi_coords --apply` | TourAPI 승인 뒤 (TOUR_API_KEY, TOUR_API_SEARCH_URL) |
+| 4'' | `.venv\Scripts\python -m scripts.ingest.tourapi_overview --apply` | TourAPI detailCommon2 개요 → places.story (story가 빈 곳만). 받은 글은 data/raw/tour_overview.json에 모아 두고 db_setup이 다시 씀 |
 | 5 | `.venv\Scripts\python -m scripts.ingest.kakao_ids --apply` | kakao_place_id·place_url만 저장 (KAKAO_REST_API_KEY) |
 | 6 | `.venv\Scripts\python -m scripts.ingest.coverage_report --db` | DB 기준 점검 |
 
