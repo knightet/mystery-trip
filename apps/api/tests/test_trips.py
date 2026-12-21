@@ -100,7 +100,9 @@ def test_create_trip_hides_locked_and_open_steps(client, registry, mode):  # noq
     assert trip["region"] == "대전" and trip["reveal_mode"] == mode
     first, *rest = trip["steps"]
     assert first["status"] == "OPEN" and first["tags"]
-    assert set(first) == {"seq", "status", "tags", "planned_arrive_at", "lat", "lng"}  # 안건 3 ②
+    # 안건 3 ② + B9-2 ②'
+    assert set(first) == {"seq", "status", "tags", "planned_arrive_at", "lat", "lng", "bus_numbers"}
+    assert first["bus_numbers"] == []  # "시립미술관 정류장"에는 번호가 없다
     assert first["lat"] is not None
     assert first["tags"] == ["미술관", "추상화"]  # '대전 원도심'은 지역 이름이라 빠짐
     assert all(s == {"seq": s["seq"], "status": "LOCKED"} for s in rest)

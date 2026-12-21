@@ -7,11 +7,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.TripApi
+import com.taetaeso.mysterytrip.data.TripDiary
 import com.taetaeso.mysterytrip.data.attempt
 import com.taetaeso.mysterytrip.data.model.TripSummary
 import kotlinx.coroutines.launch
 
-class SummaryViewModel(private val api: TripApi, private val code: String) : ViewModel() {
+class SummaryViewModel(private val api: TripApi, private val diary: TripDiary, private val code: String) : ViewModel() {
 
     var summary by mutableStateOf<TripSummary?>(null)
         private set
@@ -24,13 +25,15 @@ class SummaryViewModel(private val api: TripApi, private val code: String) : Vie
 
     fun load() {
         failure = null
-        viewModelScope.launch { failure = attempt { summary = api.getTripSummary(code) } }
+        viewModelScope.launch {
+            failure = attempt {
+                val answer = api.getTripSummary(code)
+                diary.finish(code, answer)
+                summary = answer
+            }
+        }
     }
 }
-
-/** Places the traveller really was at; a place passed by has no arrival time. */
-val TripSummary.visited: Int
-    get() = steps.count { it.arrivedAt != null }
 
 /** Every place seen: that earns the badge of the region. */
 val TripSummary.complete: Boolean

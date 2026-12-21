@@ -19,6 +19,7 @@ from app.agent.diversity import (
 )
 from app.agent.llm import FakeLLMClient
 from app.agent.pipeline import run_generation
+from app.agent.planner import food_category
 from app.config import rules
 from app.repo.examples import ExampleCourse
 from tests.agent.conftest import answer, disjoint_plans
@@ -262,13 +263,19 @@ def stops_of(ci_idx: list[tuple[int, int]]):
     return [{"place_id": f"p-{ci}-{i}", "stay_min": 60} for ci, i in ci_idx]
 
 
-def plan_for(theme, k: int, title: str) -> dict:
-    """분위기에 맞는 코스. k가 다르면 장소가 안 겹친다."""
+def plan_for(theme, k: int, title: str, meal: bool = True) -> dict:
+    """분위기에 맞는 코스. k가 다르면 장소가 안 겹친다.
+
+    meal이면 맛집·카페가 없을 때 마지막 장소를 맛집·카페로 바꾼다 (식사 개수 검사).
+    """
     if theme.categories:
         ids = [CATS.index(c) for c in theme.categories]
         picks = [(ci, 2 * k + j) for ci in ids for j in range(2)]
     else:  # 묶음 셋에 퍼뜨리기: 역사, 자연, 액티비티, 맛집 한 곳씩
         picks = [(ci, 4 + k) for ci in (0, 2, 4, 5)]
+    food_idx = CATS.index(food_category())
+    if meal and all(ci != food_idx for ci, _ in picks):
+        picks[-1] = (food_idx, 5)
     return {"region": "대전", "title": title, "focus": [], "stops": stops_of(picks)}
 
 

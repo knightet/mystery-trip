@@ -34,6 +34,26 @@
     <string name="day_pattern">EEE, MMM d</string>
     <string name="language_code">en</string>
 
+    <!-- Home -->
+    <string name="home_headline">A day out to who knows where</string>
+    <string name="home_note">Mystery day trips from Daejeon</string>
+    <string name="home_start">Start a journey</string>
+    <string name="home_start_note">Your day of mystery begins here</string>
+    <string name="home_going_on">Journey under way</string>
+    <string name="home_going_on_note">Your trip is still going on</string>
+    <string name="home_at_place">You are at stop %1$d</string>
+    <string name="home_all_passed">All stops are behind you</string>
+    <string name="home_go_on">Continue</string>
+    <string name="home_trip_to">Trip to %1$s</string>
+    <string name="home_past">Past journeys</string>
+    <string name="home_past_note">%1$s · places visited: %2$d</string>
+    <string name="home_how">How it works</string>
+    <string name="home_how_1">Set only the people, budget and time</string>
+    <string name="home_how_2">Pick one of three hats</string>
+    <string name="home_how_3">Follow keywords to the next place</string>
+    <string name="home_how_4">Arrive to reveal the place and its mission</string>
+    <string name="home_how_5">The app keeps an eye on your last ride home</string>
+
     <!-- Start -->
     <string name="start_headline">What kind of day would you like?</string>
     <string name="start_note">Tell us a little. We pick the course and keep the destination secret.</string>
@@ -148,11 +168,11 @@
 
     <!-- Summary -->
     <string name="summary_headline">Mystery Trip complete!</string>
-    <string name="summary_headline_partly">That was today\'s trip</string>
-    <string name="summary_visited">%1$s, places visited: %2$d</string>
+    <string name="summary_headline_partly">Trip finished</string>
+    <string name="summary_visited">%1$s in %2$s, places visited: %3$d</string>
     <string name="summary_badge">%1$s badge</string>
     <string name="summary_cost">Transport and admission</string>
-    <string name="summary_places">Today\'s places</string>
+    <string name="summary_places">Places of the day</string>
     <string name="summary_notes">What you wrote</string>
     <string name="summary_stamp">Stamp earned</string>
     <string name="summary_not_visited">Skipped</string>
