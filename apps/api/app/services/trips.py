@@ -2,7 +2,7 @@
 
 숨김 규칙 (reveal-rules 스킬, 12/20 안건 3 기본안 ②):
 - LOCKED: seq·status만 (이름·좌표·하차 정류장·태그·미션 키 없음)
-- OPEN: 태그·도착 예정 시각·좌표만 (이름·하차 정류장·미션 키 없음)
+- OPEN: 태그·도착 예정 시각·좌표·탈 버스 번호만 (이름·하차 정류장·미션 키 없음)
 - ARRIVED / DONE / SKIPPED: 이름·하차 정류장·카카오 링크·미션까지
 단계 숨김은 serialize_public_step 한 곳에서만 한다. 요약은 끝났거나 leave_last_place_by가 지난 뒤에만.
 사용자 위치는 반경 안인지만 보고 버린다 (저장·로그 안 함).
@@ -26,6 +26,7 @@ from app.clock import KST, now_kst
 from app.errors import ApiError
 from app.repo.places import PlaceRepo
 from app.repo.trips import ShareCodeTaken, StepRecord, TripRecord, TripRepo
+from app.services.bus_numbers import bus_numbers
 from app.services.photo import JudgeFn, Photo, judge
 from app.services.step_content import TagsFn, build_step_content
 
@@ -57,7 +58,9 @@ def serialize_public_step(s: StepRecord) -> dict:
     out = {"seq": s.seq, "status": s.status, "tags": list(s.tags),
            "planned_arrive_at": _iso(s.planned_arrive_at)}
     if s.status == "OPEN":
-        out.update(lat=s.lat, lng=s.lng)  # 안건 3 기본안 ②: 열린 단계는 좌표만
+        out.update(lat=s.lat, lng=s.lng)  # 안건 3 기본안 ②: 열린 단계는 좌표
+        # B9-2 ②': 탈 버스 번호만 (하차 정류장 이름·거리·주소는 도착 전 숨김)
+        out["bus_numbers"] = bus_numbers(s.alight_stop, s.name)
         return out
     out.update(
         name=s.name, lat=s.lat, lng=s.lng, alight_stop=s.alight_stop, kakao_place_url=s.kakao_place_url,
