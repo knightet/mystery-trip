@@ -117,3 +117,17 @@ def test_reimport_keeps_story_and_source_notes():
     assert "note = excluded.note" not in sql
     assert all(p in sql for p in KEEP_NOTE_PREFIXES)
     assert "name = excluded.name" in sql  # 나머지 칸은 노션 값
+
+
+def test_month_day_list_closure():
+    p = place(hours="08:00~18:00, 매월 10·20·30일 휴무")
+    recs, fails, _ = build([p], [theme(["맛집·카페"])], REGIONS, CATS)
+    assert [c["month_days"] for c in recs[0]["closures"] if c["rule_type"] == "month_days"] == [[10, 20, 30]]
+    assert fails == []
+
+
+def test_extra_regions_only_when_asked():
+    # regions.json 밖 지역(v1)은 --extra-regions로 넘긴 목록에 있을 때만 들어간다
+    p = place(r="논산")
+    assert build([p], [theme(["역사·유산"])], REGIONS, CATS)[0] == []
+    assert len(build([p], [theme(["역사·유산"])], REGIONS + ["논산"], CATS)[0]) == 1
