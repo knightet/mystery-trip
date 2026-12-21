@@ -39,6 +39,7 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 |---|---|---|---|
 | `DATABASE_URL` | Render Environment | Supabase Session pooler 주소 (로컬 .env와 같은 값) | 개발용 가짜 장소로 돈다. **데모에는 꼭 필요** |
 | `TMAP_APP_KEY` | Render Environment | TMAP 대중교통 키 | 거리 추정만 쓴다 (`transit_is_estimate`=true) |
+| `ODSAY_API_KEY` | Render Environment | ODsay **서버** 키 (B9-2 열린 단계 길 안내) | 길 안내가 `available=false`(NO_KEY)로 답하고 앱은 점선으로 그린다. 700m 이하는 도보 추정 |
 | `LLM_API_KEY` | Render Environment | LLM 키 (A 파이프라인이 씀) | 지금은 임시 조합기가 돌아 영향 없음 |
 | `LLM_MODEL` | Render Environment | 모델 이름 (코드에 쓰지 않음) | 위와 같음 |
 | `ADMIN_TOKEN` | Render Environment | 관리용 토큰 (관리 API가 생기면 씀) | 지금은 영향 없음 |
@@ -46,10 +47,29 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 | `DEMO_REGION` | Render Environment | 데모 지역 이름 (예: `대전`). 있으면 이 지역만 고른다 | 켜진 지역 중 seed로 고른다 |
 | `PYTHON_VERSION` | render.yaml에 값까지 있음 | 3.11.9 | — |
 
-- 서버에 넣지 않는 키: `KAKAO_REST_API_KEY`, `TOUR_API_KEY`, `TOUR_API_SEARCH_URL`, `SUPABASE_*`, `ODSAY_API_KEY`는
+- 서버에 넣지 않는 키: `KAKAO_REST_API_KEY`, `TOUR_API_KEY`, `TOUR_API_SEARCH_URL`, `SUPABASE_*`는
   지금 데이터 가져오기 스크립트(로컬)만 쓰거나 서버 코드가 아직 안 쓴다. 서버 코드가 쓰기 시작하면 이 표와 `render.yaml`에 이름을 더한다.
 - 값을 비워 둬도 되는지 Render 문서에 적혀 있지 않다. 처음 만들 때 빈 칸이 안 되면 그 변수는 지우고 만든 뒤 Environment 탭에서 더한다.
 - `DEMO_DATE` 형식이 틀리면(예: `12/23`) 요청마다 오류가 난다. `2026-12-23`처럼 쓴다.
+
+### ODsay 키 받기 (B9-2, 태희 님이 할 일)
+
+길 안내(`GET /api/v1/trips/{code}/steps/{seq}/route`)가 쓰는 키다. 키 값은 Render와 로컬 `.env`에만 넣는다.
+
+1. https://lab.odsay.com 회원가입 → Application → **애플리케이션 등록**.
+   - 서비스 유형 **Basic**(무료, 개인·학생·5인 이하 스타트업). 제한 호출수는 **하루 30건**이다 (이용약관 표, 12/21 확인).
+   - 서비스 플랫폼은 **서버**를 고른다. 서버 키는 **IP 등록**이 필요하다 (플랫폼마다 키 1개, IP는 최대 5개).
+2. Render 출구 IP 확인: Render 대시보드 → `mystery-trip-api` 서비스 → 오른쪽 위 **Connect** → **Outbound** 탭.
+   - 같은 지역(singapore) 서비스가 함께 쓰는 IP 범위(CIDR, 예: `x.x.x.0/24`)가 나온다.
+   - 범위를 ODsay가 받는지는 ODsay 문서에 없다. 받지 않으면 ODsay 문의(구매문의) 또는 Render 유료 고정 IP(Dedicated IPs)가 필요하다.
+   - 로컬에서 시험할 때는 내 공인 IP도 같이 등록한다 (5개 안에서).
+3. 내 애플리케이션 → 개요의 **서버 키**를 복사해 Render Environment `ODSAY_API_KEY`와 로컬 `.env`에 넣는다.
+   - IP 설정을 바꾸면 반영까지 최대 1분 걸린다 (ODsay 가이드).
+4. 확인 (하루 30건 중 2건 씀): `.venv\Scripts\python -m scripts.smoke_route`
+   - `available: true`면 끝. `UPSTREAM_ERROR`면 키·IP 등록을 다시 본다.
+   - 앱은 길 안내 경로 근처에 `attribution`("powered by www.ODsay.com")을 보여 줘야 한다 (ODsay 상표사용가이드).
+- 한도: 길 안내 한 번 = 2건(길찾기 + 경로선). 같은 구간은 서버 메모리에 30분 두고 다시 부르지 않는다.
+  하루 한도(`rules.json odsay_daily_cap`)를 넘으면 `available=false`(LIMIT). 더 쓰려면 Flex(후불 건당 25원) 등으로 바꾸고 cap을 고친다.
 
 ## 데모 날짜로 체험하기 (대전 근처가 아니어도)
 

@@ -21,6 +21,8 @@ services:
         sync: false
       - key: TMAP_APP_KEY
         sync: false
+      - key: ODSAY_API_KEY  # B9-2 길 안내 (ODsay 서버 키)
+        sync: false
       - key: LLM_API_KEY
         sync: false
       - key: LLM_MODEL

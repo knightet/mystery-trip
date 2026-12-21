@@ -107,7 +107,29 @@ def get_trip_deps():
 
     fn, _ = load_tags_fn()
     trips = PgTripRepo() if database_url() else _memory_trips()
-    return TripDeps(trips=trips, places=get_place_repo(), tags_fn=fn, photo_judge=load_judge_fn())
+    return TripDeps(trips=trips, places=get_place_repo(), tags_fn=fn, photo_judge=load_judge_fn(),
+                    route=_route_service(), terminal_points=_terminal_points())
+
+
+@lru_cache
+def _route_service():
+    """B9-2 길 안내. ODSAY_API_KEY가 없어도 만든다 (700m 이하 도보 추정은 되고, 나머지는 NO_KEY)."""
+    import os
+
+    from app import config
+    from app.transit.odsay import OdsayClient
+    from app.transit.route import RouteService
+
+    key = os.getenv("ODSAY_API_KEY", "").strip()
+    client = OdsayClient(key, config.rules()["route_timeout_sec"]) if key else None
+    return RouteService(client)
+
+
+@lru_cache
+def _terminal_points():
+    from app.transit import load_terminal_points
+
+    return load_terminal_points()
 
 
 TripDepsDep = Annotated[object, Depends(get_trip_deps)]
@@ -178,6 +200,14 @@ async def submit_mission(code: str, seq: Seq, request: Request, deps: TripDepsDe
                                        body.action, body.answer, photo)
     finally:
         del photo  # 판정이 끝나면 바로 버린다
+
+
+@router.get("/trips/{code}/steps/{seq}/route")
+def step_route(code: str, seq: Seq, deps: TripDepsDep) -> dict:
+    """열린 단계 길 안내 (B9-2). 사용자 위치는 받지 않는다."""
+    from app.services import trips
+
+    return trips.step_route(deps, code, seq)
 
 
 @router.post("/trips/{code}/advance")
