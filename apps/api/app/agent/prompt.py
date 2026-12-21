@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
+from datetime import date
 
 from agent_io import Candidate, GenerateRequest
 
@@ -96,11 +97,22 @@ def candidates_json(candidates: list[Candidate]) -> str:
     return json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
 
 
-def intensity_info(code: str) -> tuple[str, int]:
+def _intensity_row(code: str) -> dict:
     for row in load("intensity.json")["intensities"]:
         if row["code"] == code:
-            return row["name_ko"], row["place_count"]
+            return row
     raise ValueError(f"알 수 없는 일정 강도: {code}")
+
+
+def intensity_info(code: str) -> tuple[str, int]:
+    row = _intensity_row(code)
+    return row["name_ko"], row["place_count"]
+
+
+def sunset_time(trip_date: date) -> str:
+    """요청 날짜의 달로 고른 일몰 시각. 그 달 값이 없으면 sunset_default."""
+    r = rules()
+    return r["sunset_by_month"].get(str(trip_date.month), r["sunset_default"])
 
 
 def build_values(
@@ -109,14 +121,22 @@ def build_values(
     region: str,
     extra: dict[str, str] | None = None,
 ) -> dict[str, str]:
-    intensity_name, place_count = intensity_info(request.intensity)
+    row = _intensity_row(request.intensity)
+    intensity_name, place_count = row["name_ko"], row["place_count"]
+    r = rules()
     values = {
         "app_name": APP_NAME,
         "region": region,
         "intensity": intensity_name,
         "place_count": str(place_count),
         "plan_count": str(PLAN_COUNT),
-        "max_overlap_ratio": str(rules()["max_overlap_ratio"]),
+        "stay_min_low": str(row["stay_min_low"]),
+        "stay_min_high": str(row["stay_min_high"]),
+        "meal_count_min": str(r["meal_count_min"]),
+        "lunch_start": r["lunch_start"],
+        "lunch_end": r["lunch_end"],
+        "sunset_time": sunset_time(request.trip_date),
+        "max_overlap_ratio": str(r["max_overlap_ratio"]),
         "party_male": str(request.male_count),
         "party_female": str(request.female_count),
         "party_type": party_type(request.male_count, request.female_count),
