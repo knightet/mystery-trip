@@ -1,0 +1,259 @@
+"""서버 ↔ AI 파이프라인 모양 (docs/contract_draft.md 4장).
+
+- 서버(B5·B6·B7·B9)와 AI 파이프라인(A)은 이 모델만 주고받는다.
+- 시각은 KST(+09:00)가 붙은 datetime, 금액은 원 단위 정수(1인 기준).
+- 모르는 칸은 받지 않는다(extra="forbid"): 모양이 어긋나면 바로 오류로 드러나게.
+- Python 3.10 호환.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal, Protocol
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+Intensity = Literal["HARD", "NORMAL", "RELAXED"]
+RevealMode = Literal["FULL", "PARTIAL", "RANDOM"]
+Lang = Literal["ko", "en"]
+MissionType = Literal["사진", "찾기", "퀴즈", "구매·체험", "기록", "게임"]
+FailureRule = Literal["CLOSED", "HOURS", "RETURN", "BUDGET", "TRAVEL", "POOL"]
+FixHint = Literal["REPLACE_PLACE", "DROP_PLACE", "REORDER", "SHORTEN_STAY", "START_EARLIER"]
+TimelineKind = Literal["MOVE", "STAY"]
+TravelProvider = Literal["estimate", "tmap"]
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# ---------- 요청 ----------
+
+
+class GenerateRequest(_Model):
+    """POST /courses/generate 요청과 같은 칸 (contract_draft 2-1). 지역·테마는 없다."""
+
+    male_count: int = Field(ge=0)
+    female_count: int = Field(ge=0)
+    budget_per_person: int = Field(ge=0)
+    trip_date: date
+    depart_after: AwareDatetime
+    return_by: AwareDatetime
+    intensity: Intensity
+    reveal_mode: RevealMode
+    seed: int | None = None
+    lang: Lang = "ko"
+
+    @model_validator(mode="after")
+    def _party_not_empty(self) -> GenerateRequest:
+        if self.male_count + self.female_count < 1:
+            raise ValueError("male_count + female_count must be >= 1")
+        return self
+
+
+# ---------- 후보 ----------
+
+
+class OpenWindow(_Model):
+    """그 날짜에 여는 구간."""
+
+    open_at: AwareDatetime
+    close_at: AwareDatetime
+    last_entry_at: AwareDatetime | None = None
+
+
+class Candidate(_Model):
+    """list_candidates 결과 한 줄 (4-1)."""
+
+    place_id: str
+    name: str
+    region: str
+    categories: list[str] = Field(min_length=1, max_length=2)
+    hidden_level: int = Field(ge=1, le=3)
+    indoor: bool
+    local_shop: bool
+    stay_min: int = Field(ge=0)
+    fee_adult: int = Field(ge=0)
+    # 검증완료 장소는 좌표가 있어야 하지만, 좌표 입력(B4) 전 예시는 null이다.
+    lat: float | None
+    lng: float | None
+    open_windows: list[OpenWindow]
+    always_open: bool
+    score: float
+    tag_material: str | None = None
+
+
+# ---------- 조합안 ----------
+
+
+class PlanStop(_Model):
+    place_id: str
+    stay_min: int = Field(ge=0)
+
+
+class PlanDraft(_Model):
+    """LLM 조합 결과 한 안 (4-2). stops는 방문 순서대로, 개수 = intensity 장소 수."""
+
+    region: str
+    title: str
+    stops: list[PlanStop] = Field(min_length=1)
+
+
+# ---------- 검증 ----------
+
+
+class ValidationFailure(_Model):
+    rule: FailureRule
+    place_id: str | None
+    message_ko: str
+    fix_hint: FixHint
+
+
+class TimelineItem(_Model):
+    kind: TimelineKind
+    place_id: str | None = None
+    from_id: str | None = None
+    to_id: str | None = None
+    mode: str | None = None
+    start_at: AwareDatetime
+    end_at: AwareDatetime
+    is_estimate: bool
+
+
+class ValidationCost(_Model):
+    """1인 기준. total = transit + admission + food_estimate (검증용, 카드에는 food_estimate 없음)."""
+
+    transit: int = Field(ge=0)
+    admission: int = Field(ge=0)
+    food_estimate: int = Field(ge=0)
+    total: int = Field(ge=0)
+    is_estimate: bool
+
+
+class ValidationResult(_Model):
+    """validate_plan 결과 (4-3). failures가 비면 passed=true."""
+
+    passed: bool
+    failures: list[ValidationFailure]
+    timeline: list[TimelineItem]
+    cost: ValidationCost
+    leave_last_place_by: AwareDatetime
+    return_alert_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _passed_matches_failures(self) -> ValidationResult:
+        if self.passed != (len(self.failures) == 0):
+            raise ValueError("passed must be true exactly when failures is empty")
+        return self
+
+
+# ---------- 이동 ----------
+
+
+class TravelLeg(_Model):
+    """get_travel 결과 (4-4, 제안). from_id·to_id는 place_id 또는 'terminal:대전역' 같은 터미널 키."""
+
+    from_id: str
+    to_id: str
+    mode: str
+    minutes: int = Field(ge=0)
+    distance_m: int = Field(ge=0)
+    fare: int = Field(ge=0)
+    depart_at: AwareDatetime
+    arrive_at: AwareDatetime
+    provider: TravelProvider
+    is_estimate: bool
+
+
+# ---------- 파이프라인 결과 ----------
+
+
+class PlanResult(_Model):
+    """generate_courses 결과 (4-6). ok=false면 서버(B7)가 예시 코스로 채운다."""
+
+    ok: bool
+    plans: list[PlanDraft]
+    checks: list[ValidationResult] = Field(default_factory=list)
+    failures: list[ValidationResult] = Field(default_factory=list)
+    attempts: int = Field(ge=0)
+
+
+# ---------- 태그·미션 ----------
+
+
+class MissionMaterial(_Model):
+    """place_missions 한 줄."""
+
+    type: MissionType
+    prompt_material: str
+    answer: str | None = None
+    answer_verified: bool = False
+
+
+class StepMaterial(_Model):
+    """make_tags_missions 입력 한 단계 (4-6). 서버 B9가 DB에서 채운다."""
+
+    seq: int = Field(ge=1)
+    place_id: str
+    categories: list[str] = Field(min_length=1, max_length=2)
+    tag_material: str | None = None
+    story: str | None = None
+    missions: list[MissionMaterial] = Field(default_factory=list)
+
+
+class Mission(_Model):
+    """계약(openapi Mission)과 같은 모양."""
+
+    mission_id: str
+    type: MissionType
+    prompt: str
+    skippable: bool = True
+
+
+class StepTagsMissions(_Model):
+    """make_tags_missions 출력 한 단계: tags와 missions (lang 한 언어)."""
+
+    seq: int = Field(ge=1)
+    tags: list[str]
+    missions: list[Mission]
+
+
+# ---------- 도구 3개 입출력 (4-4) ----------
+
+
+class ListCandidatesInput(_Model):
+    request: GenerateRequest
+
+
+class ListCandidatesOutput(_Model):
+    """한 지역의 후보."""
+
+    candidates: list[Candidate]
+
+
+class GetTravelInput(_Model):
+    from_id: str
+    to_id: str
+    depart_at: AwareDatetime
+
+
+GetTravelOutput = TravelLeg
+
+
+class ValidatePlanInput(_Model):
+    """plan 하나만. trip_date·예산·인원·return_by는 서버가 tools를 만들 때 묶어 넣는다."""
+
+    plan: PlanDraft
+
+
+ValidatePlanOutput = ValidationResult
+
+
+class AgentTools(Protocol):
+    """generate_courses(request, tools)에 넘기는 도구 묶음."""
+
+    def list_candidates(self, request: GenerateRequest) -> list[Candidate]: ...
+
+    def get_travel(self, from_id: str, to_id: str, depart_at: AwareDatetime) -> TravelLeg: ...
+
+    def validate_plan(self, plan: PlanDraft) -> ValidationResult: ...

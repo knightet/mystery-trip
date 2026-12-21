@@ -1,0 +1,8 @@
+{
+  "_note": "일정 강도별 장소 수 (기획서 3-6 '제안, 확정 전', docs/spec.md 3장, docs/rules_defaults.md). name_en은 제안.",
+  "intensities": [
+    { "code": "HARD", "name_ko": "빡세게", "name_en": "Packed", "place_count": 5 },
+    { "code": "NORMAL", "name_ko": "보통", "name_en": "Normal", "place_count": 4 },
+    { "code": "RELAXED", "name_ko": "여유", "name_en": "Relaxed", "place_count": 3 }
+  ]
+}
