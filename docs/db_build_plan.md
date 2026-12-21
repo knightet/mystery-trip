@@ -1,7 +1,7 @@
 # DB 구축안 v0 (db_build_plan)
 
 - 작성: 2026-12-20, 이태희(B) 요청으로 정리. 코드는 2026-12-21 02:00 KST 이후에 쓴다.
-- 기준 문서: 노션 "Secret Trip 최종 기획서"(12/18), docs/schema_draft.md(12/20 15:33), docs/decisions.md.
+- 기준 문서: 노션 "Mystery Trip 최종 기획서"(12/18), docs/schema_draft.md(12/20 15:33), docs/decisions.md.
 - 이 문서는 "무엇을 어떤 순서로 넣고, 무엇이 막혀 있는지"만 적는다. 테이블·칸 정의는 docs/schema_draft.md를 따른다.
 - 숫자는 12/20 노션 📍 장소 풀 직접 조회 값이다 (v0 5개 지역만).
 

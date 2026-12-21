@@ -96,3 +96,49 @@ def test_picks_win_over_search_and_bad_rows_dropped(tmp_path):
     assert done[0]["coord_source"] == "tourapi"
     assert done[0]["source_url"] == "TourAPI contentid=1796079"
     assert (round(done[0]["lat"], 4), round(done[0]["lng"], 4)) == (36.3277, 127.4272)
+
+
+def test_kakao_loose_match_must_start_with_our_name():
+    """이름이 가운데 들어 있기만 한 가게는 고르지 않는다 (청주 상당산성 → 근처 카페로 잡힌 사고)."""
+    addr = "충북 청주시 상당구 산성동 1"
+    cafe = {"id": "1", "place_name": "컵넛 청주상당산성점", "address_name": addr, "place_url": "u1"}
+    doc, _ = kakao_ids.match_kakao("청주 상당산성", "청주", [cafe])
+    assert doc is None
+    boat = {"id": "2", "place_name": "부여백마강유람선", "address_name": "충남 부여군 부여읍 구교리 1",
+            "place_url": "u2"}
+    doc, _ = kakao_ids.match_kakao("백마강 유람선(구드래나루터)", "부여", [boat])
+    assert doc["id"] == "2"  # 지역 이름 머리는 떼고 비교
+
+
+def test_relink_only_when_coords_match():
+    """좌표는 있는데 출처 메모가 지워진 장소: 다시 찾은 결과의 좌표가 DB 좌표와 같을 때만 출처를 잇는다."""
+    def fetch(_):
+        return fixture("tourapi_search_gapsa.json")
+
+    same = {"name": "갑사·오리숲", "region": "공주", "lat": 36.3727, "lng": 127.1897}
+    moved = {**same, "lat": 36.4}
+    linked, missed = tourapi_coords.relink([same, moved], fetch, {})
+    assert [d["source_url"] for d in linked] == ["TourAPI contentid=100001"]
+    assert missed == [{"name": "갑사·오리숲", "region": "공주", "reason": "좌표가 다른 결과"}]
+
+
+def test_kakao_picks_win_without_search(tmp_path):
+    """사람이 고른 id가 검색보다 먼저다. 쉼표 든 이름은 따옴표로, 숫자 아닌 id는 버린다."""
+    pick = tmp_path / "kakao_pick.csv"
+    pick.write_text(
+        "name,region,kakao_place_id\n"
+        '"온천칼국수 (봉명동, 물총칼국수)",대전,27392262\n'
+        "이상한 줄,대전,abc\n",
+        encoding="utf-8",
+    )
+    picks = kakao_ids.load_picks(pick)
+    assert picks == {("온천칼국수 (봉명동, 물총칼국수)", "대전"): "27392262"}
+
+    def no_search(*_):
+        raise AssertionError("고른 곳은 검색하지 않는다")
+
+    name = "온천칼국수 (봉명동, 물총칼국수)"
+    done, review = kakao_ids.resolve([{"name": name, "region": "대전"}], no_search, picks)
+    assert done == [{"name": name, "region": "대전", "kakao_place_id": "27392262",
+                     "kakao_place_url": "http://place.map.kakao.com/27392262"}]
+    assert review == []
