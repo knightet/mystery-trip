@@ -14,6 +14,8 @@ from agent_io import AgentTools, Candidate, GenerateRequest, PlanDraft, PlanResu
 from app import config
 
 FOOD = "맛집·카페"
+# 임시 조합기는 LLM이 아니라서 카드마다 무작위 조합을 더 많이 시도한다 (검증은 코드라 싸다)
+SEARCH_PER_CARD = 40
 
 
 def place_count(intensity: str) -> int:
@@ -46,8 +48,8 @@ def stub_generate_courses(request: GenerateRequest, tools: AgentTools) -> PlanRe
         return PlanResult(ok=False, plans=[], attempts=1)
     region = cands[0].region
     for k in range(3):
-        for t in range(tries):
-            attempts = max(attempts, t + 1)
+        for t in range(SEARCH_PER_CARD):
+            attempts = min(tries, max(attempts, t + 1))  # 보고하는 시도 횟수는 max_retries까지만
             food = foods[(k + t + rng.randrange(len(foods))) % len(foods)]
             pick = sorted(others, key=lambda c: (used.get(c.place_id, 0), rng.random()))[: n - 1]
             plan = _plan(region, k, food, pick, request.depart_after)

@@ -180,6 +180,10 @@ def test_no_course_error_shape_and_record(client, registry):
     assert err["code"] == "NO_COURSE" and err["message_ko"] and err["message_en"]
     assert component_validator(registry, "Error").is_valid(err)
     assert [row["error_code"] for row in client.deps.store.rows.values()] == ["NO_COURSE"]
+    # generations.attempts·fallback은 not null — 실패 기록에도 값이 있어야 DB에 남는다
+    for row in client.deps.store.rows.values():
+        assert isinstance(row["attempts"], int) and row["attempts"] >= 1
+        assert row["fallback"] is False
 
 
 def test_pipeline_exception_falls_back(client, repo):

@@ -151,6 +151,9 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
                  "model": os.getenv("LLM_MODEL") if deps.pipeline_name == "agent" else deps.pipeline_name}
 
     def fail(code: str, detail: str, **fmt) -> ApiError:
+        # generations.attempts·fallback은 not null이라, 실패 기록에도 값을 넣는다 (빠지면 기록이 남지 않았다)
+        row.setdefault("attempts", 1)
+        row.setdefault("fallback", False)
         row.update(error_code=code, duration_ms=int((time.monotonic() - t0) * 1000))
         try:
             deps.store.save(row)
@@ -183,6 +186,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         _pick(tools, examples, picked, seen)
         fallback = len(picked) > before
     if len(picked) < CARD_COUNT:
+        row.update(plans=_dump(p for p, _ in picked), checks=_dump(c for _, c in picked),
+                   attempts=min(max(result.attempts, 1), rules["max_retries"]), fallback=fallback)
         raise fail("NO_COURSE", f"{tools.region} 통과 {len(picked)}개 (파이프라인 ok={result.ok})")
 
     places = {p.id: p for p in tools.repo.places(verified_only=False)}

@@ -82,6 +82,7 @@ def test_endpoint_uses_repo(registry):
 
 def test_endpoint_without_database_uses_dev_data(monkeypatch, registry):
     monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr("app.db.load_dotenv", lambda *a, **k: False)  # .env가 있는 PC에서도 DB 없이
     res = TestClient(app).get("/api/v1/regions")
     assert res.status_code == 200
     assert not list(component_validator(registry, "RegionsResponse").iter_errors(res.json()))

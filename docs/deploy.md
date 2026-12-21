@@ -7,12 +7,14 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 
 | 무엇 | 주소 | 로그인 |
 |---|---|---|
-| 서버 상태 | `<배포 주소>/health` | 필요 없음 |
-| API 문서 (FastAPI 자동 문서) | `<배포 주소>/docs` | 필요 없음 |
+| 서버 상태 | https://mystery-trip-api.onrender.com/health | 필요 없음 |
+| API 문서 (FastAPI 자동 문서) | https://mystery-trip-api.onrender.com/docs | 필요 없음 |
+| 지역 목록 | https://mystery-trip-api.onrender.com/api/v1/regions | 필요 없음 |
 | API 계약 원본 | 저장소의 `packages/contracts/openapi.yaml` | — |
 
-- `<배포 주소>`는 Render가 첫 배포 때 정해 준다 (보통 `https://<서비스 이름>.onrender.com` 모양).
-  **첫 배포가 끝나면 이 표의 `<배포 주소>`를 실제 주소로 바꾸고**, 같은 두 주소를 B12 README 링크 목록에 넘긴다.
+- 배포 주소는 `https://mystery-trip-api.onrender.com` 이다 (12/21 첫 배포, 지역 singapore). 아래 명령의 `<배포 주소>`도 이 값이다.
+  같은 주소들을 B12 README 링크 목록에 넣는다.
+- 무료 서버라 15분 동안 요청이 없으면 잠들고, 다음 첫 요청은 1분쯤 걸린다. 데모 직전에 `/health`를 한 번 열어 둔다.
 - `/docs`는 서버 코드에서 자동으로 만든 문서다. 팀이 합의한 계약 원본은 `openapi.yaml`이다.
 - API는 `/api/v1` 아래에 있다 (예: `POST /api/v1/courses/generate`). `/health`는 Render 상태 확인용으로 루트에도 있다.
 
