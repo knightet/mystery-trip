@@ -297,3 +297,29 @@ def test_request_date_must_match(client):
     b["trip_date"] = str(date(2026, 12, 23))
     r = client.post("/api/v1/courses/generate", json=b)
     assert r.status_code == 422 and r.json()["code"] == "VALIDATION_ERROR"
+
+
+# ---------------------------------------------------------------- 파이프라인 고르기 (안전장치)
+def test_without_llm_settings_uses_stub_even_if_agent_exists(monkeypatch):
+    from app.services import generate as gen
+
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_MODEL", "some-model")
+    assert gen.load_pipeline()[1] == "stub"
+    monkeypatch.setenv("LLM_API_KEY", "x")
+    monkeypatch.setenv("LLM_MODEL", "fake")
+    assert gen.load_pipeline()[1] == "stub"
+
+
+def test_with_llm_settings_tries_agent_pipeline(monkeypatch):
+    import sys
+    import types
+
+    from app.services import generate as gen
+
+    monkeypatch.setenv("LLM_API_KEY", "x")
+    monkeypatch.setenv("LLM_MODEL", "some-model")
+    fake = types.ModuleType("app.agent.pipeline")
+    fake.generate_courses = lambda request, tools: None
+    monkeypatch.setitem(sys.modules, "app.agent.pipeline", fake)
+    assert gen.load_pipeline() == (fake.generate_courses, "agent")

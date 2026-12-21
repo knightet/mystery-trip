@@ -76,8 +76,22 @@ class PgGenerationStore:
 
 
 # ---------------------------------------------------------------- 파이프라인 고르기
+def llm_configured() -> bool:
+    """실제 LLM을 쓸 준비가 됐나: LLM_MODEL(가짜 'fake' 아님)과 LLM_API_KEY가 둘 다 있다."""
+    model = os.getenv("LLM_MODEL", "").strip()
+    return bool(model) and model != "fake" and bool(os.getenv("LLM_API_KEY", "").strip())
+
+
 def load_pipeline() -> tuple[Pipeline, str]:
-    """소영 님 app.agent.pipeline.generate_courses가 있으면 그것, 없으면 임시 조합기."""
+    """소영 님 app.agent.pipeline.generate_courses가 있고 LLM 설정이 있으면 그것, 아니면 임시 조합기.
+
+    안전장치: 파이프라인 코드가 들어와도 LLM 키·모델이 없으면 AI가 코스를 못 만들어
+    예시 코스·NO_COURSE만 나간다. 그래서 키가 들어오기 전까지는 임시 조합기를 쓴다.
+    """
+    if not llm_configured():
+        from app.services.stub_planner import stub_generate_courses
+
+        return stub_generate_courses, "stub"
     try:
         from app.agent.pipeline import generate_courses  # type: ignore[import-not-found]
 
