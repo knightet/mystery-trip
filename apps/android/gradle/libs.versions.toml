@@ -9,6 +9,7 @@ navigation = "2.9.5"
 serializationJson = "1.9.0"
 coroutines = "1.10.2"
 junit = "4.13.2"
+kakaoMaps = "2.15.2"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -23,6 +24,7 @@ compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview"
 compose-material3 = { module = "androidx.compose.material3:material3" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serializationJson" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+kakao-maps = { module = "com.kakao.maps.open:android", version.ref = "kakaoMaps" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]

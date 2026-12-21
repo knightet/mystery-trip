@@ -5,6 +5,8 @@
     <string name="step_progress">%1$d of %2$d stops behind you</string>
     <string name="last_ride_later">We are watching the last ride home</string>
     <string name="last_ride_now">Time to head back</string>
+    <string name="map_places">Map of the places so far: %1$s</string>
+    <string name="map_failed">The map could not be loaded. Everything else still works</string>
     <string name="last_ride_leave_by">Leave the last stop by %1$s</string>
     <string name="loading">Loading</string>
     <string name="loading_failed">We could not load this</string>
