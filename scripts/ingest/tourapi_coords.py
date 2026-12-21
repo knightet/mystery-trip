@@ -161,11 +161,11 @@ def apply_db(done: list[dict], dsn: str) -> dict:
     import psycopg
 
     n = 0
-    with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+    with psycopg.connect(dsn, prepare_threshold=None) as conn, conn.cursor() as cur:
         for d in done:
             cur.execute(
                 """update places set lat = %s, lng = %s, coord_source = %s,
-                       note = concat_ws('; ', nullif(note, ''), %s)
+                       note = concat_ws('; ', nullif(note, ''), %s::text)
                    where name = %s and region = %s and lat is null""",
                 [d["lat"], d["lng"], d["coord_source"], f"좌표 출처: {d['source_url']} ({d['checked_at']})",
                  d["name"], d["region"]],
@@ -185,7 +185,7 @@ def load_targets(args, dsn: str | None) -> list[dict]:
                 for r in data["places"] if r["place"]["lat"] is None and r["place"]["status"] != "제외"]
     import psycopg
 
-    with psycopg.connect(dsn) as conn:
+    with psycopg.connect(dsn, prepare_threshold=None) as conn:
         rows = conn.execute("select name, region from places where lat is null and status <> '제외'").fetchall()
     return [{"name": n, "region": r} for n, r in rows]
 

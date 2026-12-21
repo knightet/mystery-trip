@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     import psycopg
 
-    with psycopg.connect(dsn) as conn:
+    with psycopg.connect(dsn, prepare_threshold=None) as conn:
         rows = conn.execute("select name, region, lat, lng from places "
                             "where kakao_place_id is null and status <> '제외'").fetchall()
     places = [{"name": n, "region": r, "lat": float(a) if a is not None else None,
@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     print(f"대상 {len(places)} / id 정함 {len(done)} / 사람이 볼 것 {len(review)} → {OUT}")
     if args.apply:
-        with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+        with psycopg.connect(dsn, prepare_threshold=None) as conn, conn.cursor() as cur:
             for d in done:
                 cur.execute("update places set kakao_place_id = %s, kakao_place_url = %s "
                             "where name = %s and region = %s",

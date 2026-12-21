@@ -248,7 +248,7 @@ def write_db(records: list[dict], transit: list[dict], dsn: str) -> dict:
                         when places.status = '제외' then '제외'
                         else excluded.status end
         returning id"""
-    with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+    with psycopg.connect(dsn, prepare_threshold=None) as conn, conn.cursor() as cur:
         for rec in records:
             p = rec["place"]
             cur.execute(place_sql, [p[c] for c in cols])

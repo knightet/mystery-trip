@@ -99,7 +99,7 @@ def load_from_db(dsn: str) -> list[dict]:
     import psycopg
     from psycopg.rows import dict_row
 
-    with psycopg.connect(dsn, row_factory=dict_row) as conn:
+    with psycopg.connect(dsn, row_factory=dict_row, prepare_threshold=None) as conn:
         places = conn.execute("select * from places").fetchall()
         hours = conn.execute("select * from place_hours").fetchall()
         rules = conn.execute("select * from closure_rules").fetchall()
