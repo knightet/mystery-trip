@@ -14,7 +14,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taetaeso.mysterytrip.R
-import com.taetaeso.mysterytrip.secretTripApp
+import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.ShufflingHats
 import com.taetaeso.mysterytrip.ui.generating.GeneratingViewModel.Stage
 import com.taetaeso.mysterytrip.ui.generating.GeneratingViewModel.State
@@ -28,7 +28,7 @@ import com.taetaeso.mysterytrip.ui.theme.Lettering
 /** Waiting for the three courses, up to a minute. */
 @Composable
 fun GeneratingScreen(onDone: () -> Unit, onGiveUp: () -> Unit) {
-    val app = secretTripApp()
+    val app = mysteryTripApp()
     val lang = screenLanguage()
     val model = viewModel { GeneratingViewModel(app.planner, lang) }
     val state = model.state

@@ -13,7 +13,7 @@ import java.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 /** Holds the few objects that live as long as the app. */
-class SecretTripApp : Application() {
+class MysteryTripApp : Application() {
 
     val tripApi: TripApi by lazy {
         if (BuildConfig.USE_FAKE_API) FakeTripApi(4.seconds) { name -> readAsset("contracts/examples/$name.json") }
@@ -32,4 +32,4 @@ class SecretTripApp : Application() {
 /** The app object, for screens that build their ViewModel from it. */
 @Composable
 @ReadOnlyComposable
-fun secretTripApp(): SecretTripApp = LocalContext.current.applicationContext as SecretTripApp
+fun mysteryTripApp(): MysteryTripApp = LocalContext.current.applicationContext as MysteryTripApp

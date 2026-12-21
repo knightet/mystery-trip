@@ -22,7 +22,7 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.Catalog
 import com.taetaeso.mysterytrip.data.model.GenerateResponse
 import com.taetaeso.mysterytrip.data.model.RevealMode
-import com.taetaeso.mysterytrip.secretTripApp
+import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.CoursesViewModel.Work
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
 import com.taetaeso.mysterytrip.ui.parts.SideButton
@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 /** Three hats, one course in each. */
 @Composable
 fun CoursesScreen(onBack: () -> Unit, onLeave: (tripCode: String) -> Unit) {
-    val app = secretTripApp()
+    val app = mysteryTripApp()
     val model = viewModel { CoursesViewModel(app.planner, app.tripApi) }
     val offer = model.offer
 
