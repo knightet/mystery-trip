@@ -1,0 +1,15 @@
+# Secrets and machine-local settings
+local.properties
+*.jks
+*.keystore
+
+# Build output
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
