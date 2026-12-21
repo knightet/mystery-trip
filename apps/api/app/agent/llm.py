@@ -22,10 +22,6 @@ from app.config import rules
 
 T = TypeVar("T", bound=BaseModel)
 
-# 네트워크·시간 초과 재시도 횟수. 규칙 숫자지만 rules.json에 키가 없어 지금은 여기 상수로 둔다.
-# rules.json에 키가 생기면(contract-change 요청 중) 거기서 읽도록 바꾼다.
-LLM_RETRIES = 1
-
 ErrorKind = Literal["config", "transport", "json", "schema"]
 
 
@@ -138,7 +134,7 @@ def complete_json(
 ) -> T | LLMError:
     """LLM에 묻고 schema(pydantic 모델)로 검사한 값을 돌려준다. 실패는 예외가 아니라 LLMError.
 
-    네트워크·시간 초과(LLMTransportError)만 LLM_RETRIES번 다시 부른다.
+    네트워크·시간 초과(LLMTransportError)만 rules.json llm_transport_retries번 다시 부른다.
     JSON 아님·스키마 불일치는 바로 LLMError로 돌려준다. 형식 오류 재요청은 compose_plans(max_retries)만 센다.
     """
     if client is None:
@@ -154,7 +150,7 @@ def complete_json(
     json_schema = schema.model_json_schema()
 
     last = LLMError(kind="transport", message="호출하지 못했다")
-    for attempt in range(1, 1 + 1 + LLM_RETRIES):
+    for attempt in range(1, 1 + 1 + int(rules()["llm_transport_retries"])):
         try:
             raw = client.complete(
                 system, user, json_schema=json_schema, timeout_sec=timeout_sec, max_output_tokens=tokens

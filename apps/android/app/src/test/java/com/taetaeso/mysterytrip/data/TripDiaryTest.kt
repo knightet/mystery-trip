@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import com.taetaeso.mysterytrip.data.model.ContractJson
 import com.taetaeso.mysterytrip.data.model.GenerateResponse
+import com.taetaeso.mysterytrip.data.model.TripSummary
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,14 +56,48 @@ class TripDiaryTest {
     }
 
     @Test
-    fun `nothing is left of a trip that is over`() {
+    fun `a finished trip becomes the latest memory`() {
+        val summary = ContractJson.decodeFromString<TripSummary>(Contracts.example("trip_summary"))
+        session {
+            it.begin("AAAAAAAA", card)
+            it.finish("AAAAAAAA", summary)
+            it.begin("BBBBBBBB", card)
+            it.note(1, "둘째 여행")
+            it.finish("AAAAAAAA", summary) // looked at again
+            assertEquals("BBBBBBBB", it.code)
+            it.finish("BBBBBBBB", summary)
+        }
+        session {
+            assertNull(it.code)
+            assertEquals(listOf("BBBBBBBB", "AAAAAAAA"), it.past.map { trip -> trip.code })
+            val latest = it.past.first()
+            assertEquals(listOf("둘째 여행"), latest.notes.values.toList())
+            assertEquals(card, latest.course)
+            assertEquals(listOf(summary.tripDate, summary.region), listOf(latest.date, latest.region))
+            assertEquals(listOf(summary.visited, summary.stamps), listOf(latest.visited, latest.stamps))
+            it.clear()
+            assertEquals(2, it.past.size)
+        }
+    }
+
+    @Test
+    fun `a diary from before there were memories can still be read`() {
+        file.writeText("""{"code":"K7QF2M9X","notes":{"1":"첫째"}}""")
+        session {
+            assertEquals("K7QF2M9X", it.code)
+            assertTrue(it.past.isEmpty())
+        }
+    }
+
+    @Test
+    fun `nothing is left of a trip that got lost`() {
         session { it.begin("K7QF2M9X", card); it.note(1, "비밀"); it.clear() }
         session {
             assertNull(it.code)
             assertNull(it.course)
             assertTrue(it.notes.isEmpty())
         }
-        assertEquals("""{"notes":{}}""", file.readText())
+        assertEquals("""{"notes":{},"past":[]}""", file.readText())
     }
 
     @Test
