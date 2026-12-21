@@ -56,19 +56,20 @@ fun NotificationsOffCard() {
         onPauseOrDispose {}
     }
     if (on) return
+    TurnOnCard(stringResource(R.string.alert_off)) {
+        context.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+        )
+    }
+}
+
+/** Says what the traveller misses while something is switched off. */
+@Composable
+fun TurnOnCard(text: String, onTurnOn: () -> Unit) {
     PlainCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.alert_off),
-                Modifier.weight(1f),
-                style = Lettering.note,
-                color = SecretTheme.colors.textSoft,
-            )
-            TextButton({
-                context.startActivity(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-                )
-            }) { Text(stringResource(R.string.alert_turn_on), style = Lettering.cardTitle) }
+            Text(text, Modifier.weight(1f), style = Lettering.note, color = SecretTheme.colors.textSoft)
+            TextButton(onTurnOn) { Text(stringResource(R.string.turn_on), style = Lettering.cardTitle) }
         }
     }
 }

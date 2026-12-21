@@ -10,7 +10,7 @@
     <string name="map_way">The dotted line points towards the next stop</string>
     <string name="alert_channel">Time to head home</string>
     <string name="alert_off">Notifications are off. We can only tell you when to head home while the app is open</string>
-    <string name="alert_turn_on">Turn on</string>
+    <string name="turn_on">Turn on</string>
     <string name="alert_later">Later</string>
     <string name="alert_way_home">See the way home</string>
     <string name="last_ride_leave_by">Leave the last stop by %1$s</string>
@@ -98,6 +98,10 @@
     <string name="trip_heading">On the way to stop %1$d</string>
     <string name="trip_planned_arrival">You should be there around %1$s</string>
     <string name="trip_arrived">I\'m here</string>
+    <string name="arrival_not_allowed">Turn on location and the place opens when you get there. We use it only for that and never store it</string>
+    <string name="arrival_switched_off">Location is off on this phone. With it on, the place opens when you get there</string>
+    <string name="arrival_watching">It opens by itself when you get close</string>
+    <string name="arrival_nearby">It is close by. Once you are there, press the button below</string>
     <string name="trip_skip">Skip</string>
     <string name="trip_skip_title">Skip this stop?</string>
     <string name="trip_skip_text">The tags of the next stop open right away. You cannot come back to this one</string>

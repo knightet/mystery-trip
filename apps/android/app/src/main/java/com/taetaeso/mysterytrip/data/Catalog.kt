@@ -17,6 +17,8 @@ class Catalog(
     private val regions: List<Region>,
     val intensities: List<IntensityOption>,
     val revealModes: List<RevealModeOption>,
+    /** Closer than this many metres counts as being there. */
+    val arrivalRadius: Int,
 ) {
     fun category(nameKo: String, english: Boolean): String =
         categories.find { it.nameKo == nameKo }?.nameEn?.takeIf { english } ?: nameKo
@@ -56,6 +58,9 @@ class Catalog(
     @Serializable
     private data class RevealModes(@SerialName("reveal_modes") val revealModes: List<RevealModeOption>)
 
+    @Serializable
+    private data class Rules(@SerialName("arrival_radius_m") val arrivalRadius: Int)
+
     companion object {
         /** @param readConfig returns the text of a config file, given its name without ".json" */
         fun load(readConfig: (String) -> String) = Catalog(
@@ -63,6 +68,7 @@ class Catalog(
             regions = ContractJson.decodeFromString<RegionsResponse>(readConfig("regions")).regions,
             intensities = ContractJson.decodeFromString<Intensities>(readConfig("intensity")).intensities,
             revealModes = ContractJson.decodeFromString<RevealModes>(readConfig("reveal_modes")).revealModes,
+            arrivalRadius = ContractJson.decodeFromString<Rules>(readConfig("rules")).arrivalRadius,
         )
     }
 }

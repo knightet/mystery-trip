@@ -26,7 +26,7 @@ fun EveryMission() {
         val text = assets.open("contracts/examples/$name.json").bufferedReader().use { it.readText() }
         if (name == "arrive_response") withEveryMission(text) else text
     }
-    val model = viewModel { TripViewModel(api, TripDiary(), NoAlert, code = "K7QF2M9X") }
+    val model = viewModel { TripViewModel(api, TripDiary(), NoAlert, arrivalRadius = 100, code = "K7QF2M9X") }
     LaunchedEffect(Unit) {
         api.createTrip(TripCreateRequest("any", 0, RevealMode.PARTIAL))
         model.load()

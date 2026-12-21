@@ -48,7 +48,7 @@ import com.taetaeso.mysterytrip.ui.trip.TripViewModel.Work
 @Composable
 fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit) {
     val app = mysteryTripApp()
-    val model = viewModel { TripViewModel(app.tripApi, app.diary, app.returnAlert, code) }
+    val model = viewModel { TripViewModel(app.tripApi, app.diary, app.returnAlert, app.catalog.arrivalRadius, code) }
     val trip = model.trip
     val place = model.place
 
@@ -98,6 +98,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     ) {
         StepBar(total = trip.steps.size, finished = trip.finishedSteps)
         KeywordTags(heading.tags)
+        if (heading.lat != null && heading.lng != null) ArrivalWatch(model)
         FailureText(model.failure)
         LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
         NotificationsOffCard()
