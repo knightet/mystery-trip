@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared parts -->
+    <string name="step_locked">Stop %1$d is still a secret</string>
+    <string name="step_progress">Visited %1$d of %2$d</string>
+    <string name="last_ride_later">We are watching the last ride home</string>
+    <string name="last_ride_now">Time to head back</string>
+    <string name="last_ride_leave_by">Leave the last stop by %1$s</string>
+
+    <!-- Start -->
+    <string name="start_headline">What kind of day would you like?</string>
+    <string name="start_note">Tell us a little. We pick the course and keep the destination secret.</string>
+    <string name="start_next">Get my courses</string>
+
+    <!-- Generating -->
+    <string name="generating_headline">Putting your courses together</string>
+    <string name="generating_next">Next</string>
+
+    <!-- Courses -->
+    <string name="courses_headline">Pick one hat</string>
+    <string name="courses_next">Go with this course</string>
+
+    <!-- Trip -->
+    <string name="trip_headline">On the way to the next stop</string>
+    <string name="trip_next">I\'m here</string>
+
+    <!-- Return -->
+    <string name="return_headline">Time to head back</string>
+    <string name="return_next">Finish the trip</string>
+
+    <!-- Summary -->
+    <string name="summary_headline">Mystery Trip complete!</string>
+    <string name="summary_next">Back to start</string>
+</resources>
