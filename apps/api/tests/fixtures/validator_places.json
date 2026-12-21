@@ -1,0 +1,698 @@
+{
+ "_note": "검증 엔진 테스트용. 2026-12-21 Supabase(노션 장소 풀 → B3·B4)에서 장소 몇 곳만 뽑아 둔 값이다. 실제 운영시간이 바뀌어도 이 파일은 고치지 않는다(테스트 고정값).",
+ "places": [
+  {
+   "id": "0a0c857d-0646-4f1d-8e85-eb00f6664c11",
+   "name": "이응노미술관",
+   "region": "대전",
+   "categories": [
+    "전시·예술"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": true,
+   "stay_min": 60,
+   "fee_adult": 1000,
+   "lat": 36.366868,
+   "lng": 127.387019,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": [
+      11,
+      12,
+      1,
+      2
+     ],
+     "open_time": "10:00",
+     "close_time": "18:00",
+     "last_entry": "17:30"
+    },
+    {
+     "season": "하절기",
+     "months": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "open_time": "10:00",
+     "close_time": "19:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 1,
+     "shift_if_holiday": true
+    },
+    {
+     "rule_type": "fixed_date",
+     "month": 1,
+     "month_days": [
+      1
+     ]
+    },
+    {
+     "rule_type": "named_holiday",
+     "holiday_names": [
+      "seollal",
+      "chuseok"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "31dc3915-345d-4317-9270-cc74c649946e",
+   "name": "대전근현대사전시관(옛 충남도청사 본관)",
+   "region": "대전",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": true,
+   "stay_min": 60,
+   "lat": 36.325945,
+   "lng": 127.420294,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": [
+      11,
+      12,
+      1,
+      2
+     ],
+     "open_time": "10:00",
+     "close_time": "18:00",
+     "last_entry": "17:30"
+    },
+    {
+     "season": "하절기",
+     "months": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "open_time": "10:00",
+     "close_time": "19:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 1,
+     "shift_if_holiday": true
+    },
+    {
+     "rule_type": "fixed_date",
+     "month": 1,
+     "month_days": [
+      1
+     ]
+    },
+    {
+     "rule_type": "named_holiday",
+     "holiday_names": [
+      "seollal",
+      "chuseok"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "e411c312-ac34-4850-aa2b-016aa64834f0",
+   "name": "성심당 본점",
+   "region": "대전",
+   "categories": [
+    "맛집·카페"
+   ],
+   "status": "검증완료",
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 40,
+   "lat": 36.327685,
+   "lng": 127.427224,
+   "open_all_year": true,
+   "hours": [
+    {
+     "season": "동절기",
+     "open_time": "08:00",
+     "close_time": "22:00"
+    }
+   ],
+   "closures": []
+  },
+  {
+   "id": "bec578b2-1950-4a80-bb89-67d5006ed513",
+   "name": "보문산 등산(보운대 전망대·보문산성)",
+   "region": "대전",
+   "categories": [
+    "액티비티",
+    "자연·풍경"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "stay_min": 150,
+   "lat": 36.301723,
+   "lng": 127.421545,
+   "open_all_year": true,
+   "hours": [
+    {
+     "season": "동절기",
+     "always_open": true
+    }
+   ],
+   "closures": []
+  },
+  {
+   "id": "dcd0456a-4bb8-4b5a-b592-d88511de2579",
+   "name": "상소동 산림욕장",
+   "region": "대전",
+   "categories": [
+    "자연·풍경",
+    "쉼·힐링"
+   ],
+   "status": "검증완료",
+   "hidden_level": 3,
+   "stay_min": 90,
+   "lat": 36.231364,
+   "lng": 127.4711,
+   "open_all_year": true,
+   "hours": [
+    {
+     "season": "동절기",
+     "open_time": "09:00",
+     "close_time": "19:00"
+    }
+   ],
+   "closures": []
+  },
+  {
+   "id": "971f3c06-2dfc-4f50-a10f-85daf48e56f4",
+   "name": "대복식당 (얼큰이칼국수)",
+   "region": "대전",
+   "categories": [
+    "맛집·카페"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 50,
+   "lat": 36.30029,
+   "lng": 127.317873,
+   "hours": [
+    {
+     "season": "동절기",
+     "open_time": "11:30",
+     "close_time": "21:30"
+    },
+    {
+     "season": "동절기",
+     "open_time": "14:50",
+     "close_time": "17:00",
+     "area": "준비시간"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 7
+    }
+   ]
+  },
+  {
+   "id": "b4eea410-f451-45b9-81a9-f96614526430",
+   "name": "소제동 철도관사촌(솔랑시울길)",
+   "region": "대전",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "stay_min": 60,
+   "lat": 36.33594,
+   "lng": 127.436589,
+   "hours": [],
+   "closures": []
+  },
+  {
+   "id": "a7a15af2-896e-47d8-8bd4-a2f0932b6b92",
+   "name": "국립세종수목원",
+   "region": "세종",
+   "categories": [
+    "자연·풍경",
+    "쉼·힐링"
+   ],
+   "status": "검증완료",
+   "hidden_level": 1,
+   "stay_min": 150,
+   "fee_adult": 5000,
+   "lat": 36.498611,
+   "lng": 127.285692,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": [
+      11,
+      12,
+      1,
+      2
+     ],
+     "weekdays": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "open_time": "09:00",
+     "close_time": "17:00",
+     "last_entry": "16:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 1,
+     "shift_if_holiday": true
+    }
+   ]
+  },
+  {
+   "id": "f79683d5-9556-4533-8bad-d281ad8bd8f0",
+   "name": "세종호수공원",
+   "region": "세종",
+   "categories": [
+    "자연·풍경",
+    "쉼·힐링"
+   ],
+   "status": "검증완료",
+   "hidden_level": 1,
+   "stay_min": 60,
+   "lat": 36.498953,
+   "lng": 127.270184,
+   "open_all_year": true,
+   "hours": [
+    {
+     "season": "동절기",
+     "open_time": "05:00",
+     "close_time": "23:00"
+    }
+   ],
+   "closures": []
+  },
+  {
+   "id": "71cdcb88-b077-4dff-b970-6ffc8490e216",
+   "name": "국립세종도서관",
+   "region": "세종",
+   "categories": [
+    "쉼·힐링",
+    "자연·풍경"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": true,
+   "stay_min": 60,
+   "lat": 36.498825,
+   "lng": 127.268388,
+   "hours": [
+    {
+     "season": "동절기",
+     "weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "open_time": "09:00",
+     "close_time": "21:00",
+     "area": "자료실"
+    },
+    {
+     "season": "동절기",
+     "weekdays": [
+      6,
+      7
+     ],
+     "open_time": "09:00",
+     "close_time": "18:00",
+     "area": "자료실"
+    },
+    {
+     "season": "동절기",
+     "open_time": "09:00",
+     "close_time": "18:00",
+     "area": "어린이자료실"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "nth_weekday",
+     "weekday": 1,
+     "nth_week": [
+      2,
+      4
+     ]
+    },
+    {
+     "rule_type": "holiday",
+     "except_weekdays": [
+      7
+     ]
+    },
+    {
+     "rule_type": "date_range",
+     "start_date": "2026-12-14",
+     "end_date": "2026-12-14"
+    },
+    {
+     "rule_type": "date_range",
+     "start_date": "2026-12-25",
+     "end_date": "2026-12-25"
+    },
+    {
+     "rule_type": "date_range",
+     "start_date": "2026-12-28",
+     "end_date": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "id": "9ab14329-eccf-49c4-82cf-31e403a57347",
+   "name": "육산 갈비",
+   "region": "세종",
+   "categories": [
+    "맛집·카페"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 70,
+   "lat": 36.483276,
+   "lng": 127.293255,
+   "open_all_year": true,
+   "hours": [
+    {
+     "season": "동절기",
+     "open_time": "11:30",
+     "close_time": "22:00",
+     "last_entry": "20:30"
+    }
+   ],
+   "closures": []
+  },
+  {
+   "id": "3fa4cf70-c10e-4141-8865-90daece2d133",
+   "name": "국립부여박물관",
+   "region": "부여",
+   "categories": [
+    "역사·유산"
+   ],
+   "status": "검증완료",
+   "hidden_level": 1,
+   "indoor": true,
+   "stay_min": 60,
+   "lat": 36.276335,
+   "lng": 126.918949,
+   "hours": [
+    {
+     "season": "동절기",
+     "open_time": "09:00",
+     "close_time": "18:00",
+     "last_entry": "17:30"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 1
+    },
+    {
+     "rule_type": "fixed_date",
+     "month": 1,
+     "month_days": [
+      1
+     ]
+    },
+    {
+     "rule_type": "named_holiday",
+     "holiday_names": [
+      "seollal",
+      "chuseok"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "38f37524-ee20-4e33-9899-8d721993ca21",
+   "name": "궁남지",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "stay_min": 80,
+   "lat": 36.269703,
+   "lng": 126.912311,
+   "open_all_year": true,
+   "hours": [
+    {
+     "season": "동절기",
+     "always_open": true
+    }
+   ],
+   "closures": []
+  },
+  {
+   "id": "66416a9a-e07d-48c9-b2b8-9a691aeb7d5b",
+   "name": "백제문화단지",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "status": "검증완료",
+   "hidden_level": 1,
+   "stay_min": 120,
+   "fee_adult": 6000,
+   "lat": 36.307571,
+   "lng": 126.908495,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": [
+      11,
+      12,
+      1,
+      2
+     ],
+     "open_time": "09:00",
+     "close_time": "17:00",
+     "last_entry": "16:30"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "weekday",
+     "weekday": 1,
+     "shift_if_holiday": true
+    },
+    {
+     "rule_type": "fixed_date",
+     "month": 1,
+     "month_days": [
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401c3c7e-8f31-4e3c-a5d9-d5a5d7a6ccac",
+   "name": "구드래돌쌈밥",
+   "region": "부여",
+   "categories": [
+    "맛집·카페"
+   ],
+   "status": "검증완료",
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 60,
+   "lat": 36.285304,
+   "lng": 126.909597,
+   "open_all_year": true,
+   "hours": [
+    {
+     "season": "동절기",
+     "open_time": "11:00",
+     "close_time": "21:00"
+    }
+   ],
+   "closures": []
+  },
+  {
+   "id": "8ffa6e7e-cc62-4a60-975e-a80376b24785",
+   "name": "부여 왕릉원(능산리 고분군)",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "쉼·힐링"
+   ],
+   "status": "검증완료",
+   "hidden_level": 2,
+   "stay_min": 50,
+   "fee_adult": 1000,
+   "lat": 36.277122,
+   "lng": 126.943749,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": [
+      11,
+      12,
+      1,
+      2
+     ],
+     "open_time": "09:00",
+     "close_time": "17:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "named_holiday",
+     "holiday_names": [
+      "seollal",
+      "chuseok"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3ff214da-1f24-4bc3-a9e5-b601624150e5",
+   "name": "부소산성 (낙화암·고란사)",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "status": "확인필요",
+   "hidden_level": 1,
+   "stay_min": 120,
+   "fee_adult": 2000,
+   "lat": 36.285484,
+   "lng": 126.913349,
+   "hours": [
+    {
+     "season": "동절기",
+     "months": [
+      11,
+      12,
+      1,
+      2
+     ],
+     "open_time": "09:00",
+     "close_time": "17:00"
+    },
+    {
+     "season": "동절기",
+     "open_time": "09:00",
+     "close_time": "18:00"
+    }
+   ],
+   "closures": [
+    {
+     "rule_type": "fixed_date",
+     "month": 1,
+     "month_days": [
+      1
+     ]
+    },
+    {
+     "rule_type": "named_holiday",
+     "holiday_names": [
+      "seollal",
+      "chuseok"
+     ]
+    }
+   ]
+  }
+ ],
+ "holidays": [
+  {
+   "date": "2026-12-25",
+   "name": "기독탄신일(성탄절)",
+   "holiday_key": "christmas"
+  },
+  {
+   "date": "2027-01-01",
+   "name": "1월 1일(신정)",
+   "holiday_key": "new_year"
+  }
+ ],
+ "transit_routes": [
+  {
+   "region": "부여",
+   "direction": "가는 편",
+   "mode": "시외버스",
+   "from_terminal": "대전서남부터미널",
+   "to_terminal": "부여시외버스터미널",
+   "minutes": 87,
+   "fare": 9600,
+   "first_departure": "06:55"
+  },
+  {
+   "region": "부여",
+   "direction": "오는 편",
+   "mode": "시외버스",
+   "from_terminal": "부여시외버스터미널",
+   "to_terminal": "대전서남부터미널",
+   "fare": 9600,
+   "fare_is_estimate": true,
+   "last_departure": "20:30",
+   "headway_note": "하루 16회 (07:25~20:30)"
+  },
+  {
+   "region": "세종",
+   "direction": "가는 편",
+   "mode": "BRT",
+   "from_terminal": "대전역동광장",
+   "to_terminal": "세종 (BRT B1)",
+   "fare": 2300,
+   "first_departure": "05:30",
+   "last_departure": "23:40",
+   "headway_note": "평일 5~10분(대개 7분), 하루 145회"
+  },
+  {
+   "region": "세종",
+   "direction": "가는 편",
+   "mode": "BRT",
+   "from_terminal": "반석역",
+   "to_terminal": "세종 (BRT B2, 대전월드컵경기장~오송역)",
+   "fare": 1700,
+   "first_departure": "06:00",
+   "last_departure": "00:23",
+   "last_departure_next_day": true,
+   "headway_note": "평일 4~10분, 주말 7~11분"
+  }
+ ]
+}
