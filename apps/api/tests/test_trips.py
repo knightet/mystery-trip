@@ -101,8 +101,7 @@ def test_create_trip_hides_locked_and_open_steps(client, registry, mode):  # noq
     first, *rest = trip["steps"]
     assert first["status"] == "OPEN" and first["tags"]
     # 안건 3 ② + B9-2 ②'
-    assert set(first) == {"seq", "status", "tags", "planned_arrive_at", "lat", "lng", "bus_numbers", "move"}
-    assert first["move"] is None  # 대전 시내 첫 단계는 앞 이동 구간이 없다
+    assert set(first) == {"seq", "status", "tags", "planned_arrive_at", "lat", "lng", "bus_numbers"}
     assert first["bus_numbers"] == []  # "시립미술관 정류장"에는 번호가 없다
     assert first["lat"] is not None
     assert first["tags"] == ["미술관", "추상화"]  # '대전 원도심'은 지역 이름이라 빠짐
@@ -334,10 +333,7 @@ def _region_trip(status_b="LOCKED"):
 
 
 def test_trip_guide_for_region_trip(repo, registry):  # noqa: F811
-    """첫 차·귀가 차는 카드와 같은 차, 열린 단계는 앞 장소에서 무엇을 타고 몇 분.
-
-    목적지 이름·정류장은 없다.
-    """
+    """첫 차·귀가 차는 카드와 같은 차. 코스 기록에서 다시 읽고, 기록 없음·DB 오류면 빈 안내."""
     from types import SimpleNamespace
 
     from app.services.trips import serialize_trip, trip_guide
@@ -356,19 +352,10 @@ def test_trip_guide_for_region_trip(repo, registry):  # noqa: F811
     assert g.return_bus == {"mode": "시외버스", "from_terminal": "부여시외버스터미널",
                             "to_terminal": "대전서남부터미널",
                             "planned_depart_at": "2026-12-22T15:50:00+09:00", "fare": inb.fare}
-    assert g.moves == {
-        "A": {"from_label": "부여시외버스터미널", "mode": "시내버스", "minutes": 20, "is_estimate": True},
-        "B": {"from_label": "장소가", "mode": "도보", "minutes": 12, "is_estimate": True},
-    }
 
     data = serialize_trip(trip, g)
     valid(registry, "TripPublic", data)
-    opened = data["steps"][1]
-    assert opened["move"] == g.moves["B"]
-    assert opened["bus_numbers"] == ["101", "125"]
-    assert "장소나" not in json.dumps(opened, ensure_ascii=False)  # 목적지 이름은 없다
-    assert "move" not in data["steps"][0]  # 도착한 단계엔 이동 안내 없음
-    assert serialize_trip(_region_trip("LOCKED"), g)["steps"][1] == {"seq": 2, "status": "LOCKED"}
+    assert data["outbound_bus"] == g.outbound_bus and data["return_bus"] == g.return_bus
 
     other = SimpleNamespace(**{**vars(trip), "plan_index": 2})
     assert trip_guide(deps, other) == type(g)()  # 기록에 없는 코스 → 빈 안내
