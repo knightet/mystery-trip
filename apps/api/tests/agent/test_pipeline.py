@@ -17,7 +17,7 @@ from app.agent.pipeline import (
 )
 from app.agent.prompt import PROMPT_VERSION
 from app.config import rules
-from tests.agent.conftest import answer, disjoint_plans
+from tests.agent.conftest import answer, disjoint_plans, replan_answer
 from tests.agent.fake_tools import FakeTools
 
 REGION = "공주"
@@ -62,29 +62,38 @@ def test_monday_closure_is_recombined_with_failure_reason(request_monday, region
     closed = region_candidates[0].place_id
     t = tools_for(request_monday, region_candidates, closed_on={"월": {closed}})
     first = disjoint_plans(region_candidates, REGION, COUNT)  # 첫 안이 휴무 장소를 포함
-    redo = disjoint_plans(region_candidates, REGION, COUNT, plans=1, start=11)  # 휴무 장소(0번) 제외
-    client = FakeLLMClient(responses=[answer(first), answer(redo)])
+    redo = disjoint_plans(region_candidates, REGION, COUNT, plans=1, start=11)[0]  # 휴무 장소(0번) 제외
+    note = "월요일 휴관이라 교체"
+    client = FakeLLMClient(responses=[answer(first), replan_answer(redo, [note])])
     run = run_generation(request_monday, t, client=client)
     assert run.result.ok and run.result.attempts == 2 and len(run.result.plans) == 3
     second_user = client.calls[1]["user"]
-    assert "월요일 휴무" in second_user or "월요일 휴무다" in second_user
-    assert "CLOSED" in second_user and "다른 후보로 바꾼다" in second_user
+    assert "월요일 휴무" in second_user and "CLOSED" in second_user and "REPLACE_PLACE" in second_user
+    assert closed not in second_user.split("쓸 수 있는 후보")[1]  # 떨어진 장소는 후보에서 빠진다
     assert closed not in {s.place_id for p in run.result.plans for s in p.stops}
-    assert run.log.llm_calls == 2
+    assert run.log.llm_calls == 2 and run.log.replan_notes == [note]
 
 
-def test_three_rounds_without_enough_passes_gives_ok_false(request_monday, region_candidates):
-    closed = {c.place_id for c in region_candidates[:4]}
-    t = tools_for(request_monday, region_candidates, closed_on={"월": closed})
-    same = answer(disjoint_plans(region_candidates, REGION, COUNT))
-    # 매 라운드 휴무 장소 코스를 다시 내는 LLM
-    client = FakeLLMClient(responder=lambda s, u: same)
-    run = run_generation(request_monday, t, client=client)
+def test_three_rounds_without_enough_passes_gives_ok_false(request_normal, region_candidates):
+    # 어떤 코스든 귀가 시간 실패(SHORTEN_STAY) → 매 라운드 다시 골라도 못 맞춘다
+    t = tools_for(request_normal, region_candidates, fail_all=("RETURN", "SHORTEN_STAY"))
+    counter = {"n": 0}
+
+    def responder(system, user):
+        if "아래 코스가 검증에서 떨어졌다" in user:
+            counter["n"] += 1
+            return replan_answer(
+                disjoint_plans(region_candidates, REGION, COUNT, plans=1, start=counter["n"])[0], ["줄여 봄"]
+            )
+        return answer(disjoint_plans(region_candidates, REGION, COUNT))
+
+    run = run_generation(request_normal, t, client=FakeLLMClient(responder=responder))
     r = run.result
     assert not r.ok and r.attempts == int(rules()["max_retries"])
-    assert len(r.plans) == 2 and len(r.checks) == 2  # 2장만 통과
-    assert r.failures and not r.failures[0].passed
-    assert run.log.reason == NO_PASS and "2개" in run.log.reason_ko
+    assert r.plans == [] and r.checks == []
+    assert len(r.failures) == 3 and r.failures[0].failures[0].fix_hint == "SHORTEN_STAY"
+    assert run.log.reason == NO_PASS and "0개" in run.log.reason_ko
+    assert counter["n"] == 3 * (r.attempts - 1)  # 2라운드부터 떨어진 코스마다 1번씩 다시 고른다
 
 
 def test_small_pool_makes_no_llm_call(request_normal, region_candidates):
@@ -103,10 +112,11 @@ def test_overlapping_and_duplicate_plans_are_not_kept(request_normal, region_can
     near["stops"][3] = {"place_id": region_candidates[12].place_id, "stay_min": 60}  # 3/4 겹침
     others = disjoint_plans(region_candidates, REGION, COUNT, plans=2, start=4)
     first = answer([base, dup, near])
-    second = answer(others)
-    client = FakeLLMClient(responses=[first, second])
+    why = ["겹쳐서 교체"]
+    client = FakeLLMClient(responses=[first, replan_answer(others[0], why), replan_answer(others[1], why)])
     run = run_generation(request_normal, tools_for(request_normal, region_candidates), client=client)
     assert run.result.ok and run.result.attempts == 2
+    assert [c["user"].count("아래 코스가 검증에서 떨어졌다") for c in client.calls] == [0, 1, 1]
     plans = run.result.plans
     limit = rules()["max_overlap_ratio"]
     assert all(overlap_ratio(a, b) <= limit for i, a in enumerate(plans) for b in plans[i + 1 :])
@@ -187,21 +197,36 @@ def test_server_loads_real_pipeline(monkeypatch):
 
 
 def test_failures_are_kept_when_a_later_round_has_no_validation(request_monday, region_candidates):
-    """1라운드 검증 실패 이유는, 2라운드가 형식 오류만 내도 지워지지 않는다."""
+    """1라운드 검증 실패 이유는, 다시 고르기 답이 형식 오류뿐이어도 지워지지 않는다."""
     closed = {c.place_id for c in region_candidates[:4]}
     t = tools_for(request_monday, region_candidates, closed_on={"월": closed})
     first = answer(disjoint_plans(region_candidates, REGION, COUNT))
-    client = FakeLLMClient(responses=[first] + ["JSON 아님"] * 6)
+    client = FakeLLMClient(responses=[first] + ["JSON 아님"] * 6)  # 다시 고르기 답을 일부러 틀린 형식으로
     run = run_generation(request_monday, t, client=client)
     assert not run.result.ok and run.result.attempts == int(rules()["max_retries"])
     assert len(run.result.failures) == 1 and run.result.failures[0].failures[0].rule == "CLOSED"
+    # 2라운드: 다시 고르기 요청이 형식 오류 → 그 자리는 3라운드에 compose_plans로 새로 받는다
+    assert all("아래 코스가 검증에서 떨어졌다" in c["user"] for c in client.calls[1:4])
+    assert all("아래 코스가 검증에서 떨어졌다" not in c["user"] for c in client.calls[4:])
+    assert len(client.calls) == 7
+    assert run.log.replan_notes == []  # 쓸 수 있는 답이 없었으니 고친 이유도 없다
+
+
+def _always_failing(request, cands):
+    """어떤 코스든 귀가 시간 실패 → 다시 고른 코스도 계속 떨어진다. (도구, 가짜 LLM 응답 함수)"""
+    t = tools_for(request, cands, fail_all=("RETURN", "SHORTEN_STAY"))
+    first = answer(disjoint_plans(cands, REGION, COUNT))
+    redo = replan_answer(disjoint_plans(cands, REGION, COUNT, plans=1, start=12)[0], ["줄여 봄"])
+
+    def respond(system, user):
+        return redo if "아래 코스가 검증에서 떨어졌다" in user else first
+
+    return t, respond
 
 
 def test_deadline_stops_before_next_round_with_timeout_reason(request_monday, region_candidates):
-    closed = {c.place_id for c in region_candidates[:4]}
-    t = tools_for(request_monday, region_candidates, closed_on={"월": closed})
-    same = answer(disjoint_plans(region_candidates, REGION, COUNT))
-    client = FakeLLMClient(responder=lambda s, u: same)
+    t, respond = _always_failing(request_monday, region_candidates)
+    client = FakeLLMClient(responder=respond)
     run = run_generation(request_monday, t, client=client, deadline_sec=0)
     assert run.result.attempts == 1 and len(client.calls) == 1  # 첫 라운드는 항상 한다
     assert not run.result.ok and run.log.reason == TIMEOUT
@@ -216,14 +241,31 @@ def test_next_round_is_skipped_when_remaining_time_is_shorter_than_longest_round
 
     clock = {"t": 0.0}
     monkeypatch.setattr(pl.time, "monotonic", lambda: clock["t"])
-    closed = {c.place_id for c in region_candidates[:4]}
-    t = tools_for(request_monday, region_candidates, closed_on={"월": closed})
-    same = answer(disjoint_plans(region_candidates, REGION, COUNT))
+    t, respond = _always_failing(request_monday, region_candidates)
 
     def slow(system, user):
-        clock["t"] += 20.0  # 한 라운드에 20초
-        return same
+        clock["t"] += 10.0  # LLM 호출 1번에 10초. 1라운드=호출 1번(10초), 2라운드=다시 고르기 3번(30초)
+        return respond(system, user)
 
-    run = run_generation(request_monday, t, client=FakeLLMClient(responder=slow), deadline_sec=50)
-    # 1라운드 후 남은 30초 > 20초 → 2라운드 진행, 2라운드 후 남은 10초 < 20초 → 중단
+    client = FakeLLMClient(responder=slow)
+    run = run_generation(request_monday, t, client=client, deadline_sec=45)
+    # 1라운드 후 남은 35초 > 10초 → 2라운드 진행(30초), 그 뒤 남은 5초 < 30초 → 중단
     assert run.result.attempts == 2 and run.log.reason == TIMEOUT
+    assert len(client.calls) == 4  # 조합 1 + 떨어진 코스 3개 다시 고르기
+
+
+def test_failures_when_last_round_ends_only_by_overlap(request_normal, region_candidates):
+    """마지막 라운드가 겹침으로만 실패해도 이유가 로그에 남고, 다시 고른 이유는 기록되지 않는다."""
+    first = disjoint_plans(region_candidates, REGION, COUNT, plans=1)[0]
+    dup = dict(first, title="같은 구성")
+    near = dict(first, title="또 같은 구성")
+    same = replan_answer(first, ["겹침 해소 시도"])  # 다시 골라도 통과한 코스와 똑같이 낸다
+    client = FakeLLMClient(responses=[answer([first, dup, near])] + [same] * 6)
+    run = run_generation(request_normal, tools_for(request_normal, region_candidates), client=client)
+    r = run.result
+    assert not r.ok and r.attempts == int(rules()["max_retries"]) and len(r.plans) == 1
+    assert r.failures == []  # 검증 실패는 없었다 (겹침뿐)
+    assert run.log.reason == NO_PASS
+    assert "마지막 라운드" in run.log.reason_ko and "너무 겹친다" in run.log.reason_ko
+    assert run.log.replan_notes == []  # kept에 못 들어간 교체는 이유를 남기지 않는다
+    assert any(e["note"] and "겹친다" in e["note"] for e in run.log.trace)

@@ -28,6 +28,7 @@ API_EXAMPLES = {
     "trip_create_request.json": "TripCreateRequest",
     "trip_create_response.json": "TripCreateResponse",
     "trip_public.json": "TripPublic",
+    "trip_public_partial.json": "TripPublic",
     "arrive_request.json": "ArriveRequest",
     "arrive_response.json": "ArriveResponse",
     "mission_request.json": "MissionRequest",
@@ -35,6 +36,8 @@ API_EXAMPLES = {
     "mission_response.json": "MissionResponse",
     "mission_response_skip.json": "MissionResponse",
     "trip_summary.json": "TripSummary",
+    "step_route.json": "StepRoute",
+    "step_route_none.json": "StepRoute",
     "error.json": "Error",
 }
 
@@ -67,6 +70,13 @@ RULE_KEYS = [
     "tags_timeout_sec",
     "region_min_verified",
     "region_min_food",
+    # #42 프롬프트 규칙 값 (A)
+    "meal_count_min",
+    "lunch_start",
+    "lunch_end",
+    "llm_transport_retries",
+    "sunset_by_month",
+    "sunset_default",
 ]
 
 ENABLED_CATEGORIES = {"역사·유산", "전시·예술", "자연·풍경", "쉼·힐링", "액티비티", "맛집·카페"}
@@ -137,9 +147,10 @@ def test_api_example_matches_schema(registry, filename, component):
 def test_schema_rejects_hidden_keys_on_locked_step(registry):
     v = component_validator(registry, "TripStepPublic")
     assert v.is_valid({"seq": 2, "status": "LOCKED"})
-    for key, value in [("name", "성심당 본점"), ("lat", 36.3), ("lng", 127.4), ("alight_stop", "x"),
-                       ("tags", ["a"])]:
+    for key, value in [("lat", 36.3), ("lng", 127.4), ("alight_stop", "x"), ("tags", ["a"])]:
         assert not v.is_valid({"seq": 2, "status": "LOCKED", key: value}), key
+    # name은 FULL 여행에서만 (B9-3). 단계만으로는 모드를 몰라서 TripPublic이 같이 검사한다
+    assert v.is_valid({"seq": 2, "status": "LOCKED", "name": "성심당 본점"})
 
 
 def test_schema_rejects_name_on_open_step(registry):
@@ -148,7 +159,7 @@ def test_schema_rejects_name_on_open_step(registry):
             "lat": 36.3, "lng": 127.4, "bus_numbers": ["30-1", "급행3", "A5"]}
     assert v.is_valid(base)
     assert v.is_valid({**base, "bus_numbers": []})
-    assert not v.is_valid({**base, "name": "성심당 본점"})
+    assert v.is_valid({**base, "name": "성심당 본점"})  # FULL 여행만 (B9-3, TripPublic이 검사)
     assert not v.is_valid({**base, "alight_stop": "x"})
     # 버스 번호 칸에는 번호만 (정류장 이름·거리가 들어가면 스키마에서 떨어진다)
     for bad in ("대흥동성당", "31번", "250m", "용두사지철당간 30-1"):
@@ -256,17 +267,19 @@ def test_partial_cards_have_no_place_names():
             assert "name" not in d
 
 
-@pytest.mark.parametrize("filename", ["trip_public.json", "trip_create_response.json"])
+@pytest.mark.parametrize("filename",
+                         ["trip_public.json", "trip_create_response.json", "trip_public_partial.json"])
 def test_locked_steps_have_no_place_keys(filename):
     data = load_json(EXAMPLES_DIR / filename)
     trip = data.get("trip", data)
+    shown = {"name"} if trip["reveal_mode"] == "FULL" else set()  # B9-3: FULL은 이름만 미리 보인다
     locked = [s for s in trip["steps"] if s["status"] == "LOCKED"]
     assert locked
     for step in locked:
-        assert set(step) == {"seq", "status"}
+        assert set(step) == {"seq", "status"} | shown
     for step in trip["steps"]:
         if step["status"] == "OPEN":
-            assert not ({"name", "alight_stop", "missions"} & step.keys())
+            assert not (({"name", "alight_stop", "missions"} - shown) & step.keys())
 
 
 # (e) rules.json에 키 이름 표의 키가 모두 있음
@@ -310,3 +323,43 @@ def test_intensity_and_reveal_modes(openapi):
     modes = [m["code"] for m in load_json(CONFIG_DIR / "reveal_modes.json")["reveal_modes"]]
     assert modes == openapi["components"]["schemas"]["RevealMode"]["enum"]
     assert list(counts) == openapi["components"]["schemas"]["Intensity"]["enum"]
+
+
+def test_step_route_has_no_place_or_alight_keys(registry):
+    """B9-2: 길 안내에는 장소 이름·마지막 하차 정류장 키가 아예 없다 (스키마가 막는다)."""
+    v = component_validator(registry, "StepRoute")
+    route = load_json(EXAMPLES_DIR / "step_route.json")
+    assert v.is_valid(route)
+    for extra in ({"name": "x"}, {"alight_stop": "x"}):
+        assert not v.is_valid({**route, **extra})
+    leg = route["legs"][1]
+    assert not v.is_valid({**route, "legs": [{**leg, "alight_stop": "x"}]})
+    assert not v.is_valid({**route, "legs": [{**leg, "end_name": "x"}]})
+    none = load_json(EXAMPLES_DIR / "step_route_none.json")
+    assert none["legs"] == [] and none["reason"] and none["attribution"] is None
+
+
+def test_rules_route_numbers():
+    rules = load_json(CONFIG_DIR / "rules.json")
+    keys = ("kakao_route_daily_cap", "kakao_route_warn_ratio", "route_timeout_sec", "route_walk_only_m")
+    for key in keys:
+        assert key in rules and key in rules["_sources"], key
+    assert "route_cache_min" not in rules  # 카카오 결과는 메모리에도 두지 않는다
+
+
+def test_schema_name_before_arrival_only_in_full(registry):
+    """B9-3: 잠긴·열린 단계의 name은 FULL 여행에서만. PARTIAL·RANDOM은 키 자체가 없다."""
+    v = component_validator(registry, "TripPublic")
+    full = load_json(EXAMPLES_DIR / "trip_public.json")
+    assert full["reveal_mode"] == "FULL" and all("name" in s for s in full["steps"])
+    assert v.is_valid(full)
+    for mode in ("PARTIAL", "RANDOM"):
+        assert not v.is_valid({**full, "reveal_mode": mode}), mode
+        assert v.is_valid({**full, "reveal_mode": mode,
+                           "steps": [{k: x for k, x in s.items() if k != "name"} for s in full["steps"]]})
+    # FULL이어도 도착 전 단계에 하차 정류장·미션은 없다
+    open_step, locked = full["steps"][0], full["steps"][1]
+    step = component_validator(registry, "TripStepPublic")
+    assert not step.is_valid({**open_step, "alight_stop": "x"})
+    assert not step.is_valid({**open_step, "missions": []})
+    assert not step.is_valid({**locked, "tags": ["a"]})

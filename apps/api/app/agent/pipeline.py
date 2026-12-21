@@ -1,4 +1,8 @@
-"""코스 만들기 흐름 (A2): 후보 → LLM 조합 → 검증 → 실패 이유를 붙여 재조합.
+"""코스 만들기 흐름 (A2) + 실패한 코스만 다시 고르기 (A4): 후보 → LLM 조합 → 검증 → 실패 이유로 재조합.
+
+- 1라운드는 compose_plans로 3안을 받는다. 그 뒤 라운드는 통과 못 한 안마다
+  replan_plan(course_replan.v1)으로 그 코스만 고친다. 통과한 코스(kept)는 다시 고르지 않는다.
+  아직 한 안도 못 받은 자리만 compose_plans로 새로 받는다.
 
 - 서버(B7)는 generate_courses(request, tools) -> PlanResult를 부른다. 예시 코스 대체는 서버만 한다.
 - generations 기록용 칸(conditions·candidates·model·prompt_version·seed·reason 등)은 PlanResult에 없어서
@@ -6,13 +10,18 @@
 - 시간·돈·막차 계산은 하지 않는다. tools.validate_plan만 믿는다. get_travel은 부르지 않는다
   (이동 시간은 validator가 안에서 구한다. 여기서 부르면 시간 계산을 따로 하게 된다).
 - 횟수 세기
-    라운드(attempts): compose_plans 호출 1번 + 성공했다면 각 안 검증. 형식 오류로 답을 못 받은 라운드도
-      1라운드로 센다(무한 루프 방지). 최대 rules.json max_retries.
-    형식 재요청: compose_plans 안에서 라운드마다 최대 max_retries (llm_calls에 합산).
+    라운드(attempts): 첫 시도를 포함한 총 라운드 수 (README #40).
+      라운드 하나 = 다시 고르기·새 조합 호출들 + 각 안 검증.
+      형식 오류로 답을 못 받은 라운드도 1라운드로 센다(무한 루프 방지). 최대 rules.json max_retries.
+    형식 재요청: compose_plans·replan_plan 안에서 호출마다 최대 max_retries (llm_calls에 합산).
+      라운드 수와는 따로 센다. 네트워크 재시도(llm_transport_retries)는 llm.complete_json이 따로 한다.
+- 시도마다 "AI 초안 → 실패 이유 → 다시 고른 코스"를 GenerationLog.trace와 logging에 남긴다 (render_trace).
+  키·사용자 위치는 남기지 않는다.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import time
@@ -25,7 +34,6 @@ from agent_io import (
     GenerateRequest,
     PlanDraft,
     PlanResult,
-    ValidationFailure,
     ValidationResult,
 )
 
@@ -42,6 +50,7 @@ from app.agent.diversity import (
 from app.agent.llm import LLMClient
 from app.agent.planner import compose_plans
 from app.agent.prompt import PLAN_COUNT, PROMPT_VERSION, intensity_info
+from app.agent.replan import REPLAN_PROMPT_VERSION, replan_plan
 from app.clock import KST
 from app.config import rules
 from app.repo.examples import ExampleCourse
@@ -53,15 +62,6 @@ POOL_TOO_SMALL = "POOL_TOO_SMALL"
 NO_PASS = "NO_PASS"
 LLM_UNAVAILABLE = "LLM_UNAVAILABLE"
 TIMEOUT = "TIMEOUT"
-
-_FIX_TEXT = {
-    "REPLACE_PLACE": "그 장소를 다른 후보로 바꾼다",
-    "DROP_PLACE": "그 장소를 빼고 다른 후보를 넣는다",
-    "REORDER": "순서를 바꾼다(마감이 있는 장소를 앞으로)",
-    "SHORTEN_STAY": "머무는 시간을 줄인다",
-    "START_EARLIER": "더 일찍 시작하는 구성으로 바꾼다",
-}
-
 
 @dataclass
 class GenerationLog:
@@ -79,6 +79,11 @@ class GenerationLog:
     reason: str | None = None  # 3장을 못 채운 이유 코드
     reason_ko: str | None = None
     unresolved: list[str] = field(default_factory=list)  # 채우지 못한 프롬프트 자리
+    # 다시 고른 이유 한 줄씩 (replan 프롬프트의 changes).
+    # PlanResult에 칸이 없어 여기에 둔다 (계약 변경 요청 대기).
+    replan_notes: list[str] = field(default_factory=list)
+    trace: list[dict[str, Any]] = field(default_factory=list)  # 시도별 초안·실패 이유·다시 고른 코스
+    replan_prompt_version: str = REPLAN_PROMPT_VERSION
 
 
 @dataclass
@@ -117,11 +122,6 @@ def _too_similar(plan: PlanDraft, kept: list[PlanDraft], max_ratio: float) -> Pl
     return None
 
 
-def _failure_line(title: str, f: ValidationFailure) -> str:
-    where = f" (place_id {f.place_id})" if f.place_id else ""
-    return f"- \"{title}\": [{f.rule}] {f.message_ko}{where} → {_FIX_TEXT.get(f.fix_hint, f.fix_hint)}"
-
-
 def _build_notes(need: int, kept: list[PlanDraft], problems: list[str]) -> str:
     lines = [f"[이전 라운드 결과 — 부족한 {need}개 코스만 새로 만들어 JSON으로만 답하라]"]
     if kept:
@@ -129,9 +129,48 @@ def _build_notes(need: int, kept: list[PlanDraft], problems: list[str]) -> str:
         for p in kept:
             lines.append(f"- \"{p.title}\": " + ", ".join(s.place_id for s in p.stops))
     if problems:
-        lines.append("통과하지 못한 이유 (고칠 방법을 따른다):")
+        lines.append("통과하지 못한 이유:")
         lines.extend(problems)
     return "\n".join(lines)
+
+
+def _replan_notes(problems: list[str]) -> str | None:
+    """검증 밖의 이유(겹침·이전 답 형식 오류)를 다시 고르기 요청 뒤에 붙인다."""
+    if not problems:
+        return None
+    return "[이전 라운드 메모]\n" + "\n".join(problems)
+
+
+def _stops(plan: PlanDraft, names: dict[str, str]) -> list[dict[str, Any]]:
+    return [
+        {"place_id": s.place_id, "name": names.get(s.place_id), "stay_min": s.stay_min}
+        for s in plan.stops
+    ]
+
+
+def render_trace(trace: list[dict[str, Any]]) -> str:
+    """영상·README용 텍스트: AI 초안 → 검증 실패 이유 → 다시 고른 코스."""
+    out: list[str] = []
+    for t in trace:
+        what = "다시 고른 코스" if t["kind"] == "replan" else "AI 초안"
+        head = f"[{t['round']}라운드] {what} \"{t['title']}\""
+        if t["replaced_from"]:
+            head += f" (\"{t['replaced_from']}\"를 고침)"
+        out.append(head)
+        stops = " → ".join(f"{s['name'] or s['place_id']}({s['stay_min']}분)" for s in t["stops"])
+        out.append(f"  장소: {stops}")
+        for c in t["changes"]:
+            out.append(f"  바꾼 이유: {c}")
+        if t["passed"]:
+            out.append("  검증: 통과")
+        else:
+            out.append("  검증: 실패")
+            for f in t["failures"]:
+                where = f" ({f['place_id']})" if f["place_id"] else ""
+                out.append(f"    - [{f['rule']}] {f['message_ko']}{where} → {f['fix_hint']}")
+            if t["note"]:
+                out.append(f"    - {t['note']}")
+    return "\n".join(out)
 
 
 def run_generation(
@@ -159,7 +198,7 @@ def run_generation(
     seed = resolve_seed(request.seed)
     candidates: list[Candidate] = shuffle_candidates(tools.list_candidates(request), seed)
     region = candidates[0].region if candidates else None
-    state = {"llm_calls": 0, "unresolved": []}
+    state: dict[str, Any] = {"llm_calls": 0, "unresolved": [], "trace": [], "replan_notes": []}
 
     def finish(
         kept: list[tuple[PlanDraft, ValidationResult]],
@@ -188,6 +227,8 @@ def run_generation(
             reason=reason[0] if reason else None,
             reason_ko=reason[1] if reason else None,
             unresolved=state["unresolved"],
+            replan_notes=state["replan_notes"],
+            trace=state["trace"],
         )
         return GenerationRun(result=result, log=glog)
 
@@ -200,15 +241,40 @@ def run_generation(
 
     kept: list[tuple[PlanDraft, ValidationResult]] = []
     failures: list[ValidationResult] = []
-    problems: list[str] = []  # 다음 라운드 메모에 넣을 이유
+    pending: list[tuple[PlanDraft, ValidationResult]] = []  # 다음 라운드에 다시 고를 안 (+ 떨어진 검증 결과)
+    problems: list[str] = []  # 다음 라운드 메모에 넣을 검증 밖의 이유
     rounds = 0
     reason: tuple[str, str] | None = None
+    names = {c.place_id: c.name for c in candidates}
     themes = plan_themes(candidates, seed, PLAN_COUNT, place_count)
     taken_themes: set[int] = set()  # 통과한 코스가 맡은 분위기 번호 (코스의 실제 카테고리 구성으로 정한다)
     pool = examples if examples is not None else load_seed_examples(candidates)
     shot = render_example(
         pick_example(pool, candidates, seed, exclude_example_codes), candidates
     )
+
+    def record(
+        plan: PlanDraft,
+        check: ValidationResult | None,
+        *,
+        kind: str,
+        replaced_from: str | None = None,
+        changes: list[str] | None = None,
+        note: str | None = None,
+    ) -> None:
+        entry = {
+            "round": rounds,
+            "kind": kind,  # compose(AI 초안) / replan(다시 고른 코스)
+            "title": plan.title,
+            "stops": _stops(plan, names),
+            "passed": bool(check and check.passed and note is None),
+            "failures": [f.model_dump(mode="json") for f in check.failures] if check else [],
+            "replaced_from": replaced_from,
+            "changes": changes or [],
+            "note": note,
+        }
+        state["trace"].append(entry)
+        log.info("generation trace: %s", json.dumps(entry, ensure_ascii=False))
 
     while rounds < max_rounds and len(kept) < PLAN_COUNT:
         if rounds and deadline - time.monotonic() <= longest_round:
@@ -217,59 +283,93 @@ def run_generation(
         rounds += 1
         round_start = time.monotonic()
         need = PLAN_COUNT - len(kept)
-        notes = _build_notes(need, [p for p, _ in kept], problems) if rounds > 1 else None
+        prev_problems, problems = problems, []
+        to_fix, pending = pending[:need], []
+        # 라운드 시작 때 비어 있는 분위기
         open_themes = [i for i in range(len(themes)) if i not in taken_themes]
-        extra = {
-            "plan_count": str(need),
-            "seed": str(seed),
-            "plan_themes": render_themes([themes[i] for i in open_themes]),
-        }
-        if shot:
-            extra["few_shot_examples"] = shot
-        composed = compose_plans(request, candidates, client=client, extra=extra, notes=notes)
-        state["llm_calls"] += composed.attempts
-        state["unresolved"] = composed.unresolved
-        if not composed.ok:
-            if composed.error_kind in ("config", "transport"):
+        # (안, 고친 원본 안·실패 결과·고친 이유 | None)
+        drafts: list[tuple[PlanDraft, tuple[PlanDraft, ValidationResult, list[str]] | None]] = []
+
+        for failed, fail_check in to_fix:  # 1) 떨어진 코스만 다시 고른다
+            rr = replan_plan(
+                request, candidates, failed, fail_check, [p for p, _ in kept],
+                client=client, notes=_replan_notes(prev_problems),
+            )
+            state["llm_calls"] += rr.attempts
+            state["unresolved"] = rr.unresolved
+            if rr.ok and rr.plan is not None:
+                drafts.append((rr.plan, (failed, fail_check, rr.changes)))
+            elif rr.error_kind in ("config", "transport"):
+                reason = (LLM_UNAVAILABLE, f"LLM을 쓸 수 없다: {rr.error}")
+                break
+            else:  # 형식 오류: 이 자리는 다음 라운드에 compose_plans로 새로 받는다 (자리가 막히지 않게)
+                problems.append(f"- 이전 답을 쓸 수 없었다: {rr.error}")
+        if reason:
+            break
+
+        fresh = need - len(to_fix)  # 2) 아직 받지 못한 자리만 새로 조합한다 (1라운드는 3개 전부)
+        if fresh > 0:
+            notes = _build_notes(fresh, [p for p, _ in kept], prev_problems) if rounds > 1 else None
+            extra = {
+                "plan_count": str(fresh),
+                "seed": str(seed),
+                "plan_themes": render_themes([themes[i] for i in open_themes]),
+            }
+            if shot:
+                extra["few_shot_examples"] = shot
+            composed = compose_plans(request, candidates, client=client, extra=extra, notes=notes)
+            state["llm_calls"] += composed.attempts
+            state["unresolved"] = composed.unresolved
+            if composed.ok:
+                drafts.extend((p, None) for p in composed.plans)
+            elif composed.error_kind in ("config", "transport"):
                 reason = (LLM_UNAVAILABLE, f"LLM을 쓸 수 없다: {composed.error}")
                 break
-            problems = [f"- 이전 답을 쓸 수 없었다: {composed.error}"]
-            longest_round = max(longest_round, time.monotonic() - round_start)
-            continue
+            else:
+                problems.append(f"- 이전 답을 쓸 수 없었다: {composed.error}")
 
-        problems = []
         round_failures: list[ValidationResult] = []
-        for plan in composed.plans:
+        for plan, origin in drafts:  # 3) 검증
             if len(kept) >= PLAN_COUNT:
                 break
+            kind = "replan" if origin else "compose"
+            src = origin[0].title if origin else None
+            changes = origin[2] if origin else None
             try:
                 check = tools.validate_plan(plan)
             except Exception as e:  # 도구 하나가 실패해도 다른 안은 계속 본다
                 log.warning("validate_plan 오류 (%s): %s", plan.title, e)
                 problems.append(f"- \"{plan.title}\": 검증하지 못했다({e}) → 다른 후보로 바꾼다")
+                note = f"검증하지 못했다({e})"
+                record(plan, None, kind=kind, replaced_from=src, changes=changes, note=note)
+                if origin:
+                    pending.append((origin[0], origin[1]))
                 continue
             if not check.passed:
                 round_failures.append(check)
-                problems.extend(_failure_line(plan.title, f) for f in check.failures)
+                pending.append((plan, check))
+                record(plan, check, kind=kind, replaced_from=src, changes=changes)
                 continue
             twin = _too_similar(plan, [p for p, _ in kept], max_overlap)
             if twin is not None:
-                problems.append(
-                    f"- \"{plan.title}\": 통과했지만 \"{twin.title}\"와 장소가 너무 겹친다"
-                    " → 다른 장소로 구성한다"
-                )
+                msg = f"통과했지만 \"{twin.title}\"와 장소가 너무 겹친다"
+                problems.append(f"- \"{plan.title}\": {msg} → 다른 장소로 구성한다")
+                pending.append((plan, check))
+                record(plan, check, kind=kind, replaced_from=src, changes=changes, note=msg)
                 continue
             kept.append((plan, check))
+            record(plan, check, kind=kind, replaced_from=src, changes=changes)
+            state["replan_notes"].extend(changes or [])  # 실제로 kept에 들어간 교체만 이유를 남긴다
             taken_themes.add(match_theme(plan, candidates, themes, set(open_themes)))
-        if round_failures:  # 검증 실패가 없던 라운드(예: 형식 오류)는 앞 라운드의 이유를 지우지 않는다
+        if drafts:  # 안을 받은 라운드는 그 라운드의 실제 검증 실패로 바꾼다 (겹침·검증기 예외뿐이면 빈 목록)
             failures = round_failures
         longest_round = max(longest_round, time.monotonic() - round_start)
 
     if len(kept) < PLAN_COUNT and reason is None:
-        reason = (
-            NO_PASS,
-            f"{rounds}번 다시 골랐지만 통과한 코스가 {len(kept)}개뿐이다 (장소 풀이 작거나 조건이 빡빡함)",
-        )
+        msg = f"{rounds}번 다시 골랐지만 통과한 코스가 {len(kept)}개뿐이다 (장소 풀이 작거나 조건이 빡빡함)"
+        if problems:  # 마지막 라운드에 검증 실패 말고 겹침·검증기 예외·형식 오류가 있었으면 이유를 남긴다
+            msg += " / 마지막 라운드: " + " ".join(p.removeprefix("- ") for p in problems)
+        reason = (NO_PASS, msg)
     return finish(kept, failures, rounds, reason)
 
 

@@ -51,13 +51,19 @@ sealed interface TripStep {
     val seq: Int
     val status: StepStatus
 
+    /** @param name only when the trip shows its places from the start */
     @Serializable
     data class Locked(
         override val seq: Int,
         override val status: StepStatus = StepStatus.LOCKED,
+        val name: String? = null,
     ) : TripStep
 
-    /** On the way: tags and a position without a name. */
+    /**
+     * On the way: tags and a position.
+     * @param name only when the trip shows its places from the start
+     * @param busNumbers city buses that stop near the place. Empty when the server knows of none
+     */
     @Serializable
     data class Open(
         override val seq: Int,
@@ -66,6 +72,8 @@ sealed interface TripStep {
         @SerialName("planned_arrive_at") val plannedArriveAt: ServerTime,
         val lat: Double?,
         val lng: Double?,
+        val name: String? = null,
+        @SerialName("bus_numbers") val busNumbers: List<String> = emptyList(),
     ) : TripStep
 
     /** Arrived, done or skipped: the name and the missions are out. */

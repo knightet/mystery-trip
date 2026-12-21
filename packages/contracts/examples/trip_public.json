@@ -10,6 +10,7 @@
     {
       "seq": 1,
       "status": "OPEN",
+      "name": "소제동 철도관사촌(솔랑시울길)",
       "tags": [
         "근대 골목·건축",
         "포토스팟",
@@ -28,11 +29,13 @@
     },
     {
       "seq": 2,
-      "status": "LOCKED"
+      "status": "LOCKED",
+      "name": "성심당 본점"
     },
     {
       "seq": 3,
-      "status": "LOCKED"
+      "status": "LOCKED",
+      "name": "보문산 등산(보운대 전망대·보문산성)"
     }
   ],
   "leave_last_place_by": "2026-12-28T17:15:00+09:00",

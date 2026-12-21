@@ -39,6 +39,7 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 |---|---|---|---|
 | `DATABASE_URL` | Render Environment | Supabase Session pooler 주소 (로컬 .env와 같은 값) | 개발용 가짜 장소로 돈다. **데모에는 꼭 필요** |
 | `TMAP_APP_KEY` | Render Environment | TMAP 대중교통 키 | 거리 추정만 쓴다 (`transit_is_estimate`=true) |
+| `KAKAO_REST_API_KEY` | Render Environment | 카카오 **REST API** 키 (B9-2 열린 단계 길 안내. 앱의 네이티브 키와 다름) | 길 안내가 `available=false`(NO_KEY)로 답하고 앱은 점선으로 그린다. 700m 이하는 도보 추정 |
 | `LLM_API_KEY` | Render Environment | LLM 키 (A 파이프라인이 씀) | 지금은 임시 조합기가 돌아 영향 없음 |
 | `LLM_MODEL` | Render Environment | 모델 이름 (코드에 쓰지 않음) | 위와 같음 |
 | `ADMIN_TOKEN` | Render Environment | 관리용 토큰 (관리 API가 생기면 씀) | 지금은 영향 없음 |
@@ -46,10 +47,24 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 | `DEMO_REGION` | Render Environment | 데모 지역 이름 (예: `대전`). 있으면 이 지역만 고른다 | 켜진 지역 중 seed로 고른다 |
 | `PYTHON_VERSION` | render.yaml에 값까지 있음 | 3.11.9 | — |
 
-- 서버에 넣지 않는 키: `KAKAO_REST_API_KEY`, `TOUR_API_KEY`, `TOUR_API_SEARCH_URL`, `SUPABASE_*`, `ODSAY_API_KEY`는
+- 서버에 넣지 않는 키: `TOUR_API_KEY`, `TOUR_API_SEARCH_URL`, `SUPABASE_*`는
   지금 데이터 가져오기 스크립트(로컬)만 쓰거나 서버 코드가 아직 안 쓴다. 서버 코드가 쓰기 시작하면 이 표와 `render.yaml`에 이름을 더한다.
 - 값을 비워 둬도 되는지 Render 문서에 적혀 있지 않다. 처음 만들 때 빈 칸이 안 되면 그 변수는 지우고 만든 뒤 Environment 탭에서 더한다.
 - `DEMO_DATE` 형식이 틀리면(예: `12/23`) 요청마다 오류가 난다. `2026-12-23`처럼 쓴다.
+
+### 카카오 길찾기 켜기 (B9-2, 태희 님이 할 일)
+
+길 안내(`GET /api/v1/trips/{code}/steps/{seq}/route`)는 카카오 대중교통·도보 경로 API를 서버에서 부른다.
+키 값은 Render와 로컬 `.env`에만 넣는다.
+
+1. 카카오 개발자 콘솔 → 팀 앱 → [제품 설정] > [카카오맵] > [사용 설정] 상태 **ON** (12/21 로컬 키로 호출되는 것 확인함).
+2. 앱 키의 **REST API 키**를 Render Environment `KAKAO_REST_API_KEY`에 넣는다 (로컬 `.env`에는 이미 있음).
+3. 확인 (카카오 1건 씀): `.venv\Scripts\python -m scripts.smoke_route`
+   - `available: true`, `provider: KAKAO`면 끝. `UPSTREAM_ERROR`면 사용 설정·키를 다시 본다.
+- 한도: 하루 무료 대중교통 1,000건·도보 1,000건 (카카오 쿼터 문서). 서버는 `rules.json kakao_route_daily_cap`까지만 부르고,
+  넘으면 `available=false`(LIMIT). 무료 쿼터는 카카오맵을 처음 켠 앱 하나에만 준다.
+- 저장하지 않는다: 카카오 결과는 DB에도 서버 메모리에도 두지 않고 요청마다 새로 부른다 (AGENTS.md 데이터 규칙).
+- 도착지 이름(`e_name`)은 보내지 않고, 마지막 하차 정류장·안내 문장·`landingURL`은 앱에 주지 않는다.
 
 ## 데모 날짜로 체험하기 (대전 근처가 아니어도)
 
