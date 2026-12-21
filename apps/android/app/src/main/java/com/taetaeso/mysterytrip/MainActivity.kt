@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
     private var wayHome by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_MysteryTrip)
         super.onCreate(savedInstanceState)
         // Bar icon colours are set by SecretTheme, because they change with the stage of the trip.
         WindowCompat.enableEdgeToEdge(window)
