@@ -5,6 +5,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.taetaeso.mysterytrip.ui.courses.CoursesScreen
 import com.taetaeso.mysterytrip.ui.generating.GeneratingScreen
 import com.taetaeso.mysterytrip.ui.returning.ReturnScreen
@@ -19,7 +20,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object Start
 @Serializable data object Generating
 @Serializable data object Courses
-@Serializable data object Trip
+@Serializable data class Trip(val code: String)
 @Serializable data object Return
 @Serializable data object Summary
 
@@ -31,14 +32,14 @@ fun SecretTripNavigation(nav: NavHostController = rememberNavController()) {
         }
         composable<Generating> {
             // Going back from the courses returns to the form, not to the waiting screen.
-            SecretTheme(Night) { GeneratingScreen(onNext = { nav.replace(Generating, with = Courses) }) }
+            SecretTheme(Night) { GeneratingScreen(onDone = { nav.replace(Generating, with = Courses) }, onGiveUp = { nav.popBackStack() }) }
         }
         composable<Courses> {
             // Once the trip has begun there is no way back to choosing.
-            SecretTheme(Night) { CoursesScreen(onNext = { nav.replace(Start, with = Trip) }) }
+            SecretTheme(Night) { CoursesScreen(onBack = { nav.popBackStack() }, onLeave = { nav.replace(Start, with = Trip(it)) }) }
         }
-        composable<Trip> {
-            SecretTheme(Night) { TripScreen(onNext = { nav.replace(Trip, with = Return) }) }
+        composable<Trip> { entry ->
+            SecretTheme(Night) { TripScreen(onNext = { nav.replace(entry.toRoute<Trip>(), with = Return) }) }
         }
         composable<Return> {
             SecretTheme(Night) { ReturnScreen(onNext = { nav.replace(Return, with = Summary) }) }
