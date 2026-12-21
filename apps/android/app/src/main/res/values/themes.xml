@@ -3,4 +3,9 @@
     <style name="Theme.MysteryTrip" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_night</item>
     </style>
+
+    <!-- Until MainActivity is there. -->
+    <style name="Theme.MysteryTrip.Starting">
+        <item name="android:windowBackground">@drawable/starting</item>
+    </style>
 </resources>

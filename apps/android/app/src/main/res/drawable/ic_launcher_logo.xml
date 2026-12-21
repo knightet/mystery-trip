@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The team's logo, inside the 66dp safe zone of an adaptive icon. The insets keep its shape on a square only. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/logo"
+    android:insetLeft="19.36%"
+    android:insetTop="25.13%"
+    android:insetRight="19.29%"
+    android:insetBottom="30.18%" />
