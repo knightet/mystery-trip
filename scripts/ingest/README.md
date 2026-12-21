@@ -16,3 +16,8 @@
 - 운영시간·휴무 파서 규칙과 기대 결과: docs/sample_strings.md (pytest가 그 문서를 그대로 읽어 확인).
 - coords_review.csv에 남은 장소: TourAPI 후보 중 같은 곳이 있으면 data/raw/coords_tourapi_pick.csv(name,region,contentid,title,lat,lng — lat·lng는 그 응답의 mapy·mapx)에 적는다. TourAPI에 없으면 공식 출처로 coords_manual.csv에 적는다.
 - kakao_review.csv에 남은 장소는 사람이 골라 넣는다.
+
+## 예시 코스 (B7 대체 코스)
+
+- `db/seed/example_courses.json`에 장소 이름으로 적고 `.venv\Scripts\python -m scripts.ingest.example_courses --apply`로 넣는다.
+- 넣을 때 코스마다 `check` 조건(날짜·출발·귀가·예산)으로 B5 검증 엔진을 돌려 통과하면 `fallback_ready=true`, 결과는 `last_validation`. 이동 시간은 B6 `app.transit`이 필요하다.
