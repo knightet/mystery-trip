@@ -1,0 +1,68 @@
+{
+  "generation_id": "6f1d2c3a-0000-4000-8000-000000000001",
+  "reveal_mode": "RANDOM",
+  "attempts": 1,
+  "fallback": false,
+  "cards": [
+    {
+      "index": 0,
+      "title": "예시 제목 0",
+      "region": "대전",
+      "cost": {
+        "transit": 1550,
+        "admission": 0,
+        "total": 1550,
+        "is_estimate": true
+      },
+      "duration_min": 225,
+      "depart_terminal": "대전역",
+      "outbound_bus": null,
+      "return_time": null,
+      "leave_last_place_by": "2026-12-28T17:15:00+09:00",
+      "return_alert_at": "2026-12-28T16:45:00+09:00",
+      "booking_recommended": false,
+      "risk_flags": [],
+      "transit_is_estimate": true
+    },
+    {
+      "index": 1,
+      "title": "예시 제목 1",
+      "region": "대전",
+      "cost": {
+        "transit": 1550,
+        "admission": 0,
+        "total": 1550,
+        "is_estimate": true
+      },
+      "duration_min": 225,
+      "depart_terminal": "대전역",
+      "outbound_bus": null,
+      "return_time": null,
+      "leave_last_place_by": "2026-12-28T17:15:00+09:00",
+      "return_alert_at": "2026-12-28T16:45:00+09:00",
+      "booking_recommended": false,
+      "risk_flags": [],
+      "transit_is_estimate": true
+    },
+    {
+      "index": 2,
+      "title": "예시 제목 2",
+      "region": "대전",
+      "cost": {
+        "transit": 1550,
+        "admission": 0,
+        "total": 1550,
+        "is_estimate": true
+      },
+      "duration_min": 225,
+      "depart_terminal": "대전역",
+      "outbound_bus": null,
+      "return_time": null,
+      "leave_last_place_by": "2026-12-28T17:15:00+09:00",
+      "return_alert_at": "2026-12-28T16:45:00+09:00",
+      "booking_recommended": false,
+      "risk_flags": [],
+      "transit_is_estimate": true
+    }
+  ]
+}
