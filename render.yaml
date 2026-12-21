@@ -1,0 +1,33 @@
+# Render 블루프린트 (B8). 설명·순서는 docs/deploy.md.
+# - 루트 디렉터리는 저장소 루트다: packages/contracts(agent_io·config)와 prompts가 같이 올라가야 한다.
+# - 키·비밀값은 여기에 쓰지 않는다. sync: false인 변수는 처음 블루프린트를 만들 때
+#   Render 대시보드가 값을 묻는다 (그 뒤 새로 넣는 값은 서비스의 Environment 탭에서).
+services:
+  - type: web
+    name: mystery-trip-api
+    runtime: python
+    plan: free
+    region: singapore  # 한국에서 가장 가까운 Render 지역. 만든 뒤에는 못 바꾼다
+    branch: main
+    buildCommand: pip install -r apps/api/requirements.txt && pip install -e packages/contracts
+    startCommand: cd apps/api && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass  # main의 GitHub CI가 통과한 커밋만 배포
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      # 아래는 이름만. 값은 Render 대시보드에서 넣는다 (docs/deploy.md 환경변수 표)
+      - key: DATABASE_URL
+        sync: false
+      - key: TMAP_APP_KEY
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: DEMO_DATE
+        sync: false
+      - key: DEMO_REGION
+        sync: false
