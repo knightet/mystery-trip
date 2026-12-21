@@ -1,0 +1,197 @@
+"""POST /courses/generate 흐름 (B7).
+
+build_tools → 파이프라인 generate_courses(request, tools) (generate_timeout_sec 안에)
+→ 통과한 코스를 서버가 한 번 더 검증
+→ 모자라면 예시 코스(fallback_ready) 중 그날 통과하는 것으로 채움 (fallback=true)
+→ serialize_card → generations 기록.
+예시 코스 대체는 여기서만 한다 (파이프라인 A4는 하지 않는다, contract_draft 4-6).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import time
+import uuid
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+from agent_io import GenerateRequest, PlanDraft, PlanResult, PlanStop, ValidationResult
+
+from app import config
+from app.candidates import NoRegionAvailable
+from app.clock import KST
+from app.errors import ApiError
+from app.repo.examples import ExampleRepo
+from app.services.cards import serialize_card
+from app.services.tools import CourseTools, build_tools
+from app.validator.engine import TravelFn
+
+log = logging.getLogger(__name__)
+
+Pipeline = Callable[[GenerateRequest, CourseTools], PlanResult]
+CARD_COUNT = 3  # 계약 GenerateResponse.cards minItems = maxItems = 3
+
+
+# ---------------------------------------------------------------- generations 기록
+class GenerationStore(Protocol):
+    def save(self, row: dict) -> str: ...
+
+
+@dataclass
+class MemoryGenerationStore:
+    rows: dict[str, dict] = field(default_factory=dict)
+
+    def save(self, row: dict) -> str:
+        gid = str(uuid.uuid4())
+        self.rows[gid] = row
+        return gid
+
+
+class PgGenerationStore:
+    COLS = ("request", "region", "candidates", "plans", "checks", "attempts", "fallback", "model",
+            "prompt_version", "seed", "duration_ms", "error_code")
+    JSON_COLS = {"request", "candidates", "plans", "checks"}
+
+    def __init__(self, connect=None):
+        from app.db import connect as default_connect
+
+        self._connect = connect or default_connect
+
+    def save(self, row: dict) -> str:
+        from psycopg.types.json import Jsonb
+
+        vals = [Jsonb(row.get(c)) if c in self.JSON_COLS and row.get(c) is not None else row.get(c)
+                for c in self.COLS]
+        with self._connect() as conn:
+            cols, marks = ", ".join(self.COLS), ", ".join(["%s"] * len(self.COLS))
+            sql = f"insert into generations ({cols}) values ({marks}) returning id"
+            got = conn.execute(sql, vals).fetchone()
+            conn.commit()
+        return str(got["id"])
+
+
+# ---------------------------------------------------------------- 파이프라인 고르기
+def load_pipeline() -> tuple[Pipeline, str]:
+    """소영 님 app.agent.pipeline.generate_courses가 있으면 그것, 없으면 임시 조합기."""
+    try:
+        from app.agent.pipeline import generate_courses  # type: ignore[import-not-found]
+
+        return generate_courses, "agent"
+    except ImportError as e:
+        from app.services.stub_planner import stub_generate_courses
+
+        if getattr(e, "name", "") not in ("app.agent", "app.agent.pipeline"):
+            log.warning("app.agent.pipeline을 불러오지 못해 임시 조합기를 씁니다: %s", e)
+        return stub_generate_courses, "stub"
+
+
+@dataclass
+class GenerateDeps:
+    conn: Any  # build_tools에 넘김: psycopg 연결, PlaceRepo, 또는 None(.env의 DB)
+    examples: ExampleRepo
+    store: GenerationStore
+    pipeline: Pipeline
+    pipeline_name: str = "agent"
+    travel: TravelFn | None = None
+    timeout_sec: float | None = None  # None이면 rules.json generate_timeout_sec
+
+
+def _check_request(request: GenerateRequest) -> None:
+    start, end = request.depart_after.astimezone(KST), request.return_by.astimezone(KST)
+    if end <= start:
+        raise ApiError("VALIDATION_ERROR", "return_by <= depart_after")
+    if start.date() != request.trip_date:
+        raise ApiError("VALIDATION_ERROR", "depart_after 날짜가 trip_date와 다름")
+
+
+def _run_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools,
+                  timeout: float) -> PlanResult:
+    pool = ThreadPoolExecutor(max_workers=1)
+    fut = pool.submit(deps.pipeline, request, tools)
+    try:
+        return fut.result(timeout=max(timeout, 0.001))
+    except FutureTimeout:
+        raise
+    except Exception:  # 파이프라인 오류는 예시 코스로 채운다 (로그만)
+        log.exception("파이프라인(%s) 실패 — 예시 코스로 채웁니다", deps.pipeline_name)
+        return PlanResult(ok=False, plans=[], attempts=1)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+
+def _pick(tools: CourseTools, plans: list[PlanDraft], picked: list, seen: set) -> None:
+    """서버가 한 번 더 검증해 통과한 것만, 같은 장소 묶음은 한 번만."""
+    for plan in plans:
+        if len(picked) >= CARD_COUNT:
+            return
+        key = frozenset(s.place_id for s in plan.stops)
+        if plan.region != tools.region or key in seen:
+            continue
+        check = tools.validate_plan(plan)
+        if check.passed:
+            picked.append((plan, check))
+            seen.add(key)
+
+
+def _dump(items) -> list:
+    return [json.loads(x.model_dump_json()) for x in items]
+
+
+def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
+    t0 = time.monotonic()
+    rules = config.rules()
+    timeout = deps.timeout_sec if deps.timeout_sec is not None else rules["generate_timeout_sec"]
+    _check_request(request)
+    row: dict = {"request": json.loads(request.model_dump_json()), "seed": request.seed,
+                 "model": os.getenv("LLM_MODEL") if deps.pipeline_name == "agent" else deps.pipeline_name}
+
+    def fail(code: str, detail: str, **fmt) -> ApiError:
+        row.update(error_code=code, duration_ms=int((time.monotonic() - t0) * 1000))
+        try:
+            deps.store.save(row)
+        except Exception:
+            log.exception("generations 기록 실패")
+        return ApiError(code, detail, **fmt)
+
+    try:
+        tools = build_tools(deps.conn, request, travel=deps.travel)
+    except NoRegionAvailable as e:
+        raise fail("NO_COURSE", str(e)) from e
+    row.update(region=tools.region, candidates=[c.place_id for c in tools.candidates.candidates])
+
+    try:
+        result = _run_pipeline(deps, request, tools, timeout - (time.monotonic() - t0))
+    except FutureTimeout as e:
+        raise fail("GENERATION_TIMEOUT", f"{timeout}s", sec=int(timeout)) from e
+
+    picked: list[tuple[PlanDraft, ValidationResult]] = []
+    seen: set = set()
+    _pick(tools, result.plans, picked, seen)
+    fallback = False
+    if len(picked) < CARD_COUNT:
+        before = len(picked)
+        examples = [
+            PlanDraft(region=ex.region, title=ex.title,
+                      stops=[PlanStop(place_id=s["place_id"], stay_min=s["stay_min"]) for s in ex.stops])
+            for ex in deps.examples.ready(tools.region)
+        ]
+        _pick(tools, examples, picked, seen)
+        fallback = len(picked) > before
+    if len(picked) < CARD_COUNT:
+        raise fail("NO_COURSE", f"{tools.region} 통과 {len(picked)}개 (파이프라인 ok={result.ok})")
+
+    places = {p.id: p for p in tools.repo.places(verified_only=False)}
+    out, inb = tools.data.outbound, tools.data.inbound
+    cards = [serialize_card(i, plan, check, request.reveal_mode, places, out, inb)
+             for i, (plan, check) in enumerate(picked)]
+    attempts = min(max(result.attempts, 1), rules["max_retries"])
+    row.update(plans=_dump(p for p, _ in picked), checks=_dump(c for _, c in picked), attempts=attempts,
+               fallback=fallback, duration_ms=int((time.monotonic() - t0) * 1000))
+    gid = deps.store.save(row)
+    return {"generation_id": gid, "reveal_mode": request.reveal_mode, "cards": cards,
+            "attempts": attempts, "fallback": fallback}

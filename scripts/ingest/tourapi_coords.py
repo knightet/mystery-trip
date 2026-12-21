@@ -95,7 +95,7 @@ def make_tour_fetch(url: str, key: str, delay: float = 0.3) -> Callable[[str], d
     import httpx
 
     def fetch(keyword: str) -> dict:
-        params = {"serviceKey": key, "MobileOS": "ETC", "MobileApp": "SecretTrip", "_type": "json",
+        params = {"serviceKey": key, "MobileOS": "ETC", "MobileApp": "MysteryTrip", "_type": "json",
                   "keyword": keyword, "numOfRows": 20, "pageNo": 1}
         for attempt in range(3):
             try:
@@ -203,6 +203,44 @@ def apply_db(done: list[dict], dsn: str) -> dict:
     return {"coords_written": n, "promoted": promoted}
 
 
+def same_point(a: tuple[float, float], b: tuple[float, float], tol: float = 2e-6) -> bool:
+    """DB는 numeric(9,6)이라 소수 6자리에서 반올림된다."""
+    return abs(a[0] - b[0]) <= tol and abs(a[1] - b[1]) <= tol
+
+
+def relink(places: list[dict], fetch: Callable[[str], dict] | None, picks: dict) -> tuple[list[dict], list[dict]]:
+    """좌표는 있는데 출처(contentid) 메모가 지워진 장소: 다시 찾아 **DB 좌표와 같은 결과일 때만** 출처를 잇는다.
+    좌표는 바꾸지 않는다. places: [{name, region, lat, lng}]."""
+    linked, missed = [], []
+    for p in places:
+        done, _ = resolve([p], fetch, {}, picks)
+        got = done[0] if done and done[0]["coord_source"] == "tourapi" else None
+        if got and same_point((float(got["lat"]), float(got["lng"])), (p["lat"], p["lng"])):
+            linked.append({"name": p["name"], "region": p["region"], "source_url": got["source_url"],
+                           "title": got["title"], "checked_at": got["checked_at"]})
+        else:
+            missed.append({"name": p["name"], "region": p["region"],
+                           "reason": "좌표가 다른 결과" if got else "맞는 결과 없음"})
+    return linked, missed
+
+
+def apply_relink(linked: list[dict], dsn: str) -> int:
+    import psycopg
+
+    n = 0
+    with psycopg.connect(dsn, prepare_threshold=None) as conn, conn.cursor() as cur:
+        for d in linked:
+            cur.execute(
+                """update places set note = concat_ws('; ', nullif(note, ''), %s::text)
+                   where name = %s and region = %s and coord_source = 'tourapi'
+                     and coalesce(note, '') !~ 'TourAPI contentid='""",
+                [f"좌표 출처: {d['source_url']} ({d['checked_at']})", d["name"], d["region"]],
+            )
+            n += cur.rowcount
+        conn.commit()
+    return n
+
+
 def load_targets(args, dsn: str | None) -> list[dict]:
     if args.from_preview or not dsn:
         data = json.loads((OUT / "import_preview.json").read_text(encoding="utf-8"))
@@ -233,6 +271,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--from-preview", action="store_true", help="DB 대신 out/import_preview.json에서 대상 읽기")
     ap.add_argument("--manual", type=Path, default=RAW / "coords_manual.csv")
     ap.add_argument("--picks", type=Path, default=RAW / "coords_tourapi_pick.csv")
+    ap.add_argument("--relink", action="store_true",
+                    help="좌표는 있는데 출처 메모가 없는 TourAPI 장소의 contentid를 다시 잇기 (좌표가 같을 때만)")
     args = ap.parse_args(argv)
 
     dsn = os.getenv("DATABASE_URL")
@@ -243,6 +283,8 @@ def main(argv: list[str] | None = None) -> int:
             print("TOUR_API_SEARCH_URL / TOUR_API_KEY가 없어 coords_manual.csv만 씁니다.", file=sys.stderr)
         else:
             fetch = make_tour_fetch(url, key)
+    if args.relink:
+        return main_relink(args, dsn, fetch)
     targets = load_targets(args, dsn)
     done, review = resolve(targets, fetch, load_manual(args.manual), load_picks(args.picks))
     write_csv(OUT / "coords_result.csv", done,
@@ -255,6 +297,28 @@ def main(argv: list[str] | None = None) -> int:
             print("DATABASE_URL이 없습니다.", file=sys.stderr)
             return 2
         print("DB 반영:", apply_db(done, dsn))
+    return 0
+
+
+def main_relink(args, dsn: str | None, fetch) -> int:
+    if not dsn:
+        print("DATABASE_URL이 없습니다.", file=sys.stderr)
+        return 2
+    import psycopg
+
+    with psycopg.connect(dsn, prepare_threshold=None) as conn:
+        rows = conn.execute("select name, region, lat, lng from places where coord_source = 'tourapi' "
+                            "and coalesce(note, '') !~ 'TourAPI contentid='").fetchall()
+    places = [{"name": n, "region": r, "lat": float(a), "lng": float(b)} for n, r, a, b in rows]
+    linked, missed = relink(places, fetch, load_picks(args.picks))
+    write_csv(OUT / "relink_result.csv", linked, ["name", "region", "source_url", "title", "checked_at"])
+    write_csv(OUT / "relink_missed.csv", missed, ["name", "region", "reason"])
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(f"출처 없는 TourAPI 장소 {len(places)} / 다시 이음 {len(linked)} / 못 이음 {len(missed)} → {OUT}")
+    for m in missed:
+        print(f"  못 이음: {m['region']} {m['name']} ({m['reason']})")
+    if args.apply:
+        print("DB 반영:", apply_relink(linked, dsn))
     return 0
 
 
