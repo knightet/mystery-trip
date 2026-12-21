@@ -1,6 +1,7 @@
 {
   "_note": "예시 코스 (B7 대체 코스·few-shot·홀드아웃). 장소는 (region, name)으로 적고 scripts/ingest/example_courses.py가 place_id로 바꿔 example_courses에 넣는다. 검증완료 장소만 쓴다. check는 넣을 때 B5 검증 엔진을 돌리는 조건이다 (통과하면 fallback_ready=true).",
   "_source": "이태희 B 부족분 (12/21). 기본안 안건 9(데모 대전)·기획서 3-6 '보통' 구성(4곳, 점심 맛집·카페 1곳, 실내 1곳 이상). 노션 D1은 소제동 운영시간·대전 중앙시장 상태 때문에 검증을 못 통과해 대전 검증완료 장소로 새로 짰다.",
+  "_demo": "데모 코스 (B11, 안건 9 기본안 '대전 D1만'). demo 키가 있는 코스가 데모용이다. D1: 대전역에서 시작, 월요일에도 모두 엶 (check 날짜가 월요일 12/28). D2: 검증 장면용, 월요일로 넣으면 이응노미술관(월요일 휴관)만 걸린다. 노션 D1 원본(소제동→대동하늘공원→성심당→중앙시장→으능정이)은 검증완료가 아닌 장소가 있어 대전 검증완료 장소로 다시 짰다. 점검: scripts/ingest/demo_check.py, 데이터 사본: db/seed/demo.sql",
   "courses": [
     {
       "code": "EX-DJ-1",
@@ -69,6 +70,42 @@
       "budget_per_person": 30000,
       "party_size": 2,
       "check": { "date": "2026-12-23", "depart": "08:30", "return_by": "21:00", "budget_per_person": 30000 }
+    },
+    {
+      "code": "DEMO-D1",
+      "demo": "D1",
+      "title": "원도심 철도관사촌과 빵, 보문산, 우암",
+      "region": "대전",
+      "author": "이태희",
+      "stops": [
+        { "name": "소제동 철도관사촌(솔랑시울길)", "stay_min": 60 },
+        { "name": "성심당 본점", "stay_min": 40 },
+        { "name": "보문산 등산(보운대 전망대·보문산성)", "stay_min": 150 },
+        { "name": "우암사적공원(남간정사)", "stay_min": 60 }
+      ],
+      "depart_note": "대전역 동광장에서 걸어서 시작 (시외 교통 없음)",
+      "return_note": "대전 시내",
+      "budget_per_person": 20000,
+      "party_size": 2,
+      "check": { "date": "2026-12-28", "depart": "10:00", "return_by": "20:00", "budget_per_person": 20000 }
+    },
+    {
+      "code": "DEMO-D2",
+      "demo": "D2",
+      "title": "원도심 빵에서 엑스포 미술관과 야경까지",
+      "region": "대전",
+      "author": "이태희",
+      "stops": [
+        { "name": "소제동 철도관사촌(솔랑시울길)", "stay_min": 60 },
+        { "name": "성심당 본점", "stay_min": 40 },
+        { "name": "이응노미술관", "stay_min": 60 },
+        { "name": "엑스포다리·엑스포시민광장 야경", "stay_min": 40 }
+      ],
+      "depart_note": "대전역 동광장에서 걸어서 시작 (시외 교통 없음)",
+      "return_note": "대전 시내",
+      "budget_per_person": 20000,
+      "party_size": 2,
+      "check": { "date": "2026-12-23", "depart": "10:00", "return_by": "20:00", "budget_per_person": 20000 }
     }
   ]
 }
