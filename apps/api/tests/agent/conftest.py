@@ -37,7 +37,7 @@ def request_normal(sample) -> GenerateRequest:
         trip_date=trip_date,
         depart_after=datetime.fromisoformat(f"{trip_date}T09:00:00+09:00"),
         return_by=datetime.fromisoformat(f"{trip_date}T21:00:00+09:00"),
-        intensity="RELAXED",
+        intensity="NORMAL",
         reveal_mode="FULL",
         seed=1,
     )

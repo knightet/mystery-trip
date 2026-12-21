@@ -10,15 +10,16 @@ from app.agent.prompt import (
     party_type,
     render_prompts,
 )
-from app.config import load, rules
+from app.config import enabled_regions, load, rules
+from tests.agent.conftest import SAMPLE
 
 
 def test_sample_loads_as_candidates(sample):
-    assert str(sample.trip_date) == "2026-12-28"
-    assert len(sample.candidates) + len(sample.skipped) == 25
-    assert sample.skipped  # fee_adult 등이 null인 장소는 계약대로 뺀다
-    reasons = {s.split(": ")[-1].split(",")[0] for s in sample.skipped}
-    assert reasons <= {"fee_adult", "hidden_level", "stay_min"}
+    raw = json.loads(SAMPLE.read_text(encoding="utf-8"))
+    assert sample.trip_date.isoformat() == raw["trip_date"]
+    assert len(sample.candidates) + len(sample.skipped) == len(raw["candidates"])
+    assert sample.skipped == []  # DB(list_candidates)가 만든 샘플은 계약에 다 맞는다
+    assert {c.region for c in sample.candidates} == set(enabled_regions())
     assert all(c.fee_adult is not None for c in sample.candidates)
 
 
@@ -56,12 +57,13 @@ def test_system_has_course_planner_skill_rules():
 def test_render_fills_known_values(request_normal, region_candidates):
     p = render_prompts(request_normal, region_candidates, "공주")
     rows = load("intensity.json")["intensities"]
-    place_count = next(r["place_count"] for r in rows if r["code"] == "RELAXED")
+    place_count = next(r["place_count"] for r in rows if r["code"] == "NORMAL")
     assert p.place_count == place_count
     assert f"코스당 {place_count}곳" in p.user
-    assert "여유" in p.system
+    assert "보통" in p.system
     assert "남 1명, 여 1명 (데이트)" in p.user
-    assert "2026-12-28 (월요일)" in p.user
+    weekday = "월화수목금토일"[request_normal.trip_date.weekday()]
+    assert f"{request_normal.trip_date.isoformat()} ({weekday}요일)" in p.user
     assert "출발: 대전 09:00, 귀가 기준 시각: 21:00" in p.user
     assert str(rules()["max_overlap_ratio"]) in p.system
     assert "Mystery Trip" in p.system

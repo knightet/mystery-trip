@@ -9,7 +9,7 @@ from tests.agent.conftest import plans_json
 
 
 def test_valid_answer_gives_plan_drafts_and_separate_focus(request_normal, region_candidates):
-    answer = plans_json(region_candidates, "공주", counts=3)
+    answer = plans_json(region_candidates, "공주", counts=4)
     client = FakeLLMClient(responses=[answer])
     res = compose_plans(request_normal, region_candidates, client=client)
     assert res.ok and res.attempts == 1
@@ -21,9 +21,9 @@ def test_valid_answer_gives_plan_drafts_and_separate_focus(request_normal, regio
 
 
 def test_unknown_place_id_is_dropped_and_asked_again(request_normal, region_candidates):
-    bad = json.loads(plans_json(region_candidates, "공주", counts=3, plans=1))
+    bad = json.loads(plans_json(region_candidates, "공주", counts=4, plans=1))
     bad["plans"][0]["stops"][0]["place_id"] = "지어낸-장소"
-    good = plans_json(region_candidates, "공주", counts=3)
+    good = plans_json(region_candidates, "공주", counts=4)
     client = FakeLLMClient(responses=[json.dumps(bad, ensure_ascii=False), good])
     res = compose_plans(request_normal, region_candidates, client=client)
     assert res.ok and res.attempts == 2
@@ -32,9 +32,9 @@ def test_unknown_place_id_is_dropped_and_asked_again(request_normal, region_cand
 
 
 def test_wrong_stop_count_region_and_duplicates_are_rejected(request_normal, region_candidates):
-    wrong_count = plans_json(region_candidates, "공주", counts=2)
-    wrong_region = plans_json(region_candidates, "부여", counts=3)
-    dup = json.loads(plans_json(region_candidates, "공주", counts=3, plans=1))
+    wrong_count = plans_json(region_candidates, "공주", counts=3)
+    wrong_region = plans_json(region_candidates, "부여", counts=4)
+    dup = json.loads(plans_json(region_candidates, "공주", counts=4, plans=1))
     dup["plans"][0]["stops"][1] = dup["plans"][0]["stops"][0]
     client = FakeLLMClient(responses=[wrong_count, wrong_region, json.dumps(dup, ensure_ascii=False)])
     res = compose_plans(request_normal, region_candidates, client=client)
@@ -44,10 +44,10 @@ def test_wrong_stop_count_region_and_duplicates_are_rejected(request_normal, reg
 
 
 def test_schema_error_is_asked_again(request_normal, region_candidates):
-    extra_field = json.loads(plans_json(region_candidates, "공주", counts=3, plans=1))
+    extra_field = json.loads(plans_json(region_candidates, "공주", counts=4, plans=1))
     extra_field["plans"][0]["note"] = "모르는 칸"
     bad = json.dumps(extra_field, ensure_ascii=False)
-    good = plans_json(region_candidates, "공주", counts=3)
+    good = plans_json(region_candidates, "공주", counts=4)
     client = FakeLLMClient(responses=[bad, good])
     res = compose_plans(request_normal, region_candidates, client=client)
     assert res.ok and res.attempts == 2
