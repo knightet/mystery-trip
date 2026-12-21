@@ -1,0 +1,154 @@
+"""검증에서 떨어진 코스 하나만 다시 고르기 (A4). 프롬프트: prompts/course_replan.v1.md
+
+- 통과한 코스는 건드리지 않는다. 호출하는 쪽(pipeline)이 실패한 안마다 replan_plan을 한 번씩 부른다.
+- 시간·돈·막차 계산은 하지 않는다. 고칠 방법은 validator가 준 fix_hint를 그대로 프롬프트에 넣는다.
+- 형식·후보 검사에 실패하면 이유를 붙여 다시 묻는다. 이 안쪽 재요청 횟수는 compose_plans와 같이
+  rules.json max_retries를 쓴다 (pipeline의 '총 라운드 수'와는 따로 센다).
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+
+from agent_io import Candidate, GenerateRequest, PlanDraft, ValidationResult
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.agent.llm import LLMClient, LLMError, complete_json
+from app.agent.planner import PlannerPlan, check_plans
+from app.agent.prompt import (
+    build_values,
+    candidates_json,
+    fill,
+    load_templates,
+    unresolved_names,
+)
+from app.config import rules
+
+REPLAN_PROMPT_FILE = "course_replan.v1.md"
+REPLAN_PROMPT_VERSION = "v1"
+
+# 이 힌트로 떨어진 장소는 후보에서 뺀다. REORDER·SHORTEN_STAY·START_EARLIER는 장소를 그대로 둔다.
+_DROP_HINTS = {"REPLACE_PLACE", "DROP_PLACE"}
+
+
+class ReplanOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    plan: PlannerPlan
+    changes: list[str] = Field(default_factory=list)
+
+
+@dataclass
+class ReplanResult:
+    ok: bool
+    plan: PlanDraft | None = None
+    changes: list[str] = field(default_factory=list)
+    error: str | None = None
+    error_kind: str | None = None  # LLMError.kind 또는 'check'
+    attempts: int = 0  # 이 호출 안의 LLM 호출 수
+    unresolved: list[str] = field(default_factory=list)
+
+
+def dropped_place_ids(failure: ValidationResult) -> set[str]:
+    """다시 고를 때 후보에서 빼는 place_id (바꿔야 하는 장소)."""
+    return {f.place_id for f in failure.failures if f.place_id and f.fix_hint in _DROP_HINTS}
+
+
+def _dump(obj: object) -> str:
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+def failed_plan_json(plan: PlanDraft, names: dict[str, str]) -> str:
+    return _dump(
+        {
+            "region": plan.region,
+            "title": plan.title,
+            "stops": [
+                {"place_id": s.place_id, "name": names.get(s.place_id), "stay_min": s.stay_min}
+                for s in plan.stops
+            ],
+        }
+    )
+
+
+def failures_json(failure: ValidationResult) -> str:
+    return _dump(
+        [
+            {"rule": f.rule, "place_id": f.place_id, "message_ko": f.message_ko, "fix_hint": f.fix_hint}
+            for f in failure.failures
+        ]
+    )
+
+
+def passed_plans_json(passed: list[PlanDraft]) -> str:
+    return _dump([{"title": p.title, "place_ids": [s.place_id for s in p.stops]} for p in passed])
+
+
+def replan_plan(
+    request: GenerateRequest,
+    candidates: list[Candidate],
+    failed: PlanDraft,
+    failure: ValidationResult,
+    passed: list[PlanDraft],
+    *,
+    client: LLMClient | None = None,
+    notes: str | None = None,
+) -> ReplanResult:
+    """failed 코스를 failure의 이유대로 고친 한 안을 받는다. 못 받으면 ok=False와 이유.
+
+    candidates: 그 지역 전체 후보. 여기서 바꿔야 하는 장소를 빼고 LLM에 보낸다.
+    notes: 겹침 같은 검증 밖의 이유(pipeline이 만든다). 사용자 프롬프트 뒤에 붙는다.
+    """
+    regions = {c.region for c in candidates}
+    if len(regions) != 1:
+        return ReplanResult(ok=False, error=f"후보는 지역 1곳이어야 한다 (받은 지역 {len(regions)}곳)")
+    region = regions.pop()
+
+    usable = [c for c in candidates if c.place_id not in dropped_place_ids(failure)]
+    names = {c.place_id: c.name for c in candidates}
+    values = build_values(request, usable, region)
+    values.update(
+        {
+            "failed_plan_json": failed_plan_json(failed, names),
+            "failures_json": failures_json(failure),
+            "passed_plans_json": passed_plans_json(passed),
+            "candidates_json": candidates_json(usable),
+        }
+    )
+    system_tpl, user_tpl = load_templates(REPLAN_PROMPT_FILE)
+    system, user_base = fill(system_tpl, values), fill(user_tpl, values)
+    unresolved = unresolved_names(system, user_base)
+    place_count = int(values["place_count"])
+    if notes:
+        user_base = f"{user_base}\n\n{notes}"
+
+    max_attempts = int(rules()["max_retries"])
+    user = user_base
+    last_error, last_kind = "알 수 없는 오류", "check"
+    attempt = 0
+    while attempt < max_attempts:
+        attempt += 1
+        out = complete_json(system, user, ReplanOutput, client=client)
+        if isinstance(out, LLMError):
+            last_error, last_kind = out.message, out.kind
+            if out.kind in ("config", "transport"):
+                break  # 다시 물어도 소용없다
+            problems = [out.message]
+        else:
+            # usable(바꿔야 하는 장소를 뺀 후보)에 없는 place_id는 후보 밖으로 본다
+            problems = check_plans([out.plan], usable, region, place_count)
+            if not problems:
+                return ReplanResult(
+                    ok=True,
+                    plan=PlanDraft(region=out.plan.region, title=out.plan.title, stops=out.plan.stops),
+                    changes=[c.strip() for c in out.changes if c.strip()],
+                    attempts=attempt,
+                    unresolved=unresolved,
+                )
+            last_error, last_kind = "; ".join(problems), "check"
+        lines = "\n".join(f"- {p}" for p in problems)
+        user = f"{user_base}\n\n[이전 답의 문제 — 고쳐서 JSON만 다시 답하라]\n{lines}"
+    return ReplanResult(
+        ok=False, error=last_error, error_kind=last_kind, attempts=attempt, unresolved=unresolved
+    )

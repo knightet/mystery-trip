@@ -106,3 +106,8 @@ def disjoint_plans(
 
 def answer(plans: list[dict]) -> str:
     return json.dumps({"plans": plans}, ensure_ascii=False)
+
+
+def replan_answer(plan: dict, changes: list[str] | None = None) -> str:
+    """가짜 LLM의 다시 고르기 답 (course_replan.v1 출력 형식)."""
+    return json.dumps({"plan": plan, "changes": changes or []}, ensure_ascii=False)

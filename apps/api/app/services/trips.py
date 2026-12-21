@@ -7,6 +7,9 @@
 단계 숨김은 serialize_public_step 한 곳에서만 한다. 요약은 끝났거나 leave_last_place_by가 지난 뒤에만.
 사용자 위치는 반경 안인지만 보고 버린다 (저장·로그 안 함).
 사진은 판정에만 쓰고 버린다 (B9-1, app/services/photo.py).
+열린 단계 길 안내(B9-2): 출발점은 마지막으로 도착한 장소(없으면 그 지역 도착 터미널) 좌표.
+건너뛴 단계는 출발점이 아니다. 사용자 위치는 받지 않는다. 경로는 카카오 길찾기 (app/transit/route.py).
+경로의 이름 숨김은 serialize_route 한 곳에서만 한다 (마지막 하차 정류장 키 없음, 장소 이름 글자는 ○).
 """
 
 from __future__ import annotations
@@ -16,7 +19,7 @@ import logging
 import math
 import re
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from agent_io import PlanDraft, ValidationResult
@@ -30,6 +33,7 @@ from app.services.bus_numbers import bus_numbers
 from app.services.cards import return_bus
 from app.services.photo import JudgeFn, Photo, judge
 from app.services.step_content import TagsFn, build_step_content
+from app.transit.route import RouteResult, RouteService
 from app.validator.loader import IN, pick_route
 
 log = logging.getLogger(__name__)
@@ -47,6 +51,8 @@ class TripDeps:
     places: PlaceRepo
     tags_fn: TagsFn | None = None
     photo_judge: JudgeFn | None = None  # A6-1 판정 함수 (없으면 사진 제출은 건너뛰기 안내)
+    route: RouteService | None = None  # B9-2 길 안내 (없으면 NO_KEY)
+    terminal_points: dict[str, tuple[float, float]] = field(default_factory=dict)  # 'terminal:이름' → 좌표
 
 
 def _iso(dt: datetime | None) -> str | None:
@@ -54,7 +60,20 @@ def _iso(dt: datetime | None) -> str | None:
 
 
 # ---------------------------------------------------------------- 직렬화 (숨김은 여기서만)
-def serialize_public_step(s: StepRecord) -> dict:
+def serialize_public_step(s: StepRecord, reveal_mode: str) -> dict:
+    """여행 단계 숨김은 여기 한 곳. 도착 전 단계는 _step_fields가 이름·하차 정류장·미션을 뺀다.
+
+    B9-3: FULL 여행은 이름이 이미 공개라 (spec 공개 방식 표) 잠긴·열린 단계에도 name만 넣는다.
+    하차 정류장·미션은 FULL이어도 도착 전에는 없다. PARTIAL·RANDOM은 name 키 자체가 없다.
+    """
+    out = _step_fields(s)
+    if reveal_mode == "FULL" and s.status in ("LOCKED", "OPEN"):
+        out = {"seq": out.pop("seq"), "status": out.pop("status"), "name": s.name, **out}
+    return out
+
+
+def _step_fields(s: StepRecord) -> dict:
+    """serialize_public_step 안에서만 부른다 (모드와 상관없는 단계별 칸)."""
     if s.status == "LOCKED":
         return {"seq": s.seq, "status": "LOCKED"}
     out = {"seq": s.seq, "status": s.status, "tags": list(s.tags),
@@ -72,6 +91,51 @@ def serialize_public_step(s: StepRecord) -> dict:
     return out
 
 
+# 경로 글자에서 가릴 장소 이름 (B9-2). 흔한 뒷말을 뗀 앞부분도 가린다: '이응노미술관' → '이응노'
+_SUFFIXES = ("사적공원", "미술관", "박물관", "기념관", "전시관", "과학관", "도서관", "천문대", "전망대",
+             "공원", "시장", "성당", "마을", "거리", "광장", "본점")
+_GENERIC = {"본점", "입구", "정류장", "정류소", "공원", "시장", "광장", "마을", "거리", "앞", "건너편"}
+_STOP_WORD = re.compile(r"([가-힣A-Za-z0-9·]{2,}?)\s*(?:정류장|정류소|역)")
+
+
+def _hide_words(s: StepRecord) -> list[str]:
+    regions = {r["name_ko"] for r in config.load("regions.json")["regions"]}
+    words = {s.name, *re.split(r"[\s()（）\[\]·,/]+", s.name or "")}
+    words |= set(_STOP_WORD.findall(s.alight_stop or ""))  # 하차 정류장 이름 (도착 전 숨김 대상)
+    for w in list(words):
+        for suf in _SUFFIXES:
+            if w.endswith(suf) and len(w) - len(suf) >= 2:
+                words.add(w[: -len(suf)])
+    keep = {w for w in words if w and len(w) >= 2 and w not in _GENERIC and w not in regions}
+    return sorted(keep, key=len, reverse=True)
+
+
+def _hide(text: str | None, words: list[str]) -> str | None:
+    if text is None:
+        return None
+    for w in words:
+        text = text.replace(w, "○" * len(w))
+    return text
+
+
+def serialize_route(s: StepRecord, r: RouteResult) -> dict:
+    """열린 단계 길 안내. 내리는 정류장 키는 없고, 정류장·노선 글자의 장소 이름은 ○로 가린다."""
+    out = {"seq": s.seq, "available": r.available, "provider": r.provider, "attribution": r.attribution,
+           "total_minutes": r.total_minutes, "fare": r.fare, "legs": []}
+    if not r.available:
+        out["reason"] = r.reason
+        return out
+    words = _hide_words(s)
+    for leg in r.legs:
+        d = {"mode": leg.mode, "minutes": leg.minutes, "distance_m": leg.distance_m,
+             "path": [[round(lat, 6), round(lng, 6)] for lat, lng in leg.path]}
+        if leg.mode != "WALK":
+            d.update(line=_hide(leg.line or "", words), board_stop=_hide(leg.board_stop or "", words),
+                     stops=leg.stops or 0, headway_min=leg.headway_min)
+        out["legs"].append(d)
+    return out
+
+
 def _times(t: TripRecord) -> dict:
     return {"leave_last_place_by": _iso(t.leave_last_place_by), "return_alert_at": _iso(t.return_alert_at)}
 
@@ -80,7 +144,8 @@ def serialize_trip(t: TripRecord, ret: dict | None = None) -> dict:
     """ret: 돌아가는 차 (계약 ReturnBus, 대전 시내·정보 없음이면 None). trip_return_bus로 구한다."""
     return {"share_code": t.share_code, "trip_date": t.trip_date.isoformat(), "reveal_mode": t.reveal_mode,
             "region": t.region, "status": t.status, "current_seq": t.current_seq, "stamps": t.stamps,
-            "steps": [serialize_public_step(s) for s in t.steps], **_times(t), "return_bus": ret}
+            "steps": [serialize_public_step(s, t.reveal_mode) for s in t.steps], **_times(t),
+            "return_bus": ret}
 
 
 def trip_return_bus(deps: TripDeps, trip: TripRecord, check: ValidationResult | None = None) -> dict | None:
@@ -218,7 +283,7 @@ def arrive(deps: TripDeps, code: str, seq: int, method: str = "BUTTON", lat: flo
     trip = _load(deps, code)
     step = _step(trip, seq)
     if step.status in REVEALED:  # 다시 보내도 같은 결과 (앱 재시도)
-        return {"step": serialize_public_step(step), **_times(trip)}
+        return {"step": serialize_public_step(step, trip.reveal_mode), **_times(trip)}
     if step.status != "OPEN":
         raise ApiError("STEP_LOCKED", f"{trip_ref(trip.share_code)} seq={seq} {step.status}")
     if method == "GEO":
@@ -230,7 +295,7 @@ def arrive(deps: TripDeps, code: str, seq: int, method: str = "BUTTON", lat: flo
             raise ApiError("TOO_FAR", f"{trip_ref(trip.share_code)} seq={seq}", m=radius)
     step.status, step.arrived_at, step.arrive_method = "ARRIVED", now_kst(), method
     deps.trips.update(trip)
-    return {"step": serialize_public_step(step), **_times(trip)}
+    return {"step": serialize_public_step(step, trip.reveal_mode), **_times(trip)}
 
 
 # ---------------------------------------------------------------- 미션
@@ -293,8 +358,9 @@ def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action:
     nxt = _open_next(trip, step, now)
     deps.trips.update(trip)
     return {"result": result, "stamp": step.stamp, "explanation": explanation,
-            "step": serialize_public_step(step),
-            "next_step": serialize_public_step(nxt) if nxt is not None else None, **_times(trip)}
+            "step": serialize_public_step(step, trip.reveal_mode),
+            "next_step": serialize_public_step(nxt, trip.reveal_mode) if nxt is not None else None,
+            **_times(trip)}
 
 
 # ---------------------------------------------------------------- 앞당기기 · 요약
@@ -318,6 +384,41 @@ def advance(deps: TripDeps, code: str) -> dict:
     _open_next(trip, step, now)
     deps.trips.update(trip)
     return serialize_trip(trip, trip_return_bus(deps, trip))
+
+
+def _origin(deps: TripDeps, trip: TripRecord, step: StepRecord) -> tuple[float, float] | None:
+    """이 단계 앞에서 마지막으로 도착한(arrived_at 있음) 장소 좌표.
+    도착하지 않고 건너뛴 곳은 출발점이 아니다 (미션만 건너뛴 단계는 도착했으니 출발점이다).
+    앞에 도착한 장소가 없으면(1번 단계, 앞을 모두 건너뜀) 그 지역 '가는 편' 도착 터미널 좌표
+    (대전 시내 코스는 없음)."""
+    for prev in sorted((s for s in trip.steps if s.seq < step.seq), key=lambda s: s.seq, reverse=True):
+        if prev.arrived_at is not None and prev.lat is not None and prev.lng is not None:
+            return prev.lat, prev.lng
+    from app.validator.engine import terminal_key
+    from app.validator.loader import OUT, pick_route
+
+    out = pick_route(deps.places.transit_routes(trip.region), OUT)
+    return deps.terminal_points.get(terminal_key(out.to_terminal)) if out else None
+
+
+def step_route(deps: TripDeps, code: str, seq: int) -> dict:
+    """GET .../route (B9-2). OPEN 단계만. 키·좌표가 없거나 카카오가 안 되면 오류 대신 available=false."""
+    trip = _load(deps, code)
+    step = _step(trip, seq)
+    if step.status == "LOCKED":
+        raise ApiError("STEP_LOCKED", f"{trip_ref(trip.share_code)} seq={seq}")
+    if step.status != "OPEN":
+        raise ApiError("STEP_NOT_OPEN", f"{trip_ref(trip.share_code)} seq={seq} {step.status}")
+    origin = _origin(deps, trip, step)
+    if step.lat is None or step.lng is None:
+        result = RouteResult.none("NO_COORDS")
+    elif origin is None:
+        result = RouteResult.none("NO_ORIGIN")
+    elif deps.route is None:
+        result = RouteResult.none("NO_KEY")
+    else:
+        result = deps.route.find(origin, (step.lat, step.lng))
+    return serialize_route(step, result)
 
 
 def summary(deps: TripDeps, code: str) -> dict:
