@@ -1,0 +1,1660 @@
+{
+ "trip_date": "2026-12-23",
+ "weekday": "수",
+ "about": "eval/dump_candidates.py가 DB(list_candidates)에서 만든 파일. 직접 고치지 말고 다시 실행한다.",
+ "candidates": [
+  {
+   "place_id": "971f3c06-2dfc-4f50-a10f-85daf48e56f4",
+   "name": "대복식당 (얼큰이칼국수)",
+   "region": "대전",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 50,
+   "fee_adult": 0,
+   "lat": 36.30029,
+   "lng": 127.317873,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:30:00+09:00",
+     "close_at": "2026-12-23T14:50:00+09:00",
+     "last_entry_at": null
+    },
+    {
+     "open_at": "2026-12-23T17:00:00+09:00",
+     "close_at": "2026-12-23T21:30:00+09:00",
+     "last_entry_at": "2026-12-23T20:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": "진잠(원내동) 동네의 얼큰한 칼국수집"
+  },
+  {
+   "place_id": "270364ac-c029-4b81-ac11-a0069ab06179",
+   "name": "온천칼국수 (봉명동, 물총칼국수)",
+   "region": "대전",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.356598,
+   "lng": 127.349783,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:00:00+09:00",
+     "close_at": "2026-12-23T15:40:00+09:00",
+     "last_entry_at": null
+    },
+    {
+     "open_at": "2026-12-23T16:10:00+09:00",
+     "close_at": "2026-12-23T21:30:00+09:00",
+     "last_entry_at": "2026-12-23T20:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": "유성 봉명동의 물총칼국수 집"
+  },
+  {
+   "place_id": "31dc3915-345d-4317-9270-cc74c649946e",
+   "name": "대전근현대사전시관(옛 충남도청사 본관)",
+   "region": "대전",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.325945,
+   "lng": 127.420294,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:00:00+09:00",
+     "close_at": "2026-12-23T18:00:00+09:00",
+     "last_entry_at": "2026-12-23T17:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "10bf28fe-aab1-4519-8638-21d3142b7f4f",
+   "name": "대전시민천문대",
+   "region": "대전",
+   "categories": [
+    "액티비티"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.381492,
+   "lng": 127.353596,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T14:00:00+09:00",
+     "close_at": "2026-12-23T22:00:00+09:00",
+     "last_entry_at": "2026-12-23T21:50:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": "12월 관측실 회차 14:25·15:25·16:25·18:25·19:25·20:25·21:25 (각 25분), 천체투영관 15·16·17·19·20·21시"
+  },
+  {
+   "place_id": "92046526-ab42-461b-8518-e3d1bd0aaa51",
+   "name": "동춘당",
+   "region": "대전",
+   "categories": [
+    "역사·유산",
+    "쉼·힐링"
+   ],
+   "hidden_level": 3,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 40,
+   "fee_adult": 0,
+   "lat": 36.364836,
+   "lng": 127.44128,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "bec578b2-1950-4a80-bb89-67d5006ed513",
+   "name": "보문산 등산(보운대 전망대·보문산성)",
+   "region": "대전",
+   "categories": [
+    "액티비티",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 150,
+   "fee_adult": 0,
+   "lat": 36.301723,
+   "lng": 127.421545,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "dcd0456a-4bb8-4b5a-b592-d88511de2579",
+   "name": "상소동 산림욕장",
+   "region": "대전",
+   "categories": [
+    "자연·풍경",
+    "쉼·힐링"
+   ],
+   "hidden_level": 3,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 90,
+   "fee_adult": 0,
+   "lat": 36.231364,
+   "lng": 127.4711,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T19:00:00+09:00",
+     "last_entry_at": "2026-12-23T18:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "b4eea410-f451-45b9-81a9-f96614526430",
+   "name": "소제동 철도관사촌(솔랑시울길)",
+   "region": "대전",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.33594,
+   "lng": 127.436589,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "d49188b6-16ed-4196-8133-3750e32098b7",
+   "name": "우암사적공원(남간정사)",
+   "region": "대전",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.34812,
+   "lng": 127.458954,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T06:00:00+09:00",
+     "close_at": "2026-12-23T20:00:00+09:00",
+     "last_entry_at": "2026-12-23T19:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "0a0c857d-0646-4f1d-8e85-eb00f6664c11",
+   "name": "이응노미술관",
+   "region": "대전",
+   "categories": [
+    "전시·예술"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 1000,
+   "lat": 36.366868,
+   "lng": 127.387019,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:00:00+09:00",
+     "close_at": "2026-12-23T18:00:00+09:00",
+     "last_entry_at": "2026-12-23T17:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "75297f38-220c-41d6-815f-49e10a0e9abe",
+   "name": "화폐박물관(한국조폐공사)",
+   "region": "대전",
+   "categories": [
+    "역사·유산"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.377437,
+   "lng": 127.370539,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "e411c312-ac34-4850-aa2b-016aa64834f0",
+   "name": "성심당 본점",
+   "region": "대전",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 40,
+   "fee_adult": 0,
+   "lat": 36.327685,
+   "lng": 127.427224,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T08:00:00+09:00",
+     "close_at": "2026-12-23T22:00:00+09:00",
+     "last_entry_at": "2026-12-23T21:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.2,
+   "tag_material": null
+  },
+  {
+   "place_id": "038ef765-ec29-4079-87b8-0f149d8dc6c0",
+   "name": "국립중앙과학관",
+   "region": "대전",
+   "categories": [
+    "액티비티"
+   ],
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 120,
+   "fee_adult": 0,
+   "lat": 36.375954,
+   "lng": 127.379055,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:30:00+09:00",
+     "close_at": "2026-12-23T17:30:00+09:00",
+     "last_entry_at": "2026-12-23T17:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "f0682fe2-b9d7-43fc-bc58-ae8c9261ce4c",
+   "name": "엑스포다리·엑스포시민광장 야경",
+   "region": "대전",
+   "categories": [
+    "자연·풍경"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 40,
+   "fee_adult": 0,
+   "lat": 36.372699,
+   "lng": 127.387999,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "2d326a76-37cf-4294-98db-f8682dc7aaa2",
+   "name": "한밭수목원",
+   "region": "대전",
+   "categories": [
+    "쉼·힐링",
+    "자연·풍경"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 90,
+   "fee_adult": 0,
+   "lat": 36.368583,
+   "lng": 127.386252,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T08:00:00+09:00",
+     "close_at": "2026-12-23T19:00:00+09:00",
+     "last_entry_at": "2026-12-23T18:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "e7a0b8b8-01d7-4769-80f1-0a63a51b4179",
+   "name": "고가네칼국수",
+   "region": "공주",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.453487,
+   "lng": 127.123497,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:00:00+09:00",
+     "close_at": "2026-12-23T21:30:00+09:00",
+     "last_entry_at": "2026-12-23T20:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": null
+  },
+  {
+   "place_id": "9c50594a-c5d2-4369-81ee-8b9a7742be11",
+   "name": "새이학가든 (공주국밥)",
+   "region": "공주",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.466441,
+   "lng": 127.121927,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:30:00+09:00",
+     "close_at": "2026-12-23T20:00:00+09:00",
+     "last_entry_at": "2026-12-23T19:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": "공주국밥 12,000원, 하얀국밥 11,000원, 공주국밥정식 25,000원"
+  },
+  {
+   "place_id": "6aa42bea-3df8-4870-bb73-fa0f94526e1e",
+   "name": "태화식당(마곡사)",
+   "region": "공주",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.556415,
+   "lng": 127.019843,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T19:00:00+09:00",
+     "last_entry_at": "2026-12-23T18:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": null
+  },
+  {
+   "place_id": "5b8fab62-6441-47ad-848a-8e33ae42be4b",
+   "name": "공주중동성당",
+   "region": "공주",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 30,
+   "fee_adult": 0,
+   "lat": 36.455134,
+   "lng": 127.127691,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "401ba91c-005a-40cf-9690-51c344675483",
+   "name": "석장리박물관",
+   "region": "공주",
+   "categories": [
+    "역사·유산",
+    "액티비티"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 90,
+   "fee_adult": 3000,
+   "lat": 36.447483,
+   "lng": 127.189902,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "2eaaf5d8-0a70-4d6e-9d1b-4ae69fc0afee",
+   "name": "제민천·공주하숙마을",
+   "region": "공주",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 90,
+   "fee_adult": 0,
+   "lat": 36.456683,
+   "lng": 127.122347,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "791353b4-9635-46d7-a5e9-398d1fd7df89",
+   "name": "풀꽃문학관",
+   "region": "공주",
+   "categories": [
+    "전시·예술"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 40,
+   "fee_adult": 0,
+   "lat": 36.453487,
+   "lng": 127.119653,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:00:00+09:00",
+     "close_at": "2026-12-23T17:30:00+09:00",
+     "last_entry_at": "2026-12-23T17:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "726d880e-5c93-4ee7-809c-15a6881a598f",
+   "name": "매향 (막국수·냉면)",
+   "region": "공주",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 50,
+   "fee_adult": 0,
+   "lat": 36.465597,
+   "lng": 127.121638,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:00:00+09:00",
+     "close_at": "2026-12-23T15:00:00+09:00",
+     "last_entry_at": "2026-12-23T14:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.2,
+   "tag_material": null
+  },
+  {
+   "place_id": "56ad4395-41c8-4464-8fe7-c30f516480dc",
+   "name": "갑사·오리숲",
+   "region": "공주",
+   "categories": [
+    "역사·유산",
+    "쉼·힐링"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 120,
+   "fee_adult": 0,
+   "lat": 36.364973,
+   "lng": 127.18756,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "55f98db7-73cd-4061-9151-6cc83b75dfd0",
+   "name": "공산성",
+   "region": "공주",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 90,
+   "fee_adult": 3000,
+   "lat": 36.46295,
+   "lng": 127.126791,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": "성벽 길이 2,660m · 금강이 내려다보이는 성"
+  },
+  {
+   "place_id": "23180e52-1760-4e1c-9f62-e0e8ef8e34f1",
+   "name": "공주한옥마을",
+   "region": "공주",
+   "categories": [
+    "자연·풍경"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.4645,
+   "lng": 127.1087,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "9d83a653-7e66-40cf-bcdf-fc8ac0dbe105",
+   "name": "국립공주박물관",
+   "region": "공주",
+   "categories": [
+    "역사·유산"
+   ],
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 50,
+   "fee_adult": 0,
+   "lat": 36.466522,
+   "lng": 127.110042,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T18:00:00+09:00",
+     "last_entry_at": "2026-12-23T17:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": "무령왕 금제관식 전시 · 상설 무료(기획전은 유료일 수 있음)"
+  },
+  {
+   "place_id": "c323513f-76f7-460a-b824-7c6e3c67e943",
+   "name": "마곡사·백범명상길",
+   "region": "공주",
+   "categories": [
+    "역사·유산",
+    "쉼·힐링"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 150,
+   "fee_adult": 0,
+   "lat": 36.557403,
+   "lng": 127.011599,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "631e87c0-9639-45ca-a3fb-4bdc309cecf1",
+   "name": "무령왕릉과 왕릉원",
+   "region": "공주",
+   "categories": [
+    "역사·유산"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 80,
+   "fee_adult": 3000,
+   "lat": 36.463038,
+   "lng": 127.114388,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "186c6b1f-ad47-486f-ac20-0a923f7dbeb3",
+   "name": "곰골식당 (생선구이)",
+   "region": "공주",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.451782,
+   "lng": 127.120608,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:00:00+09:00",
+     "close_at": "2026-12-23T21:00:00+09:00",
+     "last_entry_at": "2026-12-23T20:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 0.9,
+   "tag_material": null
+  },
+  {
+   "place_id": "1b204412-8b8c-480d-8d16-00eabfa6e70c",
+   "name": "돈스",
+   "region": "세종",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 3,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 50,
+   "fee_adult": 0,
+   "lat": 36.607369,
+   "lng": 127.293454,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:00:00+09:00",
+     "close_at": "2026-12-23T15:00:00+09:00",
+     "last_entry_at": "2026-12-23T14:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": null
+  },
+  {
+   "place_id": "9ab14329-eccf-49c4-82cf-31e403a57347",
+   "name": "육산 갈비",
+   "region": "세종",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 70,
+   "fee_adult": 0,
+   "lat": 36.483276,
+   "lng": 127.293255,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:30:00+09:00",
+     "close_at": "2026-12-23T22:00:00+09:00",
+     "last_entry_at": "2026-12-23T20:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": null
+  },
+  {
+   "place_id": "0c39fc16-4629-461b-adf6-9e866b85defb",
+   "name": "비암사(세종)",
+   "region": "세종",
+   "categories": [
+    "역사·유산",
+    "쉼·힐링"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 50,
+   "fee_adult": 0,
+   "lat": 36.611355,
+   "lng": 127.192036,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "f8eb6e02-85b6-449a-acf7-29be77a7cb75",
+   "name": "운주산성",
+   "region": "세종",
+   "categories": [
+    "역사·유산",
+    "액티비티"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 120,
+   "fee_adult": 0,
+   "lat": 36.681964,
+   "lng": 127.241549,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "a7b97aff-96ea-47a3-816f-f6b5ed42842d",
+   "name": "베어트리파크",
+   "region": "세종",
+   "categories": [
+    "자연·풍경",
+    "쉼·힐링"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": true,
+   "stay_min": 120,
+   "fee_adult": 13000,
+   "lat": 36.672775,
+   "lng": 127.210139,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:00:00+09:00",
+     "close_at": "2026-12-23T19:00:00+09:00",
+     "last_entry_at": "2026-12-23T18:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.2,
+   "tag_material": null
+  },
+  {
+   "place_id": "a7a15af2-896e-47d8-8bd4-a2f0932b6b92",
+   "name": "국립세종수목원",
+   "region": "세종",
+   "categories": [
+    "자연·풍경",
+    "쉼·힐링"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 150,
+   "fee_adult": 5000,
+   "lat": 36.498611,
+   "lng": 127.285692,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": "겨울 전시 '겨울, 마음 조각집'(~2027-01-31), '어린왕자의 지구여행'(특별전시온실). 세종시민 50% 할인"
+  },
+  {
+   "place_id": "3739f948-6f43-4977-9cd6-e712135345d9",
+   "name": "금강보행교 (이응다리)",
+   "region": "세종",
+   "categories": [
+    "자연·풍경"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.481657,
+   "lng": 127.28727,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T06:00:00+09:00",
+     "close_at": "2026-12-23T23:00:00+09:00",
+     "last_entry_at": "2026-12-23T22:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "1376bd89-544c-498c-bcd4-47f0e0e98d1c",
+   "name": "대통령기록전시관",
+   "region": "세종",
+   "categories": [
+    "역사·유산"
+   ],
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 70,
+   "fee_adult": 0,
+   "lat": 36.501656,
+   "lng": 127.27325,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:00:00+09:00",
+     "close_at": "2026-12-23T18:00:00+09:00",
+     "last_entry_at": "2026-12-23T17:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "f79683d5-9556-4533-8bad-d281ad8bd8f0",
+   "name": "세종호수공원",
+   "region": "세종",
+   "categories": [
+    "자연·풍경",
+    "쉼·힐링"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.498953,
+   "lng": 127.270184,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T05:00:00+09:00",
+     "close_at": "2026-12-23T23:00:00+09:00",
+     "last_entry_at": "2026-12-23T22:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "a5271729-88ee-459d-9185-9abfd5de115b",
+   "name": "백제의집 (연잎밥)",
+   "region": "부여",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.28299,
+   "lng": 126.914741,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:00:00+09:00",
+     "close_at": "2026-12-23T21:00:00+09:00",
+     "last_entry_at": "2026-12-23T20:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": null
+  },
+  {
+   "place_id": "1a1ac0f3-0c2f-428e-a89a-527c2ff4e1d4",
+   "name": "솔내음레스토랑",
+   "region": "부여",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.285848,
+   "lng": 126.908908,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:10:00+09:00",
+     "close_at": "2026-12-23T14:00:00+09:00",
+     "last_entry_at": null
+    },
+    {
+     "open_at": "2026-12-23T17:10:00+09:00",
+     "close_at": "2026-12-23T20:00:00+09:00",
+     "last_entry_at": "2026-12-23T19:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": null
+  },
+  {
+   "place_id": "0068eb83-063a-4138-8a0b-5a9a57f544e8",
+   "name": "구드래조각공원",
+   "region": "부여",
+   "categories": [
+    "전시·예술",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 30,
+   "fee_adult": 0,
+   "lat": 36.287188,
+   "lng": 126.906814,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "38f37524-ee20-4e33-9899-8d721993ca21",
+   "name": "궁남지",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 80,
+   "fee_adult": 0,
+   "lat": 36.269703,
+   "lng": 126.912311,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "f612c1c7-cb51-4969-8367-7c0ba340e794",
+   "name": "백제기와문화관",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "전시·예술"
+   ],
+   "hidden_level": 3,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.245258,
+   "lng": 126.915202,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:00:00+09:00",
+     "close_at": "2026-12-23T12:00:00+09:00",
+     "last_entry_at": null
+    },
+    {
+     "open_at": "2026-12-23T13:00:00+09:00",
+     "close_at": "2026-12-23T16:00:00+09:00",
+     "last_entry_at": "2026-12-23T15:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "baa13f27-edf0-4ec6-9bd3-27ff3501ae38",
+   "name": "부여 가림성(성흥산성) 사랑나무",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 40,
+   "fee_adult": 0,
+   "lat": 36.195384,
+   "lng": 126.899628,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "8ffa6e7e-cc62-4a60-975e-a80376b24785",
+   "name": "부여 왕릉원(능산리 고분군)",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "쉼·힐링"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 50,
+   "fee_adult": 1000,
+   "lat": 36.277122,
+   "lng": 126.943749,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "87825e67-c1f7-4c61-b838-f65527e731ab",
+   "name": "사비길 (부여 도보여행 코스)",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "액티비티"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 180,
+   "fee_adult": 0,
+   "lat": 36.279026,
+   "lng": 126.912881,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "7b724544-4649-4282-ab9a-90d33656fc0f",
+   "name": "수북정",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 3,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 20,
+   "fee_adult": 0,
+   "lat": 36.2756,
+   "lng": 126.8908,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "a7847d3d-8468-4149-9252-1a8b0586613c",
+   "name": "신동엽문학관",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "전시·예술"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 40,
+   "fee_adult": 0,
+   "lat": 36.27747,
+   "lng": 126.909152,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "401c3c7e-8f31-4e3c-a5d9-d5a5d7a6ccac",
+   "name": "구드래돌쌈밥",
+   "region": "부여",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.285304,
+   "lng": 126.909597,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:00:00+09:00",
+     "close_at": "2026-12-23T21:00:00+09:00",
+     "last_entry_at": "2026-12-23T20:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.2,
+   "tag_material": null
+  },
+  {
+   "place_id": "3fa4cf70-c10e-4141-8865-90daece2d133",
+   "name": "국립부여박물관",
+   "region": "부여",
+   "categories": [
+    "역사·유산"
+   ],
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.276335,
+   "lng": 126.918949,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T18:00:00+09:00",
+     "last_entry_at": "2026-12-23T17:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "66416a9a-e07d-48c9-b2b8-9a691aeb7d5b",
+   "name": "백제문화단지",
+   "region": "부여",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 120,
+   "fee_adult": 6000,
+   "lat": 36.307571,
+   "lng": 126.908495,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "602edbd8-0ea0-4be8-b52a-33e3dcb0e2f8",
+   "name": "백마강 유람선(구드래나루터)",
+   "region": "부여",
+   "categories": [
+    "자연·풍경",
+    "액티비티"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 40,
+   "fee_adult": 11000,
+   "lat": 36.289905,
+   "lng": 126.90755,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T16:00:00+09:00",
+     "last_entry_at": "2026-12-23T15:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 0.7,
+   "tag_material": null
+  },
+  {
+   "place_id": "59ea6ae3-5fd0-4849-8a36-2dff51aed8a5",
+   "name": "공원당",
+   "region": "청주",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 50,
+   "fee_adult": 0,
+   "lat": 36.633028,
+   "lng": 127.488576,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T11:00:00+09:00",
+     "close_at": "2026-12-23T15:00:00+09:00",
+     "last_entry_at": null
+    },
+    {
+     "open_at": "2026-12-23T17:00:00+09:00",
+     "close_at": "2026-12-23T19:30:00+09:00",
+     "last_entry_at": "2026-12-23T18:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": null
+  },
+  {
+   "place_id": "6b18f859-82f1-496b-9a94-e2684374b44d",
+   "name": "남주동해장국 (육거리시장)",
+   "region": "청주",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 50,
+   "fee_adult": 0,
+   "lat": 36.629267,
+   "lng": 127.485177,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T06:00:00+09:00",
+     "close_at": "2026-12-23T15:00:00+09:00",
+     "last_entry_at": "2026-12-23T14:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": "육거리시장 안의 선지해장국 집"
+  },
+  {
+   "place_id": "0f744df1-fe68-4544-8a6b-d2db472e8ff4",
+   "name": "상당집 (상당산성 손두부)",
+   "region": "청주",
+   "categories": [
+    "맛집·카페"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": true,
+   "stay_min": 60,
+   "fee_adult": 0,
+   "lat": 36.663394,
+   "lng": 127.542315,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:30:00+09:00",
+     "close_at": "2026-12-23T18:30:00+09:00",
+     "last_entry_at": "2026-12-23T18:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.7,
+   "tag_material": null
+  },
+  {
+   "place_id": "9d28ae73-a5c1-4146-a1ca-6f2fc61db21f",
+   "name": "국립현대미술관 청주 (문화제조창)",
+   "region": "청주",
+   "categories": [
+    "전시·예술"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 90,
+   "fee_adult": 0,
+   "lat": 36.655528,
+   "lng": 127.490217,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:00:00+09:00",
+     "close_at": "2026-12-23T18:00:00+09:00",
+     "last_entry_at": "2026-12-23T17:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": "1~4층 수장고 무료, 5층 기획전시실 2,000원, 매월 마지막 수요일·24세 이하 무료"
+  },
+  {
+   "place_id": "aa45195b-5435-4f80-9176-1b535c3f6f33",
+   "name": "문의문화유산단지 (대청호)",
+   "region": "청주",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 70,
+   "fee_adult": 1000,
+   "lat": 36.507112,
+   "lng": 127.493718,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "772247d4-e11b-4da1-98ad-a483b25e7460",
+   "name": "미동산수목원 (충북산림과학박물관)",
+   "region": "청주",
+   "categories": [
+    "쉼·힐링",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 120,
+   "fee_adult": 0,
+   "lat": 36.627434,
+   "lng": 127.668839,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T16:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "47b52a2d-16f7-4a3e-b6a6-ea3e23f0f9e4",
+   "name": "우암산",
+   "region": "청주",
+   "categories": [
+    "액티비티",
+    "자연·풍경"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 90,
+   "fee_adult": 0,
+   "lat": 36.6486,
+   "lng": 127.5064,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "0e501fa1-2a0f-4631-aa15-50c24187ea96",
+   "name": "청주 실내빙상장",
+   "region": "청주",
+   "categories": [
+    "액티비티"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 90,
+   "fee_adult": 3500,
+   "lat": 36.680076,
+   "lng": 127.477664,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T22:00:00+09:00",
+     "last_entry_at": "2026-12-23T21:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "f4b00888-5886-4baa-925a-59742f85506c",
+   "name": "청주 중앙공원 (압각수·병마절도사영문)",
+   "region": "청주",
+   "categories": [
+    "역사·유산"
+   ],
+   "hidden_level": 2,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 30,
+   "fee_adult": 0,
+   "lat": 36.632084,
+   "lng": 127.488099,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "6cd5cdd4-3e8c-4718-99b3-a5995b79f8fa",
+   "name": "초정치유마을",
+   "region": "청주",
+   "categories": [
+    "쉼·힐링",
+    "액티비티"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 120,
+   "fee_adult": 20000,
+   "lat": 36.720835,
+   "lng": 127.603723,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T18:00:00+09:00",
+     "last_entry_at": "2026-12-23T17:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "a7d2bd72-4705-4f08-aee6-dccedab94ce3",
+   "name": "한국공예관 (문화제조창)",
+   "region": "청주",
+   "categories": [
+    "전시·예술",
+    "액티비티"
+   ],
+   "hidden_level": 2,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 80,
+   "fee_adult": 0,
+   "lat": 36.6562,
+   "lng": 127.492378,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T10:00:00+09:00",
+     "close_at": "2026-12-23T19:00:00+09:00",
+     "last_entry_at": "2026-12-23T18:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.5,
+   "tag_material": null
+  },
+  {
+   "place_id": "8151f5be-37de-4821-87a2-30ed7c278f8a",
+   "name": "국립청주박물관",
+   "region": "청주",
+   "categories": [
+    "역사·유산"
+   ],
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 90,
+   "fee_adult": 0,
+   "lat": 36.648493,
+   "lng": 127.512698,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T18:00:00+09:00",
+     "last_entry_at": "2026-12-23T17:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "9dae8746-4246-48cb-add8-831f02916c60",
+   "name": "청남대",
+   "region": "청주",
+   "categories": [
+    "역사·유산",
+    "자연·풍경"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 150,
+   "fee_adult": 6000,
+   "lat": 36.4628,
+   "lng": 127.4918,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T17:00:00+09:00",
+     "last_entry_at": "2026-12-23T15:30:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "9c75fae9-37a7-436f-b2c6-5e8f72987c8a",
+   "name": "청주 상당산성",
+   "region": "청주",
+   "categories": [
+    "역사·유산",
+    "액티비티"
+   ],
+   "hidden_level": 1,
+   "indoor": false,
+   "local_shop": false,
+   "stay_min": 120,
+   "fee_adult": 0,
+   "lat": 36.661897,
+   "lng": 127.538437,
+   "open_windows": [],
+   "always_open": true,
+   "score": 1.0,
+   "tag_material": null
+  },
+  {
+   "place_id": "7090a39a-261b-4cf4-9690-2a6568f3595f",
+   "name": "청주고인쇄박물관",
+   "region": "청주",
+   "categories": [
+    "역사·유산",
+    "액티비티"
+   ],
+   "hidden_level": 1,
+   "indoor": true,
+   "local_shop": false,
+   "stay_min": 90,
+   "fee_adult": 0,
+   "lat": 36.642942,
+   "lng": 127.47222,
+   "open_windows": [
+    {
+     "open_at": "2026-12-23T09:00:00+09:00",
+     "close_at": "2026-12-23T18:00:00+09:00",
+     "last_entry_at": "2026-12-23T17:00:00+09:00"
+    }
+   ],
+   "always_open": false,
+   "score": 1.0,
+   "tag_material": null
+  }
+ ]
+}
