@@ -95,7 +95,7 @@ def make_tour_fetch(url: str, key: str, delay: float = 0.3) -> Callable[[str], d
     import httpx
 
     def fetch(keyword: str) -> dict:
-        params = {"serviceKey": key, "MobileOS": "ETC", "MobileApp": "SecretTrip", "_type": "json",
+        params = {"serviceKey": key, "MobileOS": "ETC", "MobileApp": "MysteryTrip", "_type": "json",
                   "keyword": keyword, "numOfRows": 20, "pageNo": 1}
         for attempt in range(3):
             try:

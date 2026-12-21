@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Secret Trip API
+  title: Mystery Trip API
   version: 0.1.0
   summary: 미스터리 당일치기 여행 API 계약 v0 (B2)
   description: |
@@ -16,7 +16,7 @@ info:
     - /health는 Render health check용으로 루트(/health)에도 같은 응답을 둔다 (서버 구현).
   license:
     name: Proprietary
-    url: https://example.invalid/secret-trip/license
+    url: https://example.invalid/mystery-trip/license
 servers:
   - url: /api/v1
     description: 같은 서버의 /api/v1

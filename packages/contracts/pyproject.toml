@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "secret-trip-contracts"
+name = "mystery-trip-contracts"
 version = "0.1.0"
-description = "Secret Trip 서버와 AI 파이프라인이 같이 쓰는 모양(agent_io)"
+description = "Mystery Trip 서버와 AI 파이프라인이 같이 쓰는 모양(agent_io)"
 requires-python = ">=3.10"
 dependencies = ["pydantic>=2"]
 
