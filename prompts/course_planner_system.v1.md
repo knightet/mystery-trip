@@ -78,7 +78,7 @@
 - 출발: 대전 {{depart_time}}, 귀가 기준 시각: {{return_deadline}}
 - 일정 강도: {{intensity}} → 코스당 {{place_count}}곳
 - 일행: 남 {{party_male}}명, 여 {{party_female}}명 ({{party_type}})
-- 1인 예산: {{budget_per_person}}원 (계산은 하지 말고 비싼 곳을 몰아넣지만 않기)
+- 1인 예산: {{budget_per_person}}원 (대중교통비 + 장소 이용료 기준, 식비는 포함하지 않음. 계산은 하지 말고 이용료가 비싼 곳을 몰아넣지만 않기)
 - 지역: {{region}}
 - seed: {{seed}}
 
@@ -93,7 +93,7 @@
 - `candidates_json`에는 Candidate 칸 중 `place_id, name, categories, hidden_level, indoor, local_shop, stay_min, fee_adult, open_windows, always_open`만 넣는다. 운영시간 원문·교통 메모는 넣지 않는다.
 - 후보 순서를 seed로 섞는 일은 A3. 이 버전은 받은 순서 그대로 넣는다.
 - `couple_fit`은 Candidate에 없다. 토요일 초안의 "`couple_fit: true` 장소를 조금 더" 줄은 뺐다 (칸을 추가할지는 계약 리뷰에서 정한다).
-- `app_name`은 코드가 `Secret Trip`을 넣는다. 이름 변경 PR(#11) 머지 뒤 한 곳(`app/agent/prompt.py` APP_NAME)만 고친다.
+- `app_name`은 코드가 `Mystery Trip`을 넣는다 (이름 변경 PR #11 반영). 바꿀 때는 `app/agent/prompt.py` APP_NAME 한 곳만 고친다.
 
 ### 아직 정해지지 않은 것 (코드가 채우지 못하면 `{{...}}`가 그대로 남는다)
 - rules.json·intensity.json에 키가 없는 자리: `plan_count`, `stay_min_low`, `stay_min_high`, `meal_count_min`, `lunch_start`, `lunch_end`, `sunset_time`.

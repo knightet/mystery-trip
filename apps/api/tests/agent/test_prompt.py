@@ -64,7 +64,7 @@ def test_render_fills_known_values(request_normal, region_candidates):
     assert "2026-12-28 (월요일)" in p.user
     assert "출발: 대전 09:00, 귀가 기준 시각: 21:00" in p.user
     assert str(rules()["max_overlap_ratio"]) in p.system
-    assert "Secret Trip" in p.system
+    assert "Mystery Trip" in p.system
     assert NO_FEW_SHOT in p.system
 
 

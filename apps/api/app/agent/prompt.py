@@ -18,8 +18,8 @@ from app.paths import PROMPTS_DIR
 
 PROMPT_FILE = "course_planner_system.v1.md"
 PROMPT_VERSION = "v1"
-# 이름 변경 PR(#11) 머지 전이라 main의 이름을 쓴다. 머지 뒤 여기 한 곳만 고친다.
-APP_NAME = "Secret Trip"
+# main의 이름(이름 변경 PR #11 반영). 바꿀 때는 여기 한 곳만 고친다.
+APP_NAME = "Mystery Trip"
 NO_FEW_SHOT = "(예시 없음)"
 
 # LLM에 보내는 Candidate 칸 (토큰 절약). 운영시간 원문·교통 메모는 넣지 않는다.
