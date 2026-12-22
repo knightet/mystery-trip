@@ -1,0 +1,47 @@
+package com.taetaeso.mysterytrip.ui.parts
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.taetaeso.mysterytrip.R
+
+/** The server sends rides and terminals by their Korean name, which is the key here. */
+private val rideModes = mapOf(
+    "시외버스" to R.string.mode_intercity,
+    "고속버스" to R.string.mode_express,
+    "KTX·열차" to R.string.mode_train,
+    "시내·광역버스" to R.string.mode_city_bus,
+    "BRT" to R.string.mode_brt,
+    "도시철도" to R.string.mode_subway,
+)
+
+private val terminals = mapOf(
+    "대전역" to R.string.terminal_daejeon,
+    "대전역동광장" to R.string.terminal_daejeon_east,
+    "서대전역" to R.string.terminal_seodaejeon,
+    "반석역" to R.string.terminal_banseok,
+    "대전복합터미널" to R.string.terminal_daejeon_complex,
+    "대전서남부터미널" to R.string.terminal_daejeon_seonambu,
+    "공주종합버스터미널" to R.string.terminal_gongju,
+    "부여시외버스터미널" to R.string.terminal_buyeo,
+    "청주시외버스터미널" to R.string.terminal_cheongju,
+    "금산터미널" to R.string.terminal_geumsan,
+    "무주터미널" to R.string.terminal_muju,
+    "강경역" to R.string.terminal_ganggyeong,
+    "옥천역" to R.string.terminal_okcheon,
+    "영동역" to R.string.terminal_yeongdong,
+    "김제역" to R.string.terminal_gimje,
+)
+
+@StringRes
+fun rideModeText(nameKo: String): Int? = rideModes[nameKo]
+
+@StringRes
+fun terminalText(nameKo: String): Int? = terminals[nameKo]
+
+/** A name we do not know yet is shown the way the server sent it. */
+@Composable
+fun rideMode(nameKo: String): String = rideModeText(nameKo)?.let { stringResource(it) } ?: nameKo
+
+@Composable
+fun terminal(nameKo: String): String = terminalText(nameKo)?.let { stringResource(it) } ?: nameKo

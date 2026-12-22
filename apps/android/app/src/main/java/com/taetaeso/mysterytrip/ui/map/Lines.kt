@@ -24,9 +24,12 @@ data class Lines(
     val dotted: Way? = null,
 )
 
-/** @param routes what the server told about the way to each step, by its order */
-fun TripPublic.lines(routes: Map<Int, StepRoute>): Lines {
-    val route = heading?.let { routes[it.seq] }?.takeUnless { it.isEstimate }
+/**
+ * @param routes what the server told about the way to each step, by its order
+ * @param fromHere the way to the open step from where the traveller asked for it. It goes before the one in [routes]
+ */
+fun TripPublic.lines(routes: Map<Int, StepRoute>, fromHere: StepRoute? = null): Lines {
+    val route = (fromHere?.takeIf { it.available } ?: heading?.let { routes[it.seq] })?.takeUnless { it.isEstimate }
     val ahead = route?.legs.orEmpty().map { Stretch(it.spots, onFoot = it.mode == RouteMode.WALK) }
     return Lines(
         walked = pins.walked(routes),

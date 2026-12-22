@@ -16,6 +16,7 @@ import com.taetaeso.mysterytrip.data.model.MissionResult
 import com.taetaeso.mysterytrip.data.model.RegionsResponse
 import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.data.model.StepRoute
+import com.taetaeso.mysterytrip.data.model.StepRouteRequest
 import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
@@ -85,6 +86,15 @@ class FakeTripApi(
             is TripStep.Revealed -> fail("STEP_NOT_OPEN")
             is TripStep.Open -> example<StepRoute>("step_route").takeIf { it.seq == seq }
                 ?: example<StepRoute>("step_route_none").copy(seq = seq)
+        }
+    }
+
+    /** The way of the example, wherever the phone is. */
+    override suspend fun getStepRouteFromHere(code: String, seq: Int, request: StepRouteRequest): StepRoute = lock.withLock {
+        when (find(code).step(seq)) {
+            is TripStep.Locked -> fail("STEP_LOCKED")
+            is TripStep.Revealed -> fail("STEP_NOT_OPEN")
+            is TripStep.Open -> example<StepRoute>("step_route").copy(seq = seq)
         }
     }
 

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
+import com.taetaeso.mysterytrip.location.Position
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
@@ -46,6 +47,7 @@ import kotlinx.coroutines.launch
 /**
  * The revealed places on a Kakao map, joined in the order they were visited, and the way to the next one.
  * Nothing at all while there is nothing to show, or when the window is too low for a map and text.
+ * @param here where the phone is, as a dot. The map does not move along with it
  * @param shopNames whether the map may name shops and sights. Not while the end of the way is still a secret
  *
  * Do not lay anything over its lower edge: the Kakao logo has to stay visible.
@@ -56,6 +58,7 @@ fun PlaceMap(
     modifier: Modifier = Modifier,
     lines: Lines = Lines(walked = pins.walked()),
     shopNames: Boolean = true,
+    here: Position? = null,
 ) {
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     if (pins.isEmpty() && lines.ahead.isEmpty() || window < 480.dp) return
@@ -75,7 +78,7 @@ fun PlaceMap(
         val names = pins.joinToString { "${it.seq} ${it.name}" }
         val description = if (pins.isEmpty()) stringResource(R.string.map_way_only) else stringResource(R.string.map_places, names)
         Box(frame.semantics { contentDescription = description }) {
-            KakaoMapView(pins, lines, shopNames, onBroken = { broken = true }, Modifier.fillMaxSize())
+            KakaoMapView(pins, lines, shopNames, here, onBroken = { broken = true }, Modifier.fillMaxSize())
         }
         if (tallest > Smallest) {
             MapHandle(

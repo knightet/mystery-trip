@@ -18,9 +18,12 @@ import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 
-/** One piece per stop: full once it is behind us, half for the stop we are heading to. */
+/**
+ * One piece per stop: full once it is behind us, half for the stop we are heading to.
+ * [filled] says how many pieces are coloured, for a bar that follows something else; a part of one fills it partly.
+ */
 @Composable
-fun StepBar(total: Int, finished: Int, modifier: Modifier = Modifier) {
+fun StepBar(total: Int, finished: Int, modifier: Modifier = Modifier, filled: Float = finished + 0.5f) {
     val colors = SecretTheme.colors
     val spoken = stringResource(R.string.step_progress, finished, total)
     Row(
@@ -30,11 +33,7 @@ fun StepBar(total: Int, finished: Int, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         repeat(total) { index ->
-            val part = when {
-                index < finished -> 1f
-                index == finished -> 0.5f
-                else -> 0f
-            }
+            val part = (filled - index).coerceIn(0f, 1f)
             Box(
                 Modifier
                     .weight(1f)

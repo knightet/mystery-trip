@@ -12,6 +12,7 @@ import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.RegionsResponse
 import com.taetaeso.mysterytrip.data.model.StepRoute
+import com.taetaeso.mysterytrip.data.model.StepRouteRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -29,6 +30,8 @@ interface TripApi {
     suspend fun getTrip(code: String): TripPublic
     /** Only for the step that is open. No route is a normal answer: see [StepRoute.available]. */
     suspend fun getStepRoute(code: String, seq: Int): StepRoute
+    /** The same from where the phone is now, which the server does not store. */
+    suspend fun getStepRouteFromHere(code: String, seq: Int, request: StepRouteRequest): StepRoute
     /** Before the first ride. The starting point is not stored; no way is a normal answer, see [DepartureRoute.available]. */
     suspend fun getDepartureRoute(code: String, request: DepartureRouteRequest): DepartureRoute
     suspend fun arriveStep(code: String, seq: Int, request: ArriveRequest = ArriveRequest()): ArriveResponse

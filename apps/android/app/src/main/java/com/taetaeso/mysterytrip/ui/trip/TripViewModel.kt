@@ -21,6 +21,7 @@ import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.MissionResult
 import com.taetaeso.mysterytrip.data.model.StepRoute
+import com.taetaeso.mysterytrip.data.model.StepRouteRequest
 import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
@@ -69,6 +70,23 @@ class TripViewModel(
         private set
     private var askedFor: Int? = null
 
+    /** Where the phone was last seen, for the map. Only here, and only while the trip is on the screen. */
+    var here by mutableStateOf<Position?>(null)
+        private set
+
+    /** The last answer to "from where I am", for whichever step was open then. */
+    private var askedFromHere by mutableStateOf<StepRoute?>(null)
+    var wayFailure by mutableStateOf<Failure?>(null)
+        private set
+    var findingWay by mutableStateOf(false)
+        private set
+
+    /** The way from where the traveller was when they asked, or why there is none. Null until they ask at this step. */
+    val wayFromHere: StepRoute? get() = askedFromHere?.takeIf { it.seq == trip?.heading?.seq }
+
+    /** The way to follow now: from where the traveller asked, or else from the last place. */
+    val wayAhead: StepRoute? get() = wayFromHere?.takeIf { it.available } ?: trip?.heading?.let { routes[it.seq] }
+
     /** The way from where the traveller starts. Like [routes], it is kept only while the screen is open. */
     var departure by mutableStateOf<DepartureRoute?>(null)
         private set
@@ -82,6 +100,9 @@ class TripViewModel(
     private var approaching: Int? = null
 
     val takesPhotos: Boolean get() = api.takesPhotos
+
+    /** What the traveller wrote at each place, by order. Kept on the phone only. */
+    val notes: Map<Int, String> get() = diary.notes
 
     /** The place is close by, but it is up to the traveller to open it. */
     val nearby: Boolean get() = reached != null && reached == trip?.heading?.seq
@@ -109,6 +130,7 @@ class TripViewModel(
      * two places next to each other, gets to see the tags first and presses the button.
      */
     fun moved(here: Position) {
+        this.here = here
         val heading = trip?.heading ?: return
         if (place != null || work != Work.NONE || here.accuracy > arrivalRadius) return
         val distance = here.distanceTo(heading.lat ?: return, heading.lng ?: return)
@@ -217,6 +239,19 @@ class TripViewModel(
         }
     }
 
+    /** Asks the way from [from] to the open step. Asking again starts from the new position. */
+    fun findWayFromHere(from: Position) {
+        val seq = trip?.heading?.seq ?: return
+        if (findingWay) return
+        here = from
+        findingWay = true
+        wayFailure = null
+        viewModelScope.launch {
+            wayFailure = attempt { askedFromHere = api.getStepRouteFromHere(code, seq, StepRouteRequest(from.lat, from.lng)) }
+            findingWay = false
+        }
+    }
+
     private fun working(kind: Work, ask: suspend () -> Unit) {
         if (work != Work.NONE) return
         work = kind
@@ -253,6 +288,10 @@ class TripViewModel(
 /** The secret place the traveller is heading to. */
 val TripPublic.heading: TripStep.Open?
     get() = steps.filterIsInstance<TripStep.Open>().firstOrNull()
+
+/** The places that can be looked back at, first one first. Never one still ahead. */
+val TripPublic.behind: List<TripStep.Revealed>
+    get() = steps.filterIsInstance<TripStep.Revealed>().filter { it.seq < (heading?.seq ?: Int.MAX_VALUE) }
 
 /** How many stops are behind the traveller, visited or not. */
 val TripPublic.finishedSteps: Int

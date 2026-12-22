@@ -7,6 +7,7 @@ import com.taetaeso.mysterytrip.data.model.GenerateRequest
 import com.taetaeso.mysterytrip.data.model.MissionAction
 import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.RevealMode
+import com.taetaeso.mysterytrip.data.model.StepRouteRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -75,6 +76,14 @@ class RealTripApiTest {
             ),
             lines,
         )
+    }
+
+    @Test
+    fun `where the phone is goes in the body and not in the address`() {
+        val example = ContractJson.decodeFromString<StepRouteRequest>(Contracts.example("step_route_request"))
+        val sent = asked("step_route") { getStepRouteFromHere(CODE, 2, example) }
+        assertEquals("POST /api/v1/trips/$CODE/steps/2/route HTTP/1.1", sent.requestLine)
+        assertEquals(json(Contracts.example("step_route_request")), json(sent.body.readUtf8()))
     }
 
     @Test

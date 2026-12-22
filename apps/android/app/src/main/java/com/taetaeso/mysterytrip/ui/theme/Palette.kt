@@ -7,6 +7,9 @@ private val Navy = Color(0xFF1B1C37)
 private val Purple = Color(0xFF873687)
 private val Pink = Color(0xFFD89DC5)
 
+/** The traveller on the map, by night and by day. Nothing else is blue. */
+val WhereIAm = Color(0xFF2F7BFF)
+
 /** Every colour a screen may use. Screens never write a colour value themselves. */
 @Immutable
 data class Palette(

@@ -31,6 +31,14 @@
     <string name="last_ride_show">보기</string>
     <string name="stamps">도장 %1$d개</string>
     <string name="back">뒤로</string>
+    <string name="home">시작 화면으로</string>
+    <string name="past_hint">화면을 오른쪽으로 밀면 지난 장소를 다시 볼 수 있어요</string>
+    <string name="past_seq">%1$d번째 장소</string>
+    <string name="past_arrived">%1$s 도착</string>
+    <string name="past_skipped">들르지 않고 건너뛰었어요</string>
+    <string name="past_stamp">도장 받음</string>
+    <string name="past_note">남긴 기록</string>
+    <string name="past_back">지금 가는 곳으로</string>
     <string name="ok">확인</string>
     <string name="cancel">취소</string>
     <string name="try_again">다시 해 보기</string>
@@ -47,6 +55,7 @@
     <string name="language_code">ko</string>
 
     <!-- Home -->
+    <string name="home_language">화면 언어</string>
     <string name="home_headline">목적지를 모르고 떠나는 하루</string>
     <string name="home_note">대전에서 출발하는 당일치기 미스터리 여행</string>
     <string name="home_start">여정 시작</string>
@@ -140,6 +149,13 @@
     <string name="arrival_watching">가까이 가면 저절로 열려요</string>
     <string name="arrival_nearby">바로 근처예요. 도착했다면 아래 버튼을 눌러 주세요</string>
     <string name="route_title">가는 길</string>
+    <string name="route_title_here">내 위치에서 가는 길</string>
+    <string name="route_from_here">내 위치에서 길 찾기</string>
+    <string name="route_again">지금 위치에서 다시 찾기</string>
+    <string name="route_here_note">길을 벗어났으면 눌러 주세요. 위치는 길을 찾는 데만 쓰고 저장하지 않아요</string>
+    <string name="route_lost">현재 위치를 찾지 못했어요. 잠시 뒤 다시 눌러 주세요</string>
+    <string name="route_too_far">다음 장소가 아직 멀어요. 그 지역에 도착한 뒤 다시 눌러 주세요</string>
+    <string name="route_unavailable">지금 위치에서 가는 길을 찾지 못했어요. 잠시 뒤 다시 눌러 주세요</string>
     <string name="route_walk">걷기</string>
     <string name="route_bus">버스</string>
     <string name="route_bus_line">%1$s번 버스</string>
@@ -249,4 +265,27 @@
     <string name="departure_not_found">그곳을 찾지 못했어요. 대전 안 장소 이름이나 주소로 다시 적어 주세요</string>
     <string name="departure_too_far">대전 안에서 출발할 때만 길을 알려 드려요</string>
     <string name="departure_unavailable">지금은 길 안내를 받을 수 없어요. 첫 차 시각에 맞춰 출발해 주세요</string>
+
+    <!-- Kinds of rides, and where they leave and arrive -->
+    <string name="mode_intercity">시외버스</string>
+    <string name="mode_express">고속버스</string>
+    <string name="mode_train">KTX·열차</string>
+    <string name="mode_city_bus">시내·광역버스</string>
+    <string name="mode_brt">BRT</string>
+    <string name="mode_subway">도시철도</string>
+    <string name="terminal_daejeon">대전역</string>
+    <string name="terminal_daejeon_east">대전역동광장</string>
+    <string name="terminal_seodaejeon">서대전역</string>
+    <string name="terminal_banseok">반석역</string>
+    <string name="terminal_daejeon_complex">대전복합터미널</string>
+    <string name="terminal_daejeon_seonambu">대전서남부터미널</string>
+    <string name="terminal_gongju">공주종합버스터미널</string>
+    <string name="terminal_buyeo">부여시외버스터미널</string>
+    <string name="terminal_cheongju">청주시외버스터미널</string>
+    <string name="terminal_geumsan">금산터미널</string>
+    <string name="terminal_muju">무주터미널</string>
+    <string name="terminal_ganggyeong">강경역</string>
+    <string name="terminal_okcheon">옥천역</string>
+    <string name="terminal_yeongdong">영동역</string>
+    <string name="terminal_gimje">김제역</string>
 </resources>
