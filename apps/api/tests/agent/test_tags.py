@@ -64,6 +64,14 @@ def test_region_and_station_shapes_are_banned_without_forbidden():
     assert len(client.calls) == 1 + tags_mod.TAGS_LIMIT_DEFAULTS["tags_regen_max"]
 
 
+def test_tag_forbidden_prompt_lists_new_regions_ko_and_en():
+    text = tags_mod._forbidden_text([], None)
+    for name in ("영동", "무주", "김제", "천안", "아산", "보령", "Yeongdong", "Muju", "Gimje"):
+        assert name in text, name
+    regions, _ = tags_mod._base_banned()
+    assert {"영동", "무주", "김제", "yeongdong", "muju", "gimje"} <= regions
+
+
 def _place(pid="p1", name="이응노미술관", cats=("전시·예술",), missions=()):
     return Place(
         id=pid, name=name, region="대전", categories=cats, status="검증완료", hidden_level=1, indoor=True,
