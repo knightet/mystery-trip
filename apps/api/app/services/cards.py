@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from agent_io import PlanDraft, RevealMode, ValidationResult
 
+from app import config
 from app.clock import KST
 from app.repo.places import Place, TransitRoute
 from app.validator.engine import terminal_key
@@ -37,6 +38,19 @@ def safe_title(title: str, region: str, index: int, names: list[str], mode: Reve
     return title
 
 
+def booking_sites(from_terminal: str, mode: str, cfg: dict | None = None) -> list[dict]:
+    """출발 터미널·역 + 교통수단의 공식 예매처 (config/booking.json). 확인 못 한 곳은 빈 목록."""
+    cfg = cfg if cfg is not None else config.load("booking.json")
+    return [{"site_name": s["site_name"], "url": s["url"]} for s in cfg["sites"]
+            if s["from_terminal"] == from_terminal and s["mode"] == mode]
+
+
+def needs_booking(mode: str | None, cfg: dict | None = None) -> bool:
+    """기획서 8장: KTX·고속·시외버스면 '사전 예매 권장'."""
+    cfg = cfg if cfg is not None else config.load("booking.json")
+    return mode in cfg["booking_modes"]
+
+
 def serialize_card(
     index: int,
     plan: PlanDraft,
@@ -60,6 +74,7 @@ def serialize_card(
     elif mode == "PARTIAL":
         card["category_sequence"] = [p.categories[0] for _, _, p in stops]
 
+    booking = config.load("booking.json")
     tl = check.timeline
     moves = [t for t in tl if t.kind == "MOVE"]
     out_leg = None
@@ -87,11 +102,12 @@ def serialize_card(
             "depart_at": _iso(out_leg.start_at),
             "arrive_at": _iso(out_leg.end_at),
             "fare": outbound.fare or 0,
+            "booking_sites": booking_sites(outbound.from_terminal, out_leg.mode or outbound.mode, booking),
         },
         "return_time": _iso(ret_leg.start_at) if ret_leg is not None else None,
         "leave_last_place_by": _iso(check.leave_last_place_by),
         "return_alert_at": _iso(check.return_alert_at),
-        "booking_recommended": False,  # 12/20 결정 대기 (점검표 2-3)
+        "booking_recommended": out_leg is not None and needs_booking(out_leg.mode or outbound.mode, booking),
         "risk_flags": [],  # 12/20 결정 대기
         "transit_is_estimate": any(t.is_estimate for t in moves),
     })
