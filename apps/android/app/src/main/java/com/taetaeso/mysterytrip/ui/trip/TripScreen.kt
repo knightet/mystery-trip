@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit, onGone: () -> Unit, onHome: () -> Unit) {
     val app = mysteryTripApp()
-    val model = viewModel { TripViewModel(app.tripApi, app.diary, app.returnAlert, app.catalog.arrivalRadius, code) }
+    val model = viewModel { TripViewModel(app.tripApi, app.diary, app.returnAlert, app.catalog.arrivalRadius, code, app.ways) }
     val trip = model.trip
     val place = model.place
     val guide = model.guide

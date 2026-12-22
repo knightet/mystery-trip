@@ -35,7 +35,7 @@ class PinsTest {
         val seq = full.steps.filterIsInstance<TripStep.Open>().single().seq
         assertEquals(listOf(Pin(seq, "성심당 본점", 36.1, 127.1, visited = false, ahead = true)), full.pins)
         assertTrue(full.showsPlaces)
-        assertTrue("not walked to yet", full.pins.walked().isEmpty())
+        assertTrue("not walked to yet", full.pins.lines() == Lines())
         assertNull("nor where the way begins", full.way)
         assertTrue("no name came", headingTo(name = null).copy(revealMode = RevealMode.FULL).pins.isEmpty())
     }
@@ -105,9 +105,12 @@ class PinsTest {
         val route = ContractJson.decodeFromString<StepRoute>(Contracts.example("step_route"))
         val points = route.legs.flatMap { it.path }.map { (lat, lng) -> Spot(lat, lng) }
 
-        val walked = listOf(at(1), at(2), at(3, visited = false), at(4)).walked(mapOf(2 to route))
-        assertEquals(listOf(Spot(37.0, 127.0)) + points + Spot(38.0, 127.0) + Spot(40.0, 127.0), walked)
-        assertTrue("one place is no way", listOf(at(1)).walked().isEmpty())
+        val pins = listOf(at(1), at(2), at(3, visited = false), at(4))
+        val lines = pins.lines(mapOf(2 to route))
+        assertEquals(listOf(listOf(Spot(37.0, 127.0)) + points + Spot(38.0, 127.0)), lines.walked)
+        assertEquals("not known, so only the order", listOf(Way(38.0, 127.0, 40.0, 127.0)), lines.order)
+        assertTrue("a guess is not the way", pins.lines(mapOf(2 to route.copy(provider = "ESTIMATE"))).walked.isEmpty())
+        assertEquals("one place is no way", Lines(), listOf(at(1)).lines())
     }
 
     @Test

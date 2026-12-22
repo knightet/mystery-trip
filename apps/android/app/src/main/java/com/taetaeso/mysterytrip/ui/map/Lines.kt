@@ -15,12 +15,14 @@ data class Stretch(val spots: List<Spot>, val onFoot: Boolean)
 /**
  * What the map shows besides the pins.
  *
- * @param walked where the traveller has been
+ * @param walked where the traveller has been, along the streets, a piece for each place gone to
+ * @param order from one visited place to the next where the way is not known. Never to be taken for the way itself
  * @param ahead the route to the next place. It just ends there: a mark is up to the pins
  * @param dotted only the direction of the next place, for when there is no route
  */
 data class Lines(
-    val walked: List<Spot> = emptyList(),
+    val walked: List<List<Spot>> = emptyList(),
+    val order: List<Way> = emptyList(),
     val ahead: List<Stretch> = emptyList(),
     val dotted: Way? = null,
 )
@@ -32,8 +34,7 @@ data class Lines(
 fun TripPublic.lines(routes: Map<Int, StepRoute>, fromHere: StepRoute? = null): Lines {
     val route = (fromHere?.takeIf { it.available } ?: heading?.let { routes[it.seq] })?.takeUnless { it.isEstimate }
     val ahead = route?.legs.orEmpty().map(RouteLeg::stretch)
-    return Lines(
-        walked = pins.walked(routes),
+    return pins.lines(routes).copy(
         ahead = ahead,
         dotted = if (ahead.isEmpty()) way else null,
     )
@@ -41,16 +42,18 @@ fun TripPublic.lines(routes: Map<Int, StepRoute>, fromHere: StepRoute? = null): 
 
 /** While being led along [track]. A straight guess is drawn as well: it is all there is to follow. */
 fun TripPublic.lines(routes: Map<Int, StepRoute>, track: Track) =
-    Lines(walked = pins.walked(routes), ahead = track.legs.filter { it.path.size > 1 }.map(RouteLeg::stretch))
+    pins.lines(routes).copy(ahead = track.legs.filter { it.path.size > 1 }.map(RouteLeg::stretch))
 
-/** From one visited place to the next: along the route where it is known, straight where it is not. */
-fun List<Pin>.walked(routes: Map<Int, StepRoute> = emptyMap()): List<Spot> {
-    val visited = filter { it.visited }
-    if (visited.size < 2) return emptyList()
-    return visited.flatMapIndexed { index, pin ->
-        val along = if (index == 0) emptyList() else routes[pin.seq]?.legs.orEmpty().flatMap { it.spots }
-        along + Spot(pin.lat, pin.lng)
+/** From one visited place to the next: along the route where it is known, only the order where it is not. */
+fun List<Pin>.lines(routes: Map<Int, StepRoute> = emptyMap()): Lines {
+    val walked = mutableListOf<List<Spot>>()
+    val order = mutableListOf<Way>()
+    filter { it.visited }.zipWithNext { from, to ->
+        val along = routes[to.seq]?.takeUnless { it.isEstimate }?.legs.orEmpty().flatMap { it.spots }
+        if (along.isEmpty()) order += Way(from.lat, from.lng, to.lat, to.lng)
+        else walked += listOf(Spot(from.lat, from.lng)) + along + Spot(to.lat, to.lng)
     }
+    return Lines(walked, order)
 }
 
 private fun RouteLeg.stretch() = Stretch(spots, onFoot = mode == RouteMode.WALK)

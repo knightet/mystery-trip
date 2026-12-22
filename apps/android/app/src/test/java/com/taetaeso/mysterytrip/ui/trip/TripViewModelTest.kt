@@ -6,6 +6,7 @@ import com.taetaeso.mysterytrip.data.FakeTripApi
 import com.taetaeso.mysterytrip.data.MemoryStore
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.TripDiary
+import com.taetaeso.mysterytrip.data.WayMemory
 import com.taetaeso.mysterytrip.data.model.ArriveRequest
 import com.taetaeso.mysterytrip.data.model.ArriveResponse
 import com.taetaeso.mysterytrip.data.model.MissionAction
@@ -154,6 +155,25 @@ class TripViewModelTest {
         model.arrive()
         model.done(model.mission())
         assertEquals(listOf(1, 2, 3), server.routesAsked)
+    }
+
+    @Test
+    fun `the ways outlast the screen, for this trip only`() = runTest {
+        val ways = WayMemory()
+        val code = depart().code
+        val model = TripViewModel(server, diary, alert, 100, code, ways)
+        model.arrive()
+        model.skipStep()
+        assertEquals(setOf(2), ways[code].keys)
+        assertEquals("back from the home screen", model.routes, TripViewModel(server, diary, alert, 100, code, ways).routes)
+
+        ways.forget("another")
+        assertEquals(setOf(2), ways[code].keys)
+        assertTrue(ways["another"].isEmpty())
+        ways.add("another", 1, ways[code].getValue(2))
+        assertTrue("a new trip takes the place of the old one", ways[code].isEmpty())
+        ways.forget("another")
+        assertTrue(ways["another"].isEmpty())
     }
 
     @Test
