@@ -25,6 +25,7 @@ from datetime import date, datetime
 
 from app import config
 from app.clock import now_kst
+from app.transit.kakao_local import KakaoLocalClient, LocalHit, pick_daejeon
 from app.transit.kakao_route import (
     KakaoRouteClient,
     KakaoRouteError,
@@ -39,7 +40,7 @@ from app.transit.kakao_route import (
 log = logging.getLogger(__name__)
 
 KAKAO, ESTIMATE, NONE = "KAKAO", "ESTIMATE", "NONE"
-TRANSIT, WALK = "publictraffic", "walk"
+TRANSIT, WALK, LOCAL = "publictraffic", "walk", "local"
 
 
 @dataclass
@@ -73,7 +74,7 @@ def walk_leg(a: Point, b: Point, rules: dict) -> RawLeg:
     est = rules["estimate"]
     meters = straight_m(a, b) * est["detour_factor"]
     minutes = max(1, math.ceil(meters / est["walk_m_per_min"]))
-    return RawLeg(mode="WALK", minutes=minutes, distance_m=int(round(meters)), path=[a, b])
+    return RawLeg(mode="WALK", minutes=minutes, distance_m=int(round(meters)), path=[a, b], estimated=True)
 
 
 def walk_estimate(a: Point, b: Point, rules: dict) -> RouteResult:
@@ -81,12 +82,18 @@ def walk_estimate(a: Point, b: Point, rules: dict) -> RouteResult:
     return RouteResult(available=True, provider=ESTIMATE, total_minutes=leg.minutes, fare=0, legs=[leg])
 
 
-def _two_points(leg: RawLeg, a: Point, b: Point) -> None:
-    """계약 path는 점 2개 이상. 카카오가 점을 덜 주면 앞뒤 점으로 채운다."""
-    if len(leg.path) == 1:
-        leg.path = [leg.path[0], leg.path[0]]
-    elif not leg.path:
-        leg.path = [a, b]
+def _fill_paths(legs: list[RawLeg], origin: Point, dest: Point) -> None:
+    """계약 path는 점 2개 이상. 카카오 대중교통 경로의 도보(WALKING) 구간은 선이 없을 때가 많다.
+    선이 없으면 앞 구간의 끝 점 → 다음 구간의 첫 점으로 잇고 직선 표시(estimated)를 한다.
+    (예전에는 출발점 → 도착점 전체로 이어 그려 지도에 엉뚱한 직선이 생겼다)"""
+    for i, leg in enumerate(legs):
+        if len(leg.path) == 1:
+            leg.path = [leg.path[0], leg.path[0]]
+        elif not leg.path:
+            before = next((lg.path[-1] for lg in reversed(legs[:i]) if lg.path), origin)
+            after = next((lg.path[0] for lg in legs[i + 1:] if lg.path), dest)
+            leg.path = [before, after]
+            leg.estimated = leg.mode == "WALK"
 
 
 def _connect(raw: RawRoute, origin: Point, dest: Point, rules: dict) -> None:
@@ -109,8 +116,8 @@ def _connect(raw: RawRoute, origin: Point, dest: Point, rules: dict) -> None:
 
 class RouteService:
     def __init__(self, client: KakaoRouteClient | None, rules: Callable[[], dict] = config.rules,
-                 clock: Callable[[], datetime] = now_kst):
-        self._client, self._rules, self._clock = client, rules, clock
+                 clock: Callable[[], datetime] = now_kst, local: KakaoLocalClient | None = None):
+        self._client, self._rules, self._clock, self._local = client, rules, clock, local
         self._day: date | None = None
         self._calls: dict[str, int] = {}
         self._lock = threading.Lock()
@@ -134,6 +141,46 @@ class RouteService:
             if used + 1 >= cap * rules["kakao_route_warn_ratio"]:
                 log.warning("카카오 %s 오늘 %d/%d건", kind, used + 1, cap)
             return True
+
+    # ------------------------------------------------------------ 출발지 검색 (대전 안)
+    def find_place(self, query: str) -> tuple[LocalHit | None, str | None]:
+        """대전 안 출발지. (찾은 곳, None) 또는 (None, 이유). 검색어·결과는 저장·로그하지 않는다."""
+        if self._local is None:
+            return None, "NO_KEY"
+        if not self._take_call(LOCAL, self._rules()):
+            log.info("카카오 장소 검색 하루 한도 → 출발지 없음")
+            return None, "LIMIT"
+        try:
+            docs = self._local.search(query)
+        except KakaoRouteLimit:
+            log.warning("카카오 장소 검색 한도 (카카오 쪽)")
+            return None, "LIMIT"
+        except KakaoRouteError as e:
+            log.warning("카카오 장소 검색 실패: %s", e)
+            return None, "UPSTREAM_ERROR"
+        hit = pick_daejeon(docs)
+        return (hit, None) if hit else (None, "ORIGIN_NOT_FOUND")
+
+    def _real_walk(self, leg: RawLeg, rules: dict) -> None:
+        """직선으로 그린 도보 구간(출발점 → 첫 정류장, 갈아타기, 마지막 정류장 → 장소)을
+        카카오 도보 경로로 바꾼다.
+        실제 길 모양·시간·거리가 된다. 키·한도·카카오 오류면 직선 추정 그대로 둔다 (저장 안 함)."""
+        a, b = leg.path[0], leg.path[-1]
+        if round(straight_m(a, b)) == 0 or self._client is None or not self._take_call(WALK, rules):
+            return
+        try:
+            walk = self._client.walk(a, b).legs[0]
+        except KakaoRouteError as e:
+            log.info("도보 구간 카카오 경로 실패, 직선 추정 그대로: %s", type(e).__name__)
+            return
+        if len(walk.path) < 2:
+            return
+        path = list(walk.path)
+        if path[0] != a:
+            path.insert(0, a)  # 카카오 도보 선은 가까운 길에서 시작하니 정류장·장소 점과 잇는다
+        if path[-1] != b:
+            path.append(b)
+        leg.path, leg.minutes, leg.distance_m, leg.estimated = path, walk.minutes, walk.distance_m, False
 
     # ------------------------------------------------------------ 찾기
     def find(self, origin: Point, dest: Point) -> RouteResult:
@@ -172,10 +219,11 @@ class RouteService:
             return walk_estimate(origin, dest, rules)
         return self._result(raw, origin, dest, rules)
 
-    @staticmethod
-    def _result(raw: RawRoute, origin: Point, dest: Point, rules: dict) -> RouteResult:
-        for leg in raw.legs:
-            _two_points(leg, origin, dest)
+    def _result(self, raw: RawRoute, origin: Point, dest: Point, rules: dict) -> RouteResult:
+        _fill_paths(raw.legs, origin, dest)
         _connect(raw, origin, dest, rules)
+        for leg in raw.legs:
+            if leg.mode == "WALK" and leg.estimated:
+                self._real_walk(leg, rules)
         total = max(raw.total_minutes, sum(lg.minutes for lg in raw.legs))
         return RouteResult(available=True, provider=KAKAO, total_minutes=total, fare=raw.fare, legs=raw.legs)

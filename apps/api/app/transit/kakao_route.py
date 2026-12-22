@@ -66,6 +66,8 @@ class RawLeg:
     stops: int | None = None
     headway_min: int | None = None  # 카카오는 배차 간격을 주지 않는다
     path: list[Point] = field(default_factory=list)
+    # 직선거리로 그린 도보 구간 (카카오 대중교통 경로에 도보 선이 없을 때). 서버가 도보 경로로 바꾼다
+    estimated: bool = False
 
 
 @dataclass

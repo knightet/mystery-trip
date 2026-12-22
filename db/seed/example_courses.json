@@ -122,7 +122,7 @@
       "return_note": "대전 시내",
       "budget_per_person": 20000,
       "party_size": 2,
-      "check": { "date": "2026-12-23", "depart": "10:00", "return_by": "20:00", "budget_per_person": 20000 }
+      "check": { "date": "2026-12-23", "depart": "14:00", "return_by": "20:00", "budget_per_person": 20000 }
     }
   ]
 }

@@ -10,7 +10,7 @@ from agent_io import GenerateRequest, RevealMode
 from fastapi import APIRouter, Body, Depends, Path, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.services.generate import GenerateDeps, generate
 
@@ -118,12 +118,15 @@ def _route_service():
     import os
 
     from app import config
+    from app.transit.kakao_local import KakaoLocalClient
     from app.transit.kakao_route import KakaoRouteClient
     from app.transit.route import RouteService
 
     key = os.getenv("KAKAO_REST_API_KEY", "").strip()
-    client = KakaoRouteClient(key, config.rules()["route_timeout_sec"]) if key else None
-    return RouteService(client)
+    timeout = config.rules()["route_timeout_sec"]
+    client = KakaoRouteClient(key, timeout) if key else None
+    local = KakaoLocalClient(key, timeout) if key else None  # 대전 안 출발지 검색 (같은 REST 키)
+    return RouteService(client, local=local)
 
 
 @lru_cache
@@ -209,6 +212,31 @@ def step_route(code: str, seq: Seq, deps: TripDepsDep) -> dict:
     from app.services import trips
 
     return trips.step_route(deps, code, seq)
+
+
+class DepartureBody(BaseModel):
+    """출발지: query 하나, 또는 lat·lng 둘 (계약 DepartureRouteRequest). 저장하지 않는다."""
+
+    model_config = ConfigDict(extra="forbid")
+    query: str | None = Field(default=None, min_length=1, max_length=60)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+
+    @model_validator(mode="after")
+    def _one_kind(self):
+        coords = (self.lat is not None, self.lng is not None)
+        if (self.query is not None) == any(coords) or coords[0] != coords[1]:
+            raise ValueError("query 하나, 또는 lat·lng 둘 중 하나만")
+        return self
+
+
+@router.post("/trips/{code}/departure-route")
+def departure_route(code: str, body: DepartureBody, deps: TripDepsDep) -> dict:
+    """대전 안 출발지 → 첫 차 타는 곳(대전 시내 코스는 1번 장소) 길 안내 (12/22)."""
+    from app.services import trips
+
+    origin = (body.lat, body.lng) if body.query is None else None
+    return trips.departure_route(deps, code, query=body.query, origin=origin)
 
 
 @router.post("/trips/{code}/advance")

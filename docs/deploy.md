@@ -45,7 +45,7 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 | `LLM_MAX_OUTPUT_TOKENS` | Render Environment | 출력 토큰 상한 (추론 토큰 포함). 예: `4000` | **모델·키만 넣고 이것을 비우면 모든 AI 호출이 설정 오류로 실패해 예시 코스만 나간다**. 세 개를 같이 넣는다 |
 | `ADMIN_TOKEN` | Render Environment | 관리용 토큰 (관리 API가 생기면 씀) | 지금은 영향 없음 |
 | `DEMO_DATE` | Render Environment | 데모 날짜 `YYYY-MM-DD`. 서버의 "오늘"이 이 날짜가 된다 (시각은 지금 시각) | 실제 오늘(KST) |
-| `DEMO_REGION` | Render Environment | 데모 지역 이름 (예: `대전`). 있으면 이 지역만 고른다 | 켜진 지역 중 seed로 고른다 |
+| `DEMO_REGION` | Render Environment | 데모 지역 이름. 하나(`대전`) 또는 쉼표로 여럿(`대전,부여,공주`). 있으면 그 지역 안에서만 모자 지역을 고른다 | 켜진 지역 전체에서 고른다 |
 | `PYTHON_VERSION` | render.yaml에 값까지 있음 | 3.11.9 | — |
 
 - 서버에 넣지 않는 키: `TOUR_API_KEY`, `TOUR_API_SEARCH_URL`, `SUPABASE_*`는
@@ -70,7 +70,7 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 
 ## 데모 날짜로 체험하기 (대전 근처가 아니어도)
 
-- 서버 쪽: `DEMO_DATE`를 넣으면 서버의 현재 날짜(now_kst)가 그날이 된다. `DEMO_REGION`으로 지역을 고정할 수 있다.
+- 서버 쪽: `DEMO_DATE`를 넣으면 서버의 현재 날짜(now_kst)가 그날이 된다. `DEMO_REGION`으로 지역을 정할 수 있다 (여럿이면 쉼표).
   - 값 예: `DEMO_DATE=2026-12-23` — 예시 코스 4개(`db/seed/example_courses.json`)를 검사한 날짜다. 실제 값은 데모 계획에 맞춰 태희 님이 정한다.
 
 ### 데모 값 (B11, 안건 9 기본안 '대전 D1만')
@@ -79,6 +79,7 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 |---|---|---|
 | `DEMO_DATE` | `2026-12-23` (지금 Render 값 그대로) | 수요일. 데모 코스 D1·D2 장소가 모두 열고 검증을 통과한다. 12/25·12/31·1/1을 피한다 |
 | `DEMO_REGION` | `대전` (12/22 Render에 넣음. 배포 서버 코스 3개가 모두 대전으로 나오는 것 확인) | 비어 있으면 켜진 지역 중 seed로 골라 공주·부여 코스가 나올 수 있다. 데모 코스는 대전 |
+| `DEMO_REGION` (12/22 변경 후) | 모자 3개 지역이 섞여 나오게 하려면 `대전,부여,공주`처럼 여러 지역 (모두 같음 / 2개 같고 1개 다름 / 모두 다름이 섞여 나옴). `대전` 하나면 지금처럼 모두 대전 | 비우면 켜진 지역 전체에서 섞인다 |
 
 - 데모 코스: `db/seed/example_courses.json`의 `DEMO-D1`(원도심, 월요일에도 엶), `DEMO-D2`(검증 장면용, 이응노미술관 포함).
   장소 값 사본은 `db/seed/demo.sql`, 점검은 `.venv\Scripts\python -m scripts.ingest.demo_check --demo-date 2026-12-23`.

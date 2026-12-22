@@ -29,6 +29,21 @@ from app.repo.places import Holiday, Place, TransitRoute
 
 TravelFn = Callable[[str, str, datetime], TravelLeg]
 
+DAYTIME = "낮"  # places.time_slots 값 (노션 '시간대'). 이 값이 없는 곳은 해 진 뒤에만 간다 (야경 등)
+
+
+def night_only(p: Place) -> bool:
+    """시간대 값이 있는데 '낮'이 없다 = 해 질 녘·밤에만 가는 곳 (예 엑스포다리 야경).
+    시간대 값이 없으면 제한 없음."""
+    return bool(p.time_slots) and DAYTIME not in p.time_slots
+
+
+def sunset_at(d: date, rules: dict) -> datetime:
+    """그날 해 지는 시각: rules.json sunset_by_month(달별, 대전 월초 기준), 없으면 sunset_default."""
+    hm = rules["sunset_by_month"].get(str(d.month), rules["sunset_default"])
+    hour, minute = (int(x) for x in hm.split(":"))
+    return datetime(d.year, d.month, d.day, hour, minute, tzinfo=KST)
+
 
 class TravelUnavailable(Exception):
     """이동 시간을 구할 수 없다 (좌표 없음 등). get_travel이 던지면 TRAVEL 실패로 바꾼다."""
@@ -176,6 +191,17 @@ class _Run:
                     "REPLACE_PLACE",
                 )
             return None
+        if night_only(p):
+            sunset = sunset_at(self.day, self.rules)
+            # 야경 장소를 낮에 넣음 (12/22 임소영 요청). 기다려 맞추지 않고 실패로 돌려준다
+            if arrive < sunset:
+                self.fail(
+                    "HOURS",
+                    pid,
+                    f"{p.name}은 해 진 뒤에만 가는 곳인데 {_hm(arrive)} 도착이라 일몰 {_hm(sunset)} 전이다, "
+                    "순서를 뒤로(저녁) 옮기기",
+                    "REORDER",
+                )
         if p.fee_adult is None:
             self.estimate = True  # 이용료 모름 (맛집·카페 등) → 0원으로 보고 추정 표시
         else:

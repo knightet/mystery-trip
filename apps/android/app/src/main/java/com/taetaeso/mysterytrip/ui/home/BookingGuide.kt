@@ -17,7 +17,7 @@ val TicketKinds = listOf(
     TicketKind(
         R.string.booking_train,
         R.string.booking_train_body,
-        listOf(TicketSite(R.string.booking_korail, "https://www.letskorail.com")),
+        listOf(TicketSite(R.string.booking_korail, "https://www.korail.com")),
     ),
     TicketKind(
         R.string.booking_express,

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from agent_io import PlanDraft, RevealMode, ValidationResult
 
+from app import config
 from app.clock import KST
 from app.repo.places import Place, TransitRoute
 from app.validator.engine import terminal_key
@@ -35,6 +36,26 @@ def safe_title(title: str, region: str, index: int, names: list[str], mode: Reve
     if any(part in title for n in names for part in name_parts(n)):
         return f"{region} 미스터리 코스 {index + 1}"
     return title
+
+
+def booking_sites(from_terminal: str, mode: str, cfg: dict | None = None) -> list[dict]:
+    """출발 터미널·역 + 교통수단의 공식 예매처 (config/booking.json). 확인 못 한 곳은 빈 목록."""
+    cfg = cfg if cfg is not None else config.load("booking.json")
+    return [{"site_name": s["site_name"], "url": s["url"]} for s in cfg["sites"]
+            if s["from_terminal"] == from_terminal and s["mode"] == mode]
+
+
+def needs_booking(mode: str | None, cfg: dict | None = None) -> bool:
+    """기획서 8장: KTX·고속·시외버스면 '사전 예매 권장'."""
+    cfg = cfg if cfg is not None else config.load("booking.json")
+    return mode in cfg["booking_modes"]
+
+
+def _with_booking(bus: dict | None, cfg: dict) -> dict | None:
+    """카드의 첫 차에 공식 예매처를 붙인다 (계약 #79 OutboundBus.booking_sites)."""
+    if bus is None:
+        return None
+    return {**bus, "booking_sites": booking_sites(bus["from_terminal"], bus["mode"], cfg)}
 
 
 def outbound_bus(check: ValidationResult, outbound: TransitRoute | None) -> dict | None:
@@ -91,9 +112,11 @@ def serialize_card(
     elif mode == "PARTIAL":
         card["category_sequence"] = [p.categories[0] for _, _, p in stops]
 
+    booking = config.load("booking.json")
     tl = check.timeline
     moves = [t for t in tl if t.kind == "MOVE"]
     ret_leg = return_leg(check, inbound)
+    out_bus = _with_booking(outbound_bus(check, outbound), booking)
     card.update({
         "cost": {
             "transit": check.cost.transit,
@@ -104,11 +127,11 @@ def serialize_card(
         "duration_min": int((tl[-1].end_at - tl[0].start_at).total_seconds() // 60) if tl else 0,
         # 대전 시내 코스는 출발역 데이터가 없어 '대전 시내'로 둔다 (제안)
         "depart_terminal": outbound.from_terminal if outbound else f"{plan.region} 시내",
-        "outbound_bus": outbound_bus(check, outbound),
+        "outbound_bus": out_bus,
         "return_time": _iso(ret_leg.start_at) if ret_leg is not None else None,
         "leave_last_place_by": _iso(check.leave_last_place_by),
         "return_alert_at": _iso(check.return_alert_at),
-        "booking_recommended": False,  # 12/20 결정 대기 (점검표 2-3)
+        "booking_recommended": out_bus is not None and needs_booking(out_bus["mode"], booking),
         "risk_flags": [],  # 12/20 결정 대기
         "transit_is_estimate": any(t.is_estimate for t in moves),
     })
