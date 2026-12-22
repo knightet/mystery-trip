@@ -1,8 +1,8 @@
 """LLM 연결. complete_json(system, user, schema) 하나로만 부른다.
 
 - 모델 이름은 코드에 쓰지 않는다. LLM_MODEL, LLM_API_KEY(서버 .env)로만 받는다.
-- 안건 1(docs/decisions.md)이 비어 있어 기본안대로 인터페이스(LLMClient)와 가짜 구현(FakeLLMClient)만 있다.
-  실제 제공자는 정해지면 LLMClient를 구현한 클래스 하나를 만들고 get_client()에 한 줄 연결한다.
+- 제공자는 OpenAI GPT-6 Luna (안건 1, 12/22). 구현은 openai_client.py의 OpenAIClient, get_client()가 고른다.
+  LLM_MODEL이 비었거나 'fake'면 FakeLLMClient(테스트용). 실제 모델이면 LLM_API_KEY도 필요하다.
 - 타임아웃은 rules.json generate_timeout_sec, 출력 토큰 상한은 환경변수 LLM_MAX_OUTPUT_TOKENS.
 - 스키마와 다른 답은 예외 대신 LLMError 값으로 돌려준다.
 """
@@ -90,13 +90,19 @@ class FakeLLMClient:
 
 
 def get_client() -> LLMClient | LLMError:
-    """환경변수로 클라이언트를 고른다. LLM_MODEL이 비었거나 'fake'면 가짜(준비된 답 없음)."""
+    """환경변수로 클라이언트를 고른다. LLM_MODEL이 비었거나 'fake'면 가짜(준비된 답 없음).
+
+    그 밖의 모델이면 OpenAIClient. LLM_API_KEY가 비어 있으면 config 오류 (키 값은 오류 문장에 쓰지 않는다).
+    """
     model = os.getenv("LLM_MODEL", "").strip()
     if model in ("", "fake"):
         return FakeLLMClient()
-    # 안건 1 결정 대기: 실제 제공자 구현이 아직 없다. 결정 뒤 여기에 한 줄 연결한다.
-    msg = "실제 LLM 제공자가 아직 연결되지 않았다 (docs/decisions.md 안건 1)"
-    return LLMError(kind="config", message=msg)
+    api_key = os.getenv("LLM_API_KEY", "").strip()
+    if not api_key:
+        return LLMError(kind="config", message="LLM_API_KEY가 비어 있다")
+    from app.agent.openai_client import OpenAIClient  # 순환 import를 피해 여기서 부른다
+
+    return OpenAIClient(model, api_key)
 
 
 def max_output_tokens() -> int | LLMError:

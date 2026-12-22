@@ -63,7 +63,7 @@ def test_transport_error_retried_then_error_value():
     assert len(c.calls) == 2  # 처음 1번 + 재시도 1번
 
 
-def test_real_provider_not_connected_is_error_value(monkeypatch):
+def test_real_model_without_key_is_config_error(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "something")
     out = complete_json("s", "u", Pong)
     assert isinstance(out, LLMError) and out.kind == "config"

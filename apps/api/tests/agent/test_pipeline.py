@@ -124,7 +124,7 @@ def test_overlapping_and_duplicate_plans_are_not_kept(request_normal, region_can
 
 
 def test_llm_not_configured_stops_immediately(request_normal, region_candidates, monkeypatch):
-    monkeypatch.setenv("LLM_MODEL", "some-real-model")  # 제공자 미연결 → config 오류
+    monkeypatch.setenv("LLM_MODEL", "some-real-model")  # LLM_API_KEY 없음 → config 오류
     run = run_generation(request_normal, tools_for(request_normal, region_candidates))
     assert not run.result.ok and run.result.attempts == 1 and run.log.llm_calls == 1
     assert run.log.reason == LLM_UNAVAILABLE

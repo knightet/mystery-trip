@@ -15,6 +15,12 @@ def _token_cap(monkeypatch):
     monkeypatch.setenv("LLM_MAX_OUTPUT_TOKENS", "1000")
 
 
+@pytest.fixture(autouse=True)
+def _no_real_llm_key(monkeypatch):
+    """.env에 키가 있어도 테스트가 실제 OpenAI를 부르지 않게 비운다 (필요한 테스트는 직접 넣는다)."""
+    monkeypatch.setenv("LLM_API_KEY", "")
+
+
 SAMPLE = Path(__file__).parent / "fixtures" / "places_sample.json"
 
 
@@ -111,3 +117,13 @@ def answer(plans: list[dict]) -> str:
 def replan_answer(plan: dict, changes: list[str] | None = None) -> str:
     """가짜 LLM의 다시 고르기 답 (course_replan.v1 출력 형식)."""
     return json.dumps({"plan": plan, "changes": changes or []}, ensure_ascii=False)
+
+
+def pytest_collection_modifyitems(config, items):
+    """@pytest.mark.live 테스트는 `-m live`로 따로 고를 때만 돈다 (기본 pytest·CI에서는 뺀다)."""
+    if "live" in (config.getoption("-m") or ""):
+        return
+    kept = [i for i in items if "live" not in i.keywords]
+    if len(kept) != len(items):
+        config.hook.pytest_deselected(items=[i for i in items if "live" in i.keywords])
+        items[:] = kept
