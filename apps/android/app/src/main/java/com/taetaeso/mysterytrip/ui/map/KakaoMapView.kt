@@ -45,6 +45,7 @@ import com.kakao.vectormap.MapView
 import com.kakao.vectormap.camera.CameraAnimation
 import com.kakao.vectormap.camera.CameraUpdate
 import com.kakao.vectormap.camera.CameraUpdateFactory
+import com.kakao.vectormap.label.LabelLayerOptions
 import com.kakao.vectormap.label.LabelOptions
 import com.kakao.vectormap.label.LabelStyle
 import com.kakao.vectormap.label.LabelStyles
@@ -52,8 +53,10 @@ import com.kakao.vectormap.route.RouteLineOptions
 import com.kakao.vectormap.route.RouteLineSegment
 import com.kakao.vectormap.route.RouteLineStyle
 import com.taetaeso.mysterytrip.R
+import com.taetaeso.mysterytrip.location.Position
 import com.taetaeso.mysterytrip.ui.theme.Palette
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import com.taetaeso.mysterytrip.ui.theme.WhereIAm
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -63,6 +66,7 @@ internal fun KakaoMapView(
     pins: List<Pin>,
     lines: Lines,
     shopNames: Boolean,
+    here: Position?,
     onBroken: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -113,6 +117,7 @@ internal fun KakaoMapView(
         lookingAround = false
         map?.show(pins, lines, context, colors)
     }
+    LaunchedEffect(map, here) { map?.showMe(here, context) }
     LaunchedEffect(size) {
         delay(SETTLED) // it is still being pulled larger or smaller
         if (!lookingAround) map?.showAll(pins, lines, context)
@@ -165,6 +170,8 @@ private fun MapButton(@DrawableRes icon: Int, name: String, onClick: () -> Unit)
 
 private const val CLOSE = 15
 private const val PIN_DP = 30
+private const val ME_DP = 20
+private const val ME = "me"
 private const val BUTTON_DP = 48
 private const val LINE_DP = 4
 private const val EDGE_DP = 1.5f
@@ -212,6 +219,30 @@ private fun KakaoMap.show(pins: List<Pin>, lines: Lines, context: Context, color
         }
     }
     showAll(pins, lines, context)
+}
+
+/** The dot moves on its own layer, so that neither the pins nor the camera stir. */
+private fun KakaoMap.showMe(here: Position?, context: Context) {
+    val labels = labelManager ?: return
+    val layer = labels.getLayer(ME) ?: labels.addLayer(LabelLayerOptions.from(ME)) ?: return
+    if (here == null) return layer.removeAll()
+    val spot = LatLng.from(here.lat, here.lng)
+    val dot = layer.getLabel(ME)
+    if (dot != null) return dot.moveTo(spot)
+    val size = (ME_DP * context.resources.displayMetrics.density).toInt()
+    val style = LabelStyle.from(drawMe(size)).setApplyDpScale(false).setAnchorPoint(0.5f, 0.5f)
+    layer.addLabel(LabelOptions.from(ME, spot).setStyles(LabelStyles.from(style)).setClickable(false))
+}
+
+/** The blue dot people know from other maps. */
+private fun drawMe(size: Int): Bitmap = createBitmap(size, size).also { picture ->
+    val canvas = Canvas(picture)
+    val middle = size / 2f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.color = Color.White.toArgb()
+    canvas.drawCircle(middle, middle, middle, paint)
+    paint.color = WhereIAm.toArgb()
+    canvas.drawCircle(middle, middle, middle * 0.72f, paint)
 }
 
 /** Moves the map so that the pins and the way fit on it. */
