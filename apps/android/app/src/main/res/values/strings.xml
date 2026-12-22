@@ -250,4 +250,27 @@
     <string name="departure_not_found">그곳을 찾지 못했어요. 대전 안 장소 이름이나 주소로 다시 적어 주세요</string>
     <string name="departure_too_far">대전 안에서 출발할 때만 길을 알려 드려요</string>
     <string name="departure_unavailable">지금은 길 안내를 받을 수 없어요. 첫 차 시각에 맞춰 출발해 주세요</string>
+
+    <!-- Kinds of rides, and where they leave and arrive -->
+    <string name="mode_intercity">시외버스</string>
+    <string name="mode_express">고속버스</string>
+    <string name="mode_train">KTX·열차</string>
+    <string name="mode_city_bus">시내·광역버스</string>
+    <string name="mode_brt">BRT</string>
+    <string name="mode_subway">도시철도</string>
+    <string name="terminal_daejeon">대전역</string>
+    <string name="terminal_daejeon_east">대전역동광장</string>
+    <string name="terminal_seodaejeon">서대전역</string>
+    <string name="terminal_banseok">반석역</string>
+    <string name="terminal_daejeon_complex">대전복합터미널</string>
+    <string name="terminal_daejeon_seonambu">대전서남부터미널</string>
+    <string name="terminal_gongju">공주종합버스터미널</string>
+    <string name="terminal_buyeo">부여시외버스터미널</string>
+    <string name="terminal_cheongju">청주시외버스터미널</string>
+    <string name="terminal_geumsan">금산터미널</string>
+    <string name="terminal_muju">무주터미널</string>
+    <string name="terminal_ganggyeong">강경역</string>
+    <string name="terminal_okcheon">옥천역</string>
+    <string name="terminal_yeongdong">영동역</string>
+    <string name="terminal_gimje">김제역</string>
 </resources>
