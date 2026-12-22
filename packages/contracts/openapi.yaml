@@ -23,6 +23,8 @@ info:
       이름을 뺀 경로만 준다 (GET /trips/{code}/steps/{seq}/route). bus_numbers와 좌표(②)는 그대로 둔다.
     - 돌아가는 길 터미널 안내: TripPublic.return_bus (12/21 에뮬레이터 실사용 점검 후 추가).
       어느 터미널에서 몇 시 차를 타면 되는지 앱이 보여 줄 수 있게, 카드의 return_time을 여행에도 같이 준다.
+    - 여행 첫 차 안내: TripPublic.outbound_bus (12/21 에뮬레이터 실사용 점검 후 추가).
+      여행을 시작하면 앱이 맨 먼저 대전 쪽 터미널과 탈 차를 보여 준다. 그 뒤 단계별 길 안내는 GET .../route (B9-2 ①).
   license:
     name: Proprietary
     url: https://example.invalid/mystery-trip/license
@@ -972,6 +974,13 @@ components:
           $ref: '#/components/schemas/DateTimeKst'
         return_alert_at:
           $ref: '#/components/schemas/DateTimeKst'
+        outbound_bus:
+          description: |
+            여행 첫 이동: 대전 쪽 터미널·역에서 탈 차 (카드의 outbound_bus와 같은 차). 여행을 시작하면 앱이 맨 먼저 보여 준다.
+            대전 시내 여행이거나 지역 교통 정보가 없으면 null. 키가 없어도 null과 같은 뜻이다 (이 칸을 넣기 전 서버 응답과 호환).
+          oneOf:
+            - $ref: '#/components/schemas/OutboundBus'
+            - type: 'null'
         return_bus:
           description: |
             돌아가는 차. 대전 시내 여행이거나 지역 귀가 교통 정보가 없으면 null.

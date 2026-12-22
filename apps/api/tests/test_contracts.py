@@ -186,6 +186,19 @@ def test_schema_trip_return_bus(registry):
     assert not v.is_valid({**trip, "return_bus": {**bus, "stop_name": "x"}})
 
 
+def test_schema_trip_outbound_bus(registry):
+    """여행 첫 차 안내 (12/21 실사용 점검): 카드의 outbound_bus와 같은 모양. 선택 칸."""
+    v = component_validator(registry, "TripPublic")
+    trip = json.loads((CONTRACTS / "examples" / "trip_public.json").read_text(encoding="utf-8"))
+    out = {"mode": "시외버스", "from_terminal": "대전서남부터미널", "to_terminal": "부여시외버스터미널",
+           "depart_at": "2026-12-28T09:30:00+09:00", "arrive_at": "2026-12-28T10:57:00+09:00", "fare": 9600}
+    assert v.is_valid({**trip, "region": "부여", "outbound_bus": out})
+    assert v.is_valid({**trip, "outbound_bus": None})
+    assert v.is_valid({k: x for k, x in trip.items() if k != "outbound_bus"})  # 넣기 전 서버 응답과 호환
+    assert not v.is_valid({**trip, "outbound_bus": {k: x for k, x in out.items() if k != "depart_at"}})
+    assert not v.is_valid({**trip, "outbound_bus": {**out, "platform": "3"}})
+
+
 def test_schema_card_modes_are_exclusive(registry):
     full = load_json(EXAMPLES_DIR / "generate_response_full.json")["cards"][0]
     v = component_validator(registry, "CourseCard")
