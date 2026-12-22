@@ -25,6 +25,7 @@ import json
 import logging
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -51,7 +52,7 @@ from app.agent.diversity import (
 from app.agent.llm import LLMClient
 from app.agent.planner import compose_plans
 from app.agent.prompt import PLAN_COUNT, intensity_info, prompt_set
-from app.agent.replan import REPLAN_PROMPT_VERSION, replan_plan
+from app.agent.replan import REPLAN_PROMPT_VERSION, ReplanResult, replan_plan
 from app.clock import KST
 from app.config import rules
 from app.repo.examples import ExampleCourse
@@ -187,6 +188,41 @@ def _resolve_plan_count(plan_count: int | None) -> int:
     if isinstance(plan_count, bool) or not 1 <= plan_count <= PLAN_COUNT:
         raise ValueError(f"plan_count는 1~{PLAN_COUNT}이어야 한다 (받은 값 {plan_count!r})")
     return plan_count
+
+
+def _replan_all(
+    request: GenerateRequest,
+    candidates: list[Candidate],
+    to_fix: list[tuple[PlanDraft, ValidationResult]],
+    passed: list[PlanDraft],
+    *,
+    client: LLMClient | None,
+    notes: str | None,
+    prompt_version: str | None,
+) -> list[ReplanResult]:
+    """떨어진 코스들을 한꺼번에 다시 고른다. 결과는 to_fix 순서 그대로다.
+
+    한 라운드의 다시 고르기들은 서로의 답을 쓰지 않아 동시에 불러도 프롬프트가 같다. 차례로 부르면
+    같은 지역 3개가 두 번 떨어질 때 LLM 답을 7번 차례로 기다려 60초를 넘겼다 (동시에 부르면 3번).
+    client를 받으면(테스트·점검) 여러 스레드에서 써도 되는지 알 수 없어 차례로 부르고, 네트워크·설정
+    오류가 나면 거기서 멈춘다. client가 없으면(서버) 호출마다 새 클라이언트를 만들어 겹치지 않는다.
+    """
+
+    def one(item: tuple[PlanDraft, ValidationResult]) -> ReplanResult:
+        return replan_plan(
+            request, candidates, item[0], item[1], passed,
+            client=client, notes=notes, prompt_version=prompt_version,
+        )
+
+    if client is None and len(to_fix) > 1:
+        with ThreadPoolExecutor(max_workers=len(to_fix)) as pool:
+            return list(pool.map(one, to_fix))
+    out: list[ReplanResult] = []
+    for item in to_fix:
+        out.append(one(item))
+        if out[-1].error_kind in ("config", "transport"):
+            break
+    return out
 
 
 def run_generation(
@@ -328,13 +364,12 @@ def run_generation(
         # (안, 고친 원본 안·실패 결과·고친 이유 | None)
         drafts: list[tuple[PlanDraft, tuple[PlanDraft, ValidationResult, list[str]] | None]] = []
 
-        for failed, fail_check in to_fix:  # 1) 떨어진 코스만 다시 고른다
-            rr = replan_plan(
-                request, candidates, failed, fail_check, [p for p, _ in kept],
-                client=client, notes=_replan_notes(prev_problems),
-                prompt_version=pset.version,
-            )
-            state["llm_calls"] += rr.attempts
+        redone = _replan_all(  # 1) 떨어진 코스만 다시 고른다
+            request, candidates, to_fix, [p for p, _ in kept],
+            client=client, notes=_replan_notes(prev_problems), prompt_version=pset.version,
+        )
+        state["llm_calls"] += sum(rr.attempts for rr in redone)
+        for (failed, fail_check), rr in zip(to_fix, redone, strict=False):  # 오류로 멈추면 redone이 짧다
             state["unresolved"] = rr.unresolved
             if rr.ok and rr.plan is not None:
                 drafts.append((rr.plan, (failed, fail_check, rr.changes)))
