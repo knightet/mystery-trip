@@ -413,19 +413,27 @@ def _origin(deps: TripDeps, trip: TripRecord, step: StepRecord) -> tuple[float, 
     return deps.terminal_points.get(terminal_key(out.to_terminal)) if out else None
 
 
-def step_route(deps: TripDeps, code: str, seq: int) -> dict:
-    """GET .../route (B9-2). OPEN 단계만. 키·좌표가 없거나 카카오가 안 되면 오류 대신 available=false."""
+def step_route(deps: TripDeps, code: str, seq: int, here: tuple[float, float] | None = None) -> dict:
+    """GET·POST .../route (B9-2). OPEN 단계만. 키·좌표가 없거나 카카오가 안 되면 오류 대신 available=false.
+
+    here(휴대폰 현재 위치, POST)가 있으면 거기서 출발한다. 저장하지 않고 로그에도 남기지 않는다.
+    """
+    from app.transit.route import straight_m
+
     trip = _load(deps, code)
     step = _step(trip, seq)
     if step.status == "LOCKED":
         raise ApiError("STEP_LOCKED", f"{trip_ref(trip.share_code)} seq={seq}")
     if step.status != "OPEN":
         raise ApiError("STEP_NOT_OPEN", f"{trip_ref(trip.share_code)} seq={seq} {step.status}")
-    origin = _origin(deps, trip, step)
+    origin = here or _origin(deps, trip, step)
+    max_here_m = config.rules()["here_route_max_km"] * 1000
     if step.lat is None or step.lng is None:
         result = RouteResult.none("NO_COORDS")
     elif origin is None:
         result = RouteResult.none("NO_ORIGIN")
+    elif here and straight_m(here, (float(step.lat), float(step.lng))) > max_here_m:
+        result = RouteResult.none("TOO_FAR")
     elif deps.route is None:
         result = RouteResult.none("NO_KEY")
     else:
