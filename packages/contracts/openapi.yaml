@@ -228,7 +228,7 @@ paths:
         B9-2, 안건 3 ①안. 단계가 OPEN일 때만 준다 (LOCKED → STEP_LOCKED, 도착한 뒤 → STEP_NOT_OPEN).
         - 출발점은 이 단계 앞에서 마지막으로 도착한 장소 좌표 (건너뛴 단계는 출발점이 아니다).
           앞에 도착한 장소가 없으면 그 지역 도착 터미널·역 좌표 (좌표가 없으면 available=false, NO_ORIGIN).
-          사용자 현재 위치는 받지 않는다.
+          사용자 현재 위치는 받지 않는다. 현재 위치에서 찾을 때는 같은 주소의 POST.
         - 서버가 카카오 대중교통 경로(/v2/routing/publictraffic)를 대신 부른다. 서버에서만 부르고(REST 키는 서버에만),
           도착지 이름(e_name)은 보내지 않는다. 마지막 하차 정류장은 키 자체가 없고, 카카오 landingURL·안내 문장도 주지 않는다.
           정류장·노선 글자에 장소 이름이 들어 있으면 ○로 가린다 (서버 serialize_route 한 곳).
@@ -251,6 +251,39 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [trips]
+      operationId: getStepRouteFromHere
+      summary: 지금 있는 곳에서 열린 단계까지 길 안내 (장소·마지막 하차 정류장 이름 없음)
+      description: |
+        여행 화면 '내 위치에서 길 찾기' (12/22 이태희). GET과 같은 길 안내이고 출발점만 휴대폰 현재 위치다.
+        길을 벗어났거나 직전 장소가 아닌 곳에서 출발할 때 쓴다. 다시 부르면 그때 위치로 새로 찾는다.
+        - 받은 위치는 저장하지 않고 로그에도 남기지 않는다 (AGENTS.md: 사용자 위치 저장 금지). 길 안내를 만든 뒤 버린다.
+          위치를 URL에 넣지 않으려고 POST 본문으로 받는다.
+        - 단계가 OPEN일 때만 준다. 숨김 규칙(장소 이름 ○, 마지막 하차 정류장 키 없음)과 카카오 호출·한도는 GET과 같다.
+        - 현재 위치와 장소의 직선거리가 here_route_max_km보다 멀면 카카오를 부르지 않고 available=false, TOO_FAR
+          (아직 대전에 있거나 시외 구간을 가는 중. 그 구간은 outbound_bus와 departure-route로 안내한다).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepRouteRequest'
+      responses:
+        '200':
+          description: 길 안내 (없으면 available=false, legs=[])
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepRoute'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -962,6 +995,20 @@ components:
             maxItems: 2
             items:
               type: number
+    StepRouteRequest:
+      type: object
+      additionalProperties: false
+      required: [lat, lng]
+      description: 휴대폰 현재 위치. 서버는 저장하지 않는다.
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
     StepRoute:
       type: object
       additionalProperties: false
@@ -977,10 +1024,11 @@ components:
           type: boolean
         reason:
           type: string
-          enum: [NO_KEY, NO_ORIGIN, NO_COORDS, NOT_FOUND, LIMIT, UPSTREAM_ERROR]
+          enum: [NO_KEY, NO_ORIGIN, NO_COORDS, NOT_FOUND, LIMIT, UPSTREAM_ERROR, TOO_FAR]
           description: |
             available=false일 때만. NO_KEY 서버에 카카오 REST 키 없음, NO_ORIGIN 출발점 좌표 없음(대전 시내 코스 1번 단계 등),
-            NO_COORDS 장소 좌표 없음, NOT_FOUND 경로 없음, LIMIT 하루 한도, UPSTREAM_ERROR 카카오 오류·시간 초과
+            NO_COORDS 장소 좌표 없음, NOT_FOUND 경로 없음, LIMIT 하루 한도, UPSTREAM_ERROR 카카오 오류·시간 초과,
+            TOO_FAR 현재 위치가 장소에서 너무 멂 (POST만. 직선 here_route_max_km 초과)
         provider:
           type: string
           enum: [KAKAO, ODSAY, ESTIMATE, NONE]
