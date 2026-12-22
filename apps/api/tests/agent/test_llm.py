@@ -9,6 +9,14 @@ class Pong(BaseModel):
     n: int
 
 
+def test_given_timeout_is_used_else_rules_default():
+    c = FakeLLMClient(responses=['{"n": 1}', '{"n": 2}'])
+    complete_json("s", "u", Pong, client=c, timeout_sec=7.5)
+    complete_json("s", "u", Pong, client=c)
+    assert c.calls[0]["timeout_sec"] == 7.5
+    assert c.calls[1]["timeout_sec"] == float(rules()["generate_timeout_sec"])
+
+
 def test_valid_answer():
     c = FakeLLMClient(responses=['{"n": 3}'])
     assert complete_json("s", "u", Pong, client=c) == Pong(n=3)
