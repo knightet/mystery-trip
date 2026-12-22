@@ -15,6 +15,8 @@
       형식 오류로 답을 못 받은 라운드도 1라운드로 센다(무한 루프 방지). 최대 rules.json max_retries.
     형식 재요청: compose_plans·replan_plan 안에서 호출마다 최대 max_retries (llm_calls에 합산).
       라운드 수와는 따로 센다. 네트워크 재시도(llm_transport_retries)는 llm.complete_json이 따로 한다.
+- 검증 때 장소·머무는 시간은 두고 방문 순서만 바꿔 본다 (route_order). 바꿨으면 trace 항목에 reorder
+  (바꾸기 전후 순서와 이동 시간(분))를 남긴다. 바꾸지 않았으면 그 칸이 없다.
 - 시도마다 "AI 초안 → 실패 이유 → 다시 고른 코스"를 GenerationLog.trace와 logging에 남긴다 (render_trace).
   키·사용자 위치는 남기지 않는다.
 """
@@ -52,6 +54,7 @@ from app.agent.llm import LLMClient
 from app.agent.planner import compose_plans
 from app.agent.prompt import PLAN_COUNT, intensity_info, prompt_set
 from app.agent.replan import REPLAN_PROMPT_VERSION, replan_plan
+from app.agent.route_order import choose_order
 from app.clock import KST
 from app.config import rules
 from app.repo.examples import ExampleCourse
@@ -167,6 +170,11 @@ def render_trace(trace: list[dict[str, Any]]) -> str:
         out.append(head)
         stops = " → ".join(f"{s['name'] or s['place_id']}({s['stay_min']}분)" for s in t["stops"])
         out.append(f"  장소: {stops}")
+        if t.get("reorder"):
+            m = t["reorder"]
+            before = " → ".join(s["name"] for s in m["before"])
+            was = f"{m['before_move_min']}분" if m["before_passed"] else "원래 순서는 검증 실패"
+            out.append(f"  순서 바꿈: {before} (이동 {was}) → 이동 {m['after_move_min']}분")
         for c in t["changes"]:
             out.append(f"  바꾼 이유: {c}")
         if t["passed"]:
@@ -283,6 +291,7 @@ def run_generation(
     rounds = 0
     reason: tuple[str, str] | None = None
     names = {c.place_id: c.name for c in candidates}
+    by_id = {c.place_id: c for c in candidates}
     # 분위기는 3개 기준으로 정하고 앞에서 want개만 쓴다 (같은 seed면 3개일 때의 앞 분위기와 같다)
     themes = plan_themes(candidates, seed, PLAN_COUNT, place_count)[:want]
     taken_themes: set[int] = set()  # 통과한 코스가 맡은 분위기 번호 (코스의 실제 카테고리 구성으로 정한다)
@@ -299,6 +308,7 @@ def run_generation(
         replaced_from: str | None = None,
         changes: list[str] | None = None,
         note: str | None = None,
+        reorder: dict[str, Any] | None = None,
     ) -> None:
         entry = {
             "round": rounds,
@@ -311,6 +321,8 @@ def run_generation(
             "changes": changes or [],
             "note": note,
         }
+        if reorder:
+            entry["reorder"] = reorder
         state["trace"].append(entry)
         log.info("generation trace: %s", json.dumps(entry, ensure_ascii=False))
 
@@ -386,6 +398,11 @@ def run_generation(
                 if origin:
                     pending.append((origin[0], origin[1]))
                 continue
+            choice = choose_order(
+                plan, check, by_id, tools.validate_plan,
+                kept_last_ids=frozenset(p.stops[-1].place_id for p, _ in kept), deadline=deadline,
+            )
+            plan, check, moved = choice.plan, choice.check, choice.reorder
             if not check.passed:
                 round_failures.append(check)
                 pending.append((plan, check))
@@ -396,10 +413,10 @@ def run_generation(
                 msg = f"통과했지만 \"{twin.title}\"와 장소가 너무 겹친다"
                 problems.append(f"- \"{plan.title}\": {msg} → 다른 장소로 구성한다")
                 pending.append((plan, check))
-                record(plan, check, kind=kind, replaced_from=src, changes=changes, note=msg)
+                record(plan, check, kind=kind, replaced_from=src, changes=changes, note=msg, reorder=moved)
                 continue
             kept.append((plan, check))
-            record(plan, check, kind=kind, replaced_from=src, changes=changes)
+            record(plan, check, kind=kind, replaced_from=src, changes=changes, reorder=moved)
             state["replan_notes"].extend(changes or [])  # 실제로 kept에 들어간 교체만 이유를 남긴다
             taken_themes.add(match_theme(plan, candidates, themes, set(open_themes)))
         if drafts:  # 안을 받은 라운드는 그 라운드의 실제 검증 실패로 바꾼다 (겹침·검증기 예외뿐이면 빈 목록)

@@ -35,7 +35,8 @@ def test_plan_count_makes_exactly_n_plans(request_normal, region_candidates, n):
     r = run.result
     assert r.ok and len(r.plans) == n and len(r.checks) == n and r.failures == []
     assert f"서로 다른 코스 {n}개" in client.calls[0]["system"]
-    assert len(t.validated) == n  # 필요한 수가 차면 남는 안은 검증도 하지 않는다
+    # 필요한 수가 차면 남는 안은 검증도 하지 않는다 (같은 안의 순서 바꾼 후보 검증은 안 수에 넣지 않는다)
+    assert len({p.title for p in t.validated}) == n
     assert len(run.log.card_copy) == n and run.log.card_copy_source == "llm"
     assert f"코스 {n}개" in client.calls[1]["system"]  # 카드 글 프롬프트도 n개
 
