@@ -73,6 +73,8 @@ android {
     testOptions {
         unitTests.all {
             it.inputs.dir(contractsDir).withPathSensitivity(PathSensitivity.RELATIVE)
+            // RideNamesTest checks that its terminals have English names.
+            it.inputs.file(contractsDir.file("../../db/seed/transit_timetable.json")).withPathSensitivity(PathSensitivity.RELATIVE)
             it.systemProperty("contracts.dir", contractsDir.asFile.path)
         }
     }

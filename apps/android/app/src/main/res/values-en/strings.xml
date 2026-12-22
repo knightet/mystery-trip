@@ -121,7 +121,7 @@
     <string name="hat_seen_spoken">Hat %1$s, %2$s, look again</string>
     <string name="course_name">%1$s · %2$s</string>
     <string name="course_stops">Stops: %1$d</string>
-    <string name="course_outbound">%1$s %3$s from %2$s</string>
+    <string name="course_outbound">%1$s · %3$s from %2$s</string>
     <string name="course_return">Ride back at %1$s</string>
     <string name="course_cost_note">Transport and admission only</string>
     <string name="course_close">Other hats</string>
@@ -247,4 +247,27 @@
     <string name="departure_not_found">Could not find that place. Try a place name or address in Daejeon</string>
     <string name="departure_too_far">The way is shown only from places in Daejeon</string>
     <string name="departure_unavailable">No directions right now. Leave in time for the first ride</string>
+
+    <!-- Kinds of rides, and where they leave and arrive -->
+    <string name="mode_intercity">Intercity bus</string>
+    <string name="mode_express">Express bus</string>
+    <string name="mode_train">Train</string>
+    <string name="mode_city_bus">City bus</string>
+    <string name="mode_brt">BRT</string>
+    <string name="mode_subway">Subway</string>
+    <string name="terminal_daejeon">Daejeon Station</string>
+    <string name="terminal_daejeon_east">Daejeon Station East Plaza</string>
+    <string name="terminal_seodaejeon">Seodaejeon Station</string>
+    <string name="terminal_banseok">Banseok Station</string>
+    <string name="terminal_daejeon_complex">Daejeon Terminal Complex</string>
+    <string name="terminal_daejeon_seonambu">Daejeon Seonambu Bus Terminal</string>
+    <string name="terminal_gongju">Gongju Bus Terminal</string>
+    <string name="terminal_buyeo">Buyeo Intercity Bus Terminal</string>
+    <string name="terminal_cheongju">Cheongju Intercity Bus Terminal</string>
+    <string name="terminal_geumsan">Geumsan Bus Terminal</string>
+    <string name="terminal_muju">Muju Bus Terminal</string>
+    <string name="terminal_ganggyeong">Ganggyeong Station</string>
+    <string name="terminal_okcheon">Okcheon Station</string>
+    <string name="terminal_yeongdong">Yeongdong Station</string>
+    <string name="terminal_gimje">Gimje Station</string>
 </resources>

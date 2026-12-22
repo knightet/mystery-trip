@@ -40,6 +40,7 @@ import com.taetaeso.mysterytrip.location.positions
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
+import com.taetaeso.mysterytrip.ui.parts.terminal
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import kotlinx.coroutines.flow.first
@@ -127,7 +128,7 @@ private fun Way(way: DepartureRoute) {
         val to = way.toTerminal
         // A trip inside Daejeon goes to its first place, which keeps its name until the traveller is there.
         Note(
-            if (to != null) stringResource(R.string.departure_arrive_at, to, it.inSeoul())
+            if (to != null) stringResource(R.string.departure_arrive_at, terminal(to), it.inSeoul())
             else stringResource(R.string.departure_arrive_first, it.inSeoul()),
         )
     }
