@@ -38,6 +38,8 @@ API_EXAMPLES = {
     "trip_summary.json": "TripSummary",
     "step_route.json": "StepRoute",
     "step_route_none.json": "StepRoute",
+    "departure_route.json": "DepartureRoute",
+    "departure_route_none.json": "DepartureRoute",
     "error.json": "Error",
 }
 
