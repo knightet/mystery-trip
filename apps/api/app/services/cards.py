@@ -7,10 +7,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from agent_io import PlanDraft, RevealMode, ValidationResult
 
 from app import config
 from app.clock import KST
+from app.repo.place_names import english_parts, shown_name
 from app.repo.places import Place, TransitRoute
 from app.timetable import fare_at
 from app.validator.engine import terminal_key
@@ -31,10 +34,15 @@ def name_parts(name: str) -> set[str]:
     return {p for p in parts if p}
 
 
-def safe_title(title: str, region: str, index: int, names: list[str], mode: RevealMode) -> str:
+def safe_title(title: str, region: str, index: int, names: list[str], mode: RevealMode,
+               lang: str = "ko", names_en: Iterable[str | None] = ()) -> str:
     if mode == "FULL":
         return title
-    if any(part in title for n in names for part in name_parts(n)):
+    leaks = any(part in title for n in names for part in name_parts(n))
+    if leaks or any(part in title.casefold() for n in names_en for part in english_parts(n)):
+        if lang == "en":
+            regions = {r["name_ko"]: r["name_en"] for r in config.load("regions.json")["regions"]}
+            return f"{regions.get(region, region)} Mystery Course {index + 1}"
         return f"{region} 미스터리 코스 {index + 1}"
     return title
 
@@ -99,15 +107,19 @@ def serialize_card(
     places: dict[str, Place],
     outbound: TransitRoute | None = None,
     inbound: TransitRoute | None = None,
+    lang: str = "ko",
 ) -> dict:
-    """계약 CourseCard (openapi). check는 이 plan의 통과한 ValidationResult."""
+    """계약 CourseCard (openapi). check는 이 plan의 통과한 ValidationResult.
+    영어(lang=en)면 장소 이름은 '영어 · 한국어'다 (shown_name)."""
     stops = [(i, s, places[s.place_id]) for i, s in enumerate(plan.stops, start=1)]
     names = [p.name for _, _, p in stops]
-    card: dict = {"index": index, "title": safe_title(plan.title, plan.region, index, names, mode),
+    card: dict = {"index": index, "title": safe_title(plan.title, plan.region, index, names, mode, lang,
+                                                  [p.name_en for _, _, p in stops]),
                   "region": plan.region}
     if mode == "FULL":
         card["places"] = [
-            {"seq": i, "place_id": s.place_id, "name": p.name, "category": p.categories[0],
+            {"seq": i, "place_id": s.place_id, "name": shown_name(p.name, p.name_en, lang),
+             "category": p.categories[0],
              "stay_min": s.stay_min}
             for i, s, p in stops
         ]

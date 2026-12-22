@@ -382,7 +382,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     queues = {g: list(picked) for g, (picked, _) in done.items()}
     ordered = [(*queues[g].pop(0), done[g][1]) for g in slots]
     places = {p.id: p for p in snap.places(verified_only=False)}
-    cards = [serialize_card(i, plan, check, request.reveal_mode, places, t.data.outbound, t.data.inbound)
+    cards = [serialize_card(i, plan, check, request.reveal_mode, places, t.data.outbound, t.data.inbound,
+                            request.lang)
              for i, (plan, check, t) in enumerate(ordered)]
     row.update(plans=_dump(p for p, _, _ in ordered), checks=_dump(c for _, c, _ in ordered),
                attempts=attempts, fallback=fallback, duration_ms=int((time.monotonic() - t0) * 1000))

@@ -27,6 +27,7 @@ from agent_io import PlanDraft, ValidationResult
 from app import config
 from app.clock import KST, now_kst
 from app.errors import ApiError
+from app.repo.place_names import shown_name
 from app.repo.places import PlaceRepo
 from app.repo.trips import ShareCodeTaken, StepRecord, TripRecord, TripRepo
 from app.services.bus_numbers import bus_numbers
@@ -60,19 +61,21 @@ def _iso(dt: datetime | None) -> str | None:
 
 
 # ---------------------------------------------------------------- 직렬화 (숨김은 여기서만)
-def serialize_public_step(s: StepRecord, reveal_mode: str) -> dict:
+def serialize_public_step(s: StepRecord, reveal_mode: str, lang: str = "ko") -> dict:
     """여행 단계 숨김은 여기 한 곳. 도착 전 단계는 _step_fields가 이름·하차 정류장·미션을 뺀다.
 
     B9-3: FULL 여행은 이름이 이미 공개라 (spec 공개 방식 표) 잠긴·열린 단계에도 name만 넣는다.
     하차 정류장·미션은 FULL이어도 도착 전에는 없다. PARTIAL·RANDOM은 name 키 자체가 없다.
+    영어 여행(lang=en)의 이름은 '영어 · 한국어'다 (shown_name).
     """
-    out = _step_fields(s)
+    out = _step_fields(s, lang)
     if reveal_mode == "FULL" and s.status in ("LOCKED", "OPEN"):
-        out = {"seq": out.pop("seq"), "status": out.pop("status"), "name": s.name, **out}
+        out = {"seq": out.pop("seq"), "status": out.pop("status"),
+               "name": shown_name(s.name, s.name_en, lang), **out}
     return out
 
 
-def _step_fields(s: StepRecord) -> dict:
+def _step_fields(s: StepRecord, lang: str) -> dict:
     """serialize_public_step 안에서만 부른다 (모드와 상관없는 단계별 칸)."""
     if s.status == "LOCKED":
         return {"seq": s.seq, "status": "LOCKED"}
@@ -84,7 +87,8 @@ def _step_fields(s: StepRecord) -> dict:
         out["bus_numbers"] = bus_numbers(s.alight_stop, s.name)
         return out
     out.update(
-        name=s.name, lat=s.lat, lng=s.lng, alight_stop=s.alight_stop, kakao_place_url=s.kakao_place_url,
+        name=shown_name(s.name, s.name_en, lang), lat=s.lat, lng=s.lng, alight_stop=s.alight_stop,
+        kakao_place_url=s.kakao_place_url,
         missions=[{k: m[k] for k in ("mission_id", "type", "prompt", "skippable")} for m in s.missions],
         mission_result=s.mission_result, arrived_at=_iso(s.arrived_at),
     )
@@ -154,7 +158,7 @@ def serialize_trip(t: TripRecord, guide: TripGuide | None = None) -> dict:
     g = guide or TripGuide()
     return {"share_code": t.share_code, "trip_date": t.trip_date.isoformat(), "reveal_mode": t.reveal_mode,
             "region": t.region, "status": t.status, "current_seq": t.current_seq, "stamps": t.stamps,
-            "steps": [serialize_public_step(s, t.reveal_mode) for s in t.steps], **_times(t),
+            "steps": [serialize_public_step(s, t.reveal_mode, t.lang) for s in t.steps], **_times(t),
             "outbound_bus": g.outbound_bus, "return_bus": g.return_bus}
 
 
@@ -183,7 +187,8 @@ def trip_guide(deps: TripDeps, trip: TripRecord, check: ValidationResult | None 
 
 
 def serialize_summary(t: TripRecord) -> dict:
-    steps = [{"seq": s.seq, "status": s.status, "name": s.name, "category": s.category, "tags": list(s.tags),
+    steps = [{"seq": s.seq, "status": s.status, "name": shown_name(s.name, s.name_en, t.lang),
+              "category": s.category, "tags": list(s.tags),
               "lat": s.lat, "lng": s.lng, "alight_stop": s.alight_stop, "kakao_place_url": s.kakao_place_url,
               "mission_result": s.mission_result, "arrived_at": _iso(s.arrived_at)} for s in t.steps]
     return {"share_code": t.share_code, "trip_date": t.trip_date.isoformat(), "reveal_mode": t.reveal_mode,
@@ -247,7 +252,8 @@ def create_trip(deps: TripDeps, generation_id: str, plan_index: int, reveal_mode
     places = [pool[s.place_id] for s in plan.stops]
     stays = {t.place_id: t for t in check.timeline if t.kind == "STAY" and t.place_id}
     party = int(request["male_count"]) + int(request["female_count"])
-    content = build_step_content(places, party, request.get("lang", "ko"), deps.tags_fn)
+    lang = request.get("lang") or "ko"
+    content = build_step_content(places, party, lang, deps.tags_fn)
 
     now = now_kst()
     steps = []
@@ -258,13 +264,13 @@ def create_trip(deps: TripDeps, generation_id: str, plan_index: int, reveal_mode
             planned_arrive_at=stay.start_at if stay else None, planned_leave_at=stay.end_at if stay else None,
             tags=tags, missions=missions, name=place.name, category=place.categories[0], lat=place.lat,
             lng=place.lng, alight_stop=place.nearest_stop, kakao_place_url=place.kakao_place_url,
-            opened_at=now if seq == 1 else None))
+            opened_at=now if seq == 1 else None, name_en=place.name_en))
     trip = TripRecord(
         share_code="", generation_id=str(generation_id), plan_index=plan_index, reveal_mode=reveal_mode,
         trip_date=date.fromisoformat(str(request["trip_date"])), male_count=int(request["male_count"]),
         female_count=int(request["female_count"]), region=plan.region,  # 모자마다 지역이 다를 수 있다
         status="IN_PROGRESS", current_seq=1, leave_last_place_by=check.leave_last_place_by,
-        return_alert_at=check.return_alert_at, steps=steps)
+        return_alert_at=check.return_alert_at, steps=steps, lang=lang)
     for _ in range(CODE_TRIES):
         trip.share_code = _new_code()
         try:
@@ -295,7 +301,7 @@ def arrive(deps: TripDeps, code: str, seq: int, method: str = "BUTTON", lat: flo
     trip = _load(deps, code)
     step = _step(trip, seq)
     if step.status in REVEALED:  # 다시 보내도 같은 결과 (앱 재시도)
-        return {"step": serialize_public_step(step, trip.reveal_mode), **_times(trip)}
+        return {"step": serialize_public_step(step, trip.reveal_mode, trip.lang), **_times(trip)}
     if step.status != "OPEN":
         raise ApiError("STEP_LOCKED", f"{trip_ref(trip.share_code)} seq={seq} {step.status}")
     if method == "GEO":
@@ -307,7 +313,7 @@ def arrive(deps: TripDeps, code: str, seq: int, method: str = "BUTTON", lat: flo
             raise ApiError("TOO_FAR", f"{trip_ref(trip.share_code)} seq={seq}", m=radius)
     step.status, step.arrived_at, step.arrive_method = "ARRIVED", now_kst(), method
     deps.trips.update(trip)
-    return {"step": serialize_public_step(step, trip.reveal_mode), **_times(trip)}
+    return {"step": serialize_public_step(step, trip.reveal_mode, trip.lang), **_times(trip)}
 
 
 # ---------------------------------------------------------------- 미션
@@ -370,8 +376,8 @@ def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action:
     nxt = _open_next(trip, step, now)
     deps.trips.update(trip)
     return {"result": result, "stamp": step.stamp, "explanation": explanation,
-            "step": serialize_public_step(step, trip.reveal_mode),
-            "next_step": serialize_public_step(nxt, trip.reveal_mode) if nxt is not None else None,
+            "step": serialize_public_step(step, trip.reveal_mode, trip.lang),
+            "next_step": serialize_public_step(nxt, trip.reveal_mode, trip.lang) if nxt is not None else None,
             **_times(trip)}
 
 

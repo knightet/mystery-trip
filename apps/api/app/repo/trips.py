@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any, Protocol
 
+from app.repo.place_names import english_name
+
 
 class ShareCodeTaken(Exception):
     """share_code가 이미 있다 (만들 때 다른 코드로 다시)."""
@@ -40,6 +42,7 @@ class StepRecord:
     opened_at: datetime | None = None
     arrived_at: datetime | None = None
     completed_at: datetime | None = None
+    name_en: str | None = None  # data/place_names_en.csv
 
 
 @dataclass
@@ -58,6 +61,7 @@ class TripRecord:
     return_alert_at: datetime
     steps: list[StepRecord] = field(default_factory=list)
     finished_at: datetime | None = None
+    lang: str = "ko"  # 코스를 만들 때 고른 언어 (generations.request)
     id: str | None = None
 
     def step(self, seq: int) -> StepRecord | None:
@@ -150,13 +154,15 @@ class PgTripRepo:
         with self._connect() as conn:
             t = conn.execute(
                 # 지역은 고른 모자(plans[plan_index])의 지역. 모자마다 지역이 다를 수 있다 (12/22)
-                "select t.*, coalesce(g.plans -> t.plan_index ->> 'region', g.region) as region"
+                "select t.*, coalesce(g.plans -> t.plan_index ->> 'region', g.region) as region,"
+                " coalesce(g.request ->> 'lang', 'ko') as lang"
                 " from trips t join generations g on g.id = t.generation_id"
                 " where t.share_code = %s", [share_code]).fetchone()
             if t is None:
                 return None
             rows = conn.execute(
-                "select s.*, p.name, p.categories, p.lat, p.lng, p.nearest_stop, p.kakao_place_url"
+                "select s.*, p.name, p.region as place_region, p.categories, p.lat, p.lng,"
+                " p.nearest_stop, p.kakao_place_url"
                 " from trip_steps s join places p on p.id = s.place_id where s.trip_id = %s order by s.seq",
                 [t["id"]]).fetchall()
         steps = [StepRecord(
@@ -166,13 +172,14 @@ class PgTripRepo:
             category=r["categories"][0], lat=_f(r["lat"]), lng=_f(r["lng"]), alight_stop=r["nearest_stop"],
             kakao_place_url=r["kakao_place_url"], mission_result=r["mission_result"], stamp=r["stamp"],
             arrive_method=r["arrive_method"], opened_at=r["opened_at"], arrived_at=r["arrived_at"],
-            completed_at=r["completed_at"]) for r in rows]
+            completed_at=r["completed_at"], name_en=english_name(r["place_region"], r["name"])) for r in rows]
         return TripRecord(
             id=str(t["id"]), share_code=t["share_code"], generation_id=str(t["generation_id"]),
             plan_index=t["plan_index"], reveal_mode=t["reveal_mode"], trip_date=t["trip_date"],
             male_count=t["male_count"], female_count=t["female_count"], region=t["region"],
             status=t["status"], current_seq=t["current_seq"], leave_last_place_by=t["leave_last_place_by"],
-            return_alert_at=t["return_alert_at"], finished_at=t["finished_at"], steps=steps)
+            return_alert_at=t["return_alert_at"], finished_at=t["finished_at"], steps=steps,
+            lang=t["lang"])
 
     def update(self, trip):
         sets = ", ".join(f"{c} = %s" for c in self.STEP_STATE)

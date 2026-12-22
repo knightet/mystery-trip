@@ -27,6 +27,7 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from agent_io import MissionMaterial, StepMaterial, StepTagsMissions
 
 from app import config
+from app.repo.place_names import english_parts
 from app.repo.places import MissionRow, Place
 from app.services.cards import name_parts
 
@@ -81,7 +82,8 @@ def step_material(seq: int, place: Place) -> StepMaterial:
 
 def _leaks(tag: str, place: Place) -> bool:
     banned = name_parts(place.name) | set(config.enabled_regions())
-    return any(b and b in tag for b in banned)
+    return (any(b and b in tag for b in banned)
+            or any(b in tag.casefold() for b in english_parts(place.name_en)))
 
 
 def template_tags(place: Place) -> list[str]:
