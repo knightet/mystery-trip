@@ -64,6 +64,29 @@ class ArrivalTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
+    fun `the step bar fills as the traveller gets closer, but not to the end`() = runTest {
+        val model = depart()
+        assertNull(model.wayGone)
+        model.at(1_000)
+        assertEquals(0f, model.wayGone!!, 0.01f)
+        model.at(500)
+        assertEquals(0.5f, model.wayGone!!, 0.01f)
+        model.at(150)
+        assertEquals(0.85f, model.wayGone!!, 0.01f)
+        // Farther than where it started is nothing gone, not less than nothing.
+        model.at(2_000)
+        assertEquals(0f, model.wayGone!!, 0.01f)
+        assertNull(model.place)
+    }
+
+    @Test
+    fun `only arriving fills the step bar`() {
+        assertEquals(MOST_GONE, wayGone(from = 1_000.0, left = 1.0), 0f)
+        assertEquals(MOST_GONE, wayGone(from = 0.0, left = 0.0), 0f)
+        assertEquals(0.25f, wayGone(from = 400.0, left = 300.0), 0.001f)
+    }
+
+    @Test
     fun `the place opens when the traveller walks up to it`() = runTest {
         val model = depart()
         model.at(500)

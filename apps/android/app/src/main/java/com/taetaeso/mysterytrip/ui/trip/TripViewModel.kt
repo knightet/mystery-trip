@@ -116,6 +116,31 @@ class TripViewModel(
     /** The place is close by, but it is up to the traveller to open it. */
     val nearby: Boolean get() = reached != null && reached == trip?.heading?.seq
 
+    /** How far each step was, in metres, when the traveller was first seen on the way to it. Gone with the screen. */
+    private var setOff by mutableStateOf(emptyMap<Int, Double>())
+
+    /**
+     * How much of the way to the open step lies behind, as the crow flies, for the step bar. It counts from where
+     * the traveller was first seen on the way, or from the last place if that is farther. Null without a position
+     * or without the spot of the step.
+     */
+    val wayGone: Float? get() {
+        val heading = trip?.heading ?: return null
+        val lat = heading.lat ?: return null
+        val lng = heading.lng ?: return null
+        val left = here?.distanceTo(lat, lng) ?: return null
+        return wayGone(from = setOff[heading.seq] ?: startOf(lat, lng, left), left)
+    }
+
+    /** The larger of [left] and how far the step at [lat], [lng] is from the last place. */
+    private fun startOf(lat: Double, lng: Double, left: Double): Double {
+        val last = trip?.behind?.lastOrNull()
+        val lastLat = last?.lat
+        val lastLng = last?.lng
+        val fromLast = if (lastLat != null && lastLng != null) Position(lastLat, lastLng, 0f).distanceTo(lat, lng) else 0.0
+        return maxOf(left, fromLast)
+    }
+
     init {
         load()
     }
@@ -140,6 +165,13 @@ class TripViewModel(
      */
     fun moved(here: Position) {
         this.here = here
+        trip?.heading?.let { heading ->
+            val lat = heading.lat
+            val lng = heading.lng
+            if (lat != null && lng != null && heading.seq !in setOff) {
+                setOff = setOff + (heading.seq to startOf(lat, lng, here.distanceTo(lat, lng)))
+            }
+        }
         followGuide(here)
         val heading = trip?.heading ?: return
         if (place != null || work != Work.NONE || here.accuracy > arrivalRadius) return
@@ -331,6 +363,16 @@ class TripViewModel(
         }
     }
 }
+
+/**
+ * The part of a way that lies behind, from [from] metres away to [left] metres away. It stops at [MOST_GONE]:
+ * only arriving fills it.
+ */
+internal fun wayGone(from: Double, left: Double): Float =
+    if (from <= 0.0) MOST_GONE else (1 - left / from).coerceIn(0.0, MOST_GONE.toDouble()).toFloat()
+
+/** As full as the bar gets before the traveller is there. */
+internal const val MOST_GONE = 0.9f
 
 /** The secret place the traveller is heading to. */
 val TripPublic.heading: TripStep.Open?
