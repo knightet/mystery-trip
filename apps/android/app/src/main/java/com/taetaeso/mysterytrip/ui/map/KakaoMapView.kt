@@ -208,6 +208,9 @@ private const val BUTTON_DP = 48
 private const val LINE_DP = 4
 private const val EDGE_DP = 1.5f
 private const val GLIDE = 200
+/** As a part of the width and the height of all there is to see. */
+private const val ROOM_BESIDE = 0.15
+private const val ROOM_BELOW = 0.25
 private val SETTLED = 120.milliseconds
 
 private fun Way.ends(): List<LatLng> = listOf(LatLng.from(fromLat, fromLng), LatLng.from(toLat, toLng))
@@ -216,9 +219,15 @@ private fun Pin.position(): LatLng = LatLng.from(lat, lng)
 
 private fun Spot.position(): LatLng = LatLng.from(lat, lng)
 
-/** Everything that has to fit on the map. */
-private fun seen(pins: List<Pin>, lines: Lines): List<Spot> =
-    pins.map { Spot(it.lat, it.lng) } + lines.walked.flatten() + lines.ahead.flatMap { it.spots } + listOfNotNull(lines.dotted?.let { Spot(it.toLat, it.toLng) })
+/** Everything that has to fit on the map, with room around the name below a pin. */
+private fun seen(pins: List<Pin>, lines: Lines): List<Spot> {
+    val spots = pins.map { Spot(it.lat, it.lng) } + lines.walked.flatten() + lines.ahead.flatMap { it.spots } +
+        listOfNotNull(lines.dotted?.let { Spot(it.toLat, it.toLng) })
+    if (spots.isEmpty()) return spots
+    val beside = (spots.maxOf { it.lng } - spots.minOf { it.lng }) * ROOM_BESIDE
+    val below = (spots.maxOf { it.lat } - spots.minOf { it.lat }) * ROOM_BELOW
+    return spots + pins.filter { it.ahead }.flatMap { listOf(Spot(it.lat - below, it.lng - beside), Spot(it.lat, it.lng + beside)) }
+}
 
 private fun KakaoMap.show(pins: List<Pin>, lines: Lines, context: Context, colors: Palette) {
     val density = context.resources.displayMetrics.density
@@ -254,7 +263,7 @@ private fun KakaoMap.show(pins: List<Pin>, lines: Lines, context: Context, color
             val label = LabelOptions.from(pin.position()).setClickable(false)
             if (pin.ahead) {
                 style.setTextStyles((NAME_DP * density).toInt(), Color.Black.toArgb(), (EDGE_DP * density).toInt(), Color.White.toArgb())
-                label.setTexts(LabelTextBuilder().setTexts(pin.name))
+                label.setTexts(LabelTextBuilder().apply { pin.nameLines.forEach { addTextLine(it, 0) } })
             }
             addLabel(label.setStyles(LabelStyles.from(style)))
         }
