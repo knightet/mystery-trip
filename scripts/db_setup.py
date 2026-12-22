@@ -81,13 +81,15 @@ def main(argv: list[str] | None = None) -> int:
         check(url)
         return 0
 
-    from scripts.ingest import notion_import, tourapi_coords, tourapi_overview
+    from scripts.ingest import notion_import, tourapi_coords, tourapi_overview, transit_timetable
 
     if (RAW / "notion_places_v0.json").exists():
         print("2) 노션 가져오기")
         notion_import.main([])
     else:
         print("2) data/raw/notion_places_v0.json이 없어 가져오기를 건너뜀")
+    print("2-1) 교통편 시각표 (db/seed/transit_timetable.json)")
+    transit_timetable.main(["--apply"])
     print("3) 직접 입력 좌표 (data/raw/coords_manual.csv)")
     tourapi_coords.main(["--manual-only", "--apply"])
     if tourapi_overview.CACHE.exists():
