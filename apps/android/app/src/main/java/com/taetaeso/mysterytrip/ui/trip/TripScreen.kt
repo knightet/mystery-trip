@@ -1,5 +1,6 @@
 package com.taetaeso.mysterytrip.ui.trip
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -140,6 +141,8 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     // A place just left behind: back to the way ahead.
     LaunchedEffect(past.size) { pager.scrollToPage(past.size) }
     val show: (Int) -> Unit = { page -> scope.launch { pager.animateScrollToPage(page) } }
+    // Fills as the traveller gets closer, if the phone may say where it is; half full otherwise.
+    val ahead by animateFloatAsState(trip.finishedSteps + (model.wayGone ?: 0.5f), label = "ahead")
 
     Column(
         Modifier
@@ -155,7 +158,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
             finished = trip.finishedSteps,
             // The gap below stays put, so what scrolls up under the bar is cut off a little away from it.
             modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = UNDER_BAR),
-            filled = pager.filled(past, ahead = trip.finishedSteps + 0.5f),
+            filled = pager.filled(past, ahead),
         )
         HorizontalPager(
             pager,
