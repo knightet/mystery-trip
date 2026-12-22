@@ -129,6 +129,16 @@ def test_seed_file_is_well_formed(scripts_path):
     assert got["fare"] == 2900 and not got["fare_is_estimate"]
 
 
+def test_ride_home_from_buyeo_has_its_own_minutes(scripts_path):
+    """논산을 거쳐 와서 가는 편(90분)보다 오래 걸린다. 짧게 잡으면 귀가 시각을 넘긴다."""
+    from scripts.ingest.transit_timetable import columns, load
+
+    out, back = (columns(next(r for r in load() if r["region"] == "부여" and r["direction"] == d))
+                 for d in ("가는 편", "오는 편"))
+    assert back["minutes"] == 101 > out["minutes"]
+    assert "공식 값이 아니" in back["note"]
+
+
 @pytest.mark.parametrize("bad", [{"departures": []}, {"source_url": None}])
 def test_seed_needs_source_and_times(tmp_path, scripts_path, bad):
     import json
