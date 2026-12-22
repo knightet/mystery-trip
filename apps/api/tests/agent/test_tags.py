@@ -20,7 +20,7 @@ def quiz(answer="고암", verified=True, prompt=QUIZ_PROMPT):
     return MissionMaterial(type="퀴즈", prompt_material=prompt, answer=answer, answer_verified=verified)
 
 
-def step(seq=1, cats=("역사·유산",), missions=(), material="백제 | 왕릉 | 유물"):
+def step(seq=1, cats=("역사·유산",), missions=(), material="백제 | 금동 | 유물"):
     return StepMaterial(
         seq=seq, place_id=f"p{seq}", categories=list(cats), tag_material=material, missions=list(missions)
     )
@@ -344,3 +344,106 @@ def test_one_tag_is_accepted_when_material_and_story_are_both_empty():
     none = (1, [], [("기록", "한 줄")])
     client = FakeLLMClient(responses=[reply(none), reply(one)])
     assert run([empty], client)[0].tags == ["백제"] and len(client.calls) == 2
+
+
+# ---------- 추모 장소·무덤: 조용한 미션 (tags_missions.v3) ----------
+
+GAME_REPLY = [("기록", "한 줄 적어요"), ("게임", "가위바위보 포즈 사진")]
+
+
+def memorial(seq=1):
+    return StepMaterial(
+        seq=seq, place_id=f"m{seq}", categories=["역사·유산"], tag_material="고요 | 기억",
+        story="양민 학살사건으로 희생된 영령들의 넋을 기리기 위해 조성된 공원",
+    )
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "names"),
+    [
+        ({"story": "양민 학살사건으로 희생된 영령들의 넋을 기리는 공원"}, []),
+        ({}, ["무령왕릉과 왕릉원"]),
+        ({}, ["부여 왕릉원(능산리 고분군)"]),
+        ({}, ["칠백의총"]),
+        ({"tag_material": "순교 | 성지"}, []),
+        ({"story": "현충 시설이 있는 공원"}, []),
+    ],
+)
+def test_memorial_places_are_found_by_words(kwargs, names):
+    s = StepMaterial(seq=1, place_id="p", categories=["역사·유산"], **{"tag_material": "공원", **kwargs})
+    assert tags_mod.is_quiet_place(s, names)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "names"),
+    [
+        ({"story": "공산성과 무령왕릉을 함께 둘러보기 좋은 곳"}, ["공주한옥마을"]),  # 스치듯 나온 왕릉
+        ({"story": "묘목을 파는 농원"}, ["묘목원"]),  # "묘" 한 글자는 쓰지 않는다
+        ({"story": "백제 무명장졸들의 충혼제가 열린다"}, ["가림성"]),
+        ({}, ["이응노미술관"]),
+    ],
+)
+def test_ordinary_places_are_not_memorials(kwargs, names):
+    base = {"tag_material": "산성 | 전망", **kwargs}
+    s = StepMaterial(seq=1, place_id="p", categories=["역사·유산"], **base)
+    assert not tags_mod.is_quiet_place(s, names)
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_memorial_gets_no_game_material_or_template_and_game_answer_is_dropped(lang):
+    quiet = (1, ["고요", "기억"], GAME_REPLY)
+    if lang == "en":
+        games = [("기록", "Write one quiet line"), ("게임", "Rock paper scissors pose")]
+        quiet = (1, ["stillness", "memory"], games)
+    mat = StepMaterial(
+        seq=1, place_id="m1", categories=["역사·유산"], tag_material="고요 | 기억",
+        story="양민 학살사건으로 희생된 영령들의 넋을 기리기 위해 조성된 공원",
+        missions=[MissionMaterial(type="게임", prompt_material="포즈 사진 찍기", answer_verified=False)],
+    )
+    client = FakeLLMClient(responses=[reply(quiet)])
+    out = run([mat], client, party=3, lang=lang, forbidden={1: ["노근리평화공원"]})
+    assert [m.type for m in out[0].missions] == ["기록"]  # 게임이 와도 코드가 뺀다
+    assert len(client.calls) == 1  # 다시 묻지 않는다
+    sent = client.calls[0]["user"]
+    assert "포즈" not in sent and "가위바위보" not in sent and '"게임"' not in sent
+    assert '"quiet":true' in sent and "quiet" in tags_mod._templates_for([mat], 3, {1: True})
+
+
+def test_ordinary_place_keeps_game_for_two_or_more():
+    client = FakeLLMClient(responses=[reply((1, ["백제", "왕릉"], GAME_REPLY))])
+    out = run([step()], client, party=2, forbidden={1: ["공산성"]})
+    assert [m.type for m in out[0].missions] == ["기록", "게임"]
+    assert '"게임"' in client.calls[0]["user"] and '"quiet"' not in client.calls[0]["user"]
+
+
+def test_mixed_course_drops_game_only_at_the_memorial():
+    ordinary, mem = step(seq=1), memorial(seq=2)
+    answer = reply((1, ["백제", "왕릉", "유물"], GAME_REPLY), (2, ["고요", "기억"], GAME_REPLY))
+    client = FakeLLMClient(responses=[answer])
+    out = run([ordinary, mem], client, party=2, forbidden={1: ["공산성"], 2: ["노근리평화공원"]})
+    assert [m.type for m in out[0].missions] == ["기록", "게임"]
+    assert [m.type for m in out[1].missions] == ["기록"]
+    sent = json.loads(client.calls[0]["user"].split("장소 (방문 순서)\n")[1].split("\n\n금지어")[0])
+    assert "quiet" not in sent[0] and sent[1]["quiet"] is True
+    templates = tags_mod._templates_for([ordinary, mem], 2, {1: False, 2: True})
+    assert "게임" in templates and "quiet" in templates
+
+
+def test_all_memorial_course_sends_no_game_template():
+    templates = tags_mod._templates_for([memorial(1), memorial(2)], 4, {1: True, 2: True})
+    assert "게임" not in templates and "quiet" in templates and "역사·유산" not in templates
+
+
+def test_quiet_templates_have_no_playful_words():
+    text = json.dumps(tags_mod.QUIET_TEMPLATES, ensure_ascii=False)
+    for word in ("포즈", "가위바위보", "이기", "겨루", "재미", "큰 소리"):
+        assert word not in text
+
+
+def test_prompt_v3_has_quiet_rule_and_activity_template_changed():
+    assert tags_mod.PROMPT_FILE == "tags_missions.v3.md"
+    system, _ = tags_mod.load_templates(tags_mod.PROMPT_FILE)
+    assert '"quiet": true' in system and "게임 미션을 내지 않고" in system
+    assert tags_mod.CATEGORY_TEMPLATES["액티비티"] == [
+        {"type": "기록", "template": "여기서 해 본 것 중 가장 재미있었던 것을 한 줄로 적기"}
+    ]
