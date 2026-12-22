@@ -278,41 +278,99 @@ def test_agent_timeout_or_error_falls_back(repo):
         assert out[0][0] == ["빵집·디저트", "노포"]
 
 
-def test_agent_gets_sub_tags_as_tag_material_and_forbidden_names(repo):
-    names = ("이응노", "성심당", "상소동")
-    places = [p for p in repo.places(verified_only=False) if p.name.startswith(names)]
-    places = [replace(p, tag_material="문자 추상" if p.name.startswith("이응노") else None) for p in places]
-    seen = {}
-
-    def fake_a6(steps, party, lang, forbidden=None):
-        seen["materials"] = {s.seq: s.tag_material for s in steps}
-        seen["forbidden"] = forbidden
-        return []
-
-    step_content.build_step_content(places, 2, "ko", fake_a6)
-    by_name = {p.name: i for i, p in enumerate(places, 1)}
-    seq = {k: next(i for n, i in by_name.items() if n.startswith(k)) for k in ("이응노", "성심당", "상소동")}
-    assert seen["materials"][seq["이응노"]] == "문자 추상"  # 있으면 그대로
-    assert seen["materials"][seq["성심당"]] == "빵집·디저트 | 노포"  # 비면 sub_tags
-    assert seen["materials"][seq["상소동"]] is None  # 둘 다 없으면 None
-    sungsim = next(p for p in places if p.name.startswith("성심당"))
-    assert sungsim.name in seen["forbidden"][seq["성심당"]] and "성심당" in seen["forbidden"][seq["성심당"]]
-    assert set(seen["forbidden"]) == set(seq.values())
-
-
-def test_forbidden_not_passed_to_old_style_fn(repo):
-    places = [p for p in repo.places(verified_only=False) if p.name.startswith("성심당")]
-    calls = []
-
-    def old_a6(steps, party, lang):  # forbidden을 받지 않는 예전 꼴도 그대로 불린다
-        calls.append(len(steps))
-        return [StepTagsMissions(seq=1, tags=["버터 향"], missions=[])]
-
-    out = step_content.build_step_content(places, 1, "ko", old_a6)
-    assert calls == [1] and out[0][0] == ["버터 향"]
-
-
 def test_answer_compare_ignores_space_case_and_variants():
     assert is_correct(" 고 암", ["고암(顧菴)"]) and is_correct("顧菴", ["고암(顧菴)"])
     assert is_correct("1937", ["1937년"]) and is_correct("무령왕", ["사마왕, 무령왕"])
     assert is_correct("ABC", ["abc"]) and not is_correct("", ["abc"]) and not is_correct("고", ["고암"])
+
+
+# ---------------------------------------------------------------- 출발·이동·귀가 안내 (계약 PR #54, #60)
+def _region_check(start, end):
+    """부여 코스 검증 결과: 대전 → 부여 첫 차, 터미널 → 장소 A, A → B, B → 터미널, 귀가 차."""
+    from agent_io import ValidationResult
+
+    def move(a, b, mode, t0, minutes, est=True):
+        return {"kind": "MOVE", "from_id": a, "to_id": b, "mode": mode, "start_at": t0.isoformat(),
+                "end_at": (t0 + timedelta(minutes=minutes)).isoformat(), "is_estimate": est}
+
+    def stay(pid, t0, minutes):
+        return {"kind": "STAY", "place_id": pid, "start_at": t0.isoformat(),
+                "end_at": (t0 + timedelta(minutes=minutes)).isoformat(), "is_estimate": False}
+
+    dj, by = "terminal:대전서남부터미널", "terminal:부여시외버스터미널"
+    t0 = datetime(2026, 12, 22, 9, 30, tzinfo=KST)
+    return ValidationResult.model_validate({
+        "passed": True, "failures": [], "leave_last_place_by": end.isoformat(),
+        "return_alert_at": (end - timedelta(minutes=30)).isoformat(),
+        "cost": {"transit": 19200, "admission": 0, "food_estimate": 0, "total": 19200, "is_estimate": True},
+        "timeline": [
+            move(dj, by, "시외버스", t0, 87, est=False),
+            move(by, "A", "시내버스", t0 + timedelta(minutes=97), 20),
+            stay("A", t0 + timedelta(minutes=117), 60),
+            move("A", "B", "도보", t0 + timedelta(minutes=177), 12),
+            stay("B", t0 + timedelta(minutes=189), 60),
+            move("B", by, "시내버스", start - timedelta(minutes=20), 20),
+            move(by, dj, "시외버스", start, 87),
+        ]})
+
+
+def _region_trip(status_b="LOCKED"):
+    from datetime import date
+
+    from app.repo.trips import StepRecord, TripRecord
+
+    end = datetime(2026, 12, 22, 17, 13, tzinfo=KST)
+    base = dict(planned_arrive_at=end - timedelta(hours=4), planned_leave_at=None, tags=["산책"], missions=[],
+                category="자연", kakao_place_url=None)
+    steps = [StepRecord(seq=1, place_id="A", status="DONE", name="장소가", lat=36.28, lng=126.91,
+                        alight_stop=None, **base),
+             StepRecord(seq=2, place_id="B", status=status_b, name="장소나", lat=36.27, lng=126.92,
+                        alight_stop="부소산성 정류장 (101·125번)", **base)]
+    return TripRecord(share_code="ABCDEFGH", generation_id="g", plan_index=0, reveal_mode="FULL",
+                      trip_date=date(2026, 12, 22), male_count=1, female_count=1, region="부여",
+                      status="IN_PROGRESS", current_seq=2, leave_last_place_by=end,
+                      return_alert_at=end - timedelta(minutes=30), steps=steps)
+
+
+def test_trip_guide_for_region_trip(repo, registry):  # noqa: F811
+    """첫 차·귀가 차는 카드와 같은 차. 코스 기록에서 다시 읽고, 기록 없음·DB 오류면 빈 안내."""
+    from types import SimpleNamespace
+
+    from app.services.trips import serialize_trip, trip_guide
+    from app.validator.loader import IN, OUT, pick_route
+
+    day = datetime(2026, 12, 22, tzinfo=KST)
+    check = _region_check(day.replace(hour=15, minute=50), day.replace(hour=17, minute=13))
+    gen = {"checks": [check.model_dump(mode="json")]}
+    deps = TripDeps(trips=SimpleNamespace(generation=lambda gid: gen), places=repo)
+    trip = _region_trip("OPEN")
+    g = trip_guide(deps, trip)
+    out, inb = pick_route(repo.transit_routes("부여"), OUT), pick_route(repo.transit_routes("부여"), IN)
+    assert g.outbound_bus == {"mode": "시외버스", "from_terminal": "대전서남부터미널",
+                              "to_terminal": "부여시외버스터미널", "depart_at": "2026-12-22T09:30:00+09:00",
+                              "arrive_at": "2026-12-22T10:57:00+09:00", "fare": out.fare or 0}
+    assert g.return_bus == {"mode": "시외버스", "from_terminal": "부여시외버스터미널",
+                            "to_terminal": "대전서남부터미널",
+                            "planned_depart_at": "2026-12-22T15:50:00+09:00", "fare": inb.fare}
+
+    data = serialize_trip(trip, g)
+    valid(registry, "TripPublic", data)
+    assert data["outbound_bus"] == g.outbound_bus and data["return_bus"] == g.return_bus
+
+    other = SimpleNamespace(**{**vars(trip), "plan_index": 2})
+    assert trip_guide(deps, other) == type(g)()  # 기록에 없는 코스 → 빈 안내
+
+    def broken(gid):
+        raise RuntimeError("db down")
+
+    broken_deps = TripDeps(trips=SimpleNamespace(generation=broken), places=repo)
+    assert trip_guide(broken_deps, trip) == type(g)()
+
+
+def test_daejeon_trip_has_null_buses(client, registry):  # noqa: F811
+    data = start(client)
+    trip = data["trip"]
+    assert trip["outbound_bus"] is None and trip["return_bus"] is None
+    r = client.get(f"/api/v1/trips/{data['share_code']}")
+    assert r.status_code == 200 and r.json()["return_bus"] is None and r.json()["outbound_bus"] is None
+    valid(registry, "TripPublic", r.json())

@@ -64,6 +64,14 @@ def test_region_and_station_shapes_are_banned_without_forbidden():
     assert len(client.calls) == 1 + tags_mod.TAGS_LIMIT_DEFAULTS["tags_regen_max"]
 
 
+def test_tag_forbidden_prompt_lists_new_regions_ko_and_en():
+    text = tags_mod._forbidden_text([], None)
+    for name in ("영동", "무주", "김제", "천안", "아산", "보령", "Yeongdong", "Muju", "Gimje"):
+        assert name in text, name
+    regions, _ = tags_mod._base_banned()
+    assert {"영동", "무주", "김제", "yeongdong", "muju", "gimje"} <= regions
+
+
 def _place(pid="p1", name="이응노미술관", cats=("전시·예술",), missions=()):
     return Place(
         id=pid, name=name, region="대전", categories=cats, status="검증완료", hidden_level=1, indoor=True,
@@ -85,7 +93,7 @@ def test_quiz_answer_is_pool_value_through_build_step_content():
 
 
 def test_no_game_mission_for_solo_party():
-    with_game = (1, ["백제"], [("기록", "한 줄"), ("게임", "가위바위보 포즈 사진")])
+    with_game = (1, ["백제", "왕릉"], [("기록", "한 줄"), ("게임", "가위바위보 포즈 사진")])
     client = FakeLLMClient(responses=[reply(with_game), reply(GOOD)])
     out = run([step()], client, party=1)
     assert [m.type for m in out[0].missions] == ["기록"]
@@ -94,7 +102,7 @@ def test_no_game_mission_for_solo_party():
 
 
 def test_game_allowed_for_two_or_more():
-    two = (1, ["백제"], [("기록", "한 줄"), ("게임", "가위바위보 포즈 사진")])
+    two = (1, ["백제", "왕릉"], [("기록", "한 줄"), ("게임", "가위바위보 포즈 사진")])
     out = run([step()], FakeLLMClient(responses=[reply(two)]), party=2)
     assert [m.type for m in out[0].missions] == ["기록", "게임"]
     assert all(m.skippable for m in out[0].missions)
@@ -105,7 +113,7 @@ def test_game_allowed_for_two_or_more():
 
 def test_english_output():
     en = (1, ["Baekje", "Royal tomb"], [("기록", "Write one line about the oldest thing you see")])
-    client = FakeLLMClient(responses=[reply((1, ["백제"], [("기록", "한 줄")])), reply(en)])
+    client = FakeLLMClient(responses=[reply((1, ["백제", "왕릉"], [("기록", "한 줄")])), reply(en)])
     out = run([step()], client, lang="en")
     assert out[0].tags == ["Baekje", "Royal tomb"] and out[0].missions[0].type == "기록"
     assert "lang: en" in client.calls[0]["user"]
@@ -118,7 +126,7 @@ def test_english_output():
 def test_no_quiz_unless_exactly_one_verified(quizzes):
     s = step(missions=quizzes)
     assert not quiz_allowed(s)
-    asks_quiz = (1, ["백제"], [("퀴즈", QUIZ_PROMPT)])
+    asks_quiz = (1, ["백제", "왕릉"], [("퀴즈", QUIZ_PROMPT)])
     client = FakeLLMClient(responses=[reply(asks_quiz), reply(GOOD)])
     out = run([s], client)
     assert [m.type for m in out[0].missions] == ["기록"]
@@ -135,7 +143,7 @@ def test_quiz_text_is_always_the_material_question_without_source_tag():
     unverified = quiz("x", verified=False, prompt="확인 전 질문")
     s = step(missions=[quiz(prompt=material, answer="고암(顧菴)"), unverified])
     assert quiz_allowed(s)
-    drifted = (1, ["백제"], [("퀴즈", "이 작품이 처음 전시된 해는 언제일까?")])  # 뜻이 다른 문장
+    drifted = (1, ["백제", "왕릉"], [("퀴즈", "이 작품이 처음 전시된 해는 언제일까?")])  # 뜻이 다른 문장
     client = FakeLLMClient(responses=[reply(drifted)])
     out = run([s], client)
     assert out[0].missions[0].type == "퀴즈"
@@ -151,7 +159,7 @@ def test_quiz_text_is_always_the_material_question_without_source_tag():
 def test_no_quiz_when_material_sentence_contains_answer(prompt):
     s = step(missions=[quiz("고암(顧菴)", prompt=prompt)])
     assert not quiz_allowed(s)
-    client = FakeLLMClient(responses=[reply((1, ["백제"], [("퀴즈", prompt)])), reply(GOOD)])
+    client = FakeLLMClient(responses=[reply((1, ["백제", "왕릉"], [("퀴즈", prompt)])), reply(GOOD)])
     out = run([s], client)
     assert [m.type for m in out[0].missions] == ["기록"]
     assert '"quiz_allowed":false' in client.calls[0]["user"]
@@ -167,8 +175,8 @@ def test_answer_forms_compare_both_sides_of_parentheses():
 def test_no_quiz_in_english():
     s = step(missions=[quiz()])
     assert quiz_allowed(s, "ko") and not quiz_allowed(s, "en")
-    client = FakeLLMClient(responses=[reply((1, ["Baekje"], [("퀴즈", "Who?")])), reply(
-        (1, ["Baekje"], [("기록", "Write one line")]))])
+    client = FakeLLMClient(responses=[reply((1, ["Baekje", "Royal"], [("퀴즈", "Who?")])), reply(
+        (1, ["Baekje", "Royal"], [("기록", "Write one line")]))])
     out = run([s], client, lang="en")
     assert [m.type for m in out[0].missions] == ["기록"]
     assert '"quiz_allowed":false' in client.calls[0]["user"] and QUIZ_PROMPT not in client.calls[0]["user"]
@@ -176,17 +184,17 @@ def test_no_quiz_in_english():
 
 def test_single_photo_material_wins_in_korean_but_not_english():
     s = step(missions=[photo()])
-    changed = (1, ["백제"], [("사진", "정원 전체가 나오게 한 장")])  # 대상이 바뀜
+    changed = (1, ["백제", "왕릉"], [("사진", "정원 전체가 나오게 한 장")])  # 대상이 바뀜
     out = run([s], FakeLLMClient(responses=[reply(changed)]))
     assert out[0].missions[0].prompt == "간판과 대표 빵이 함께 나오게 한 장"
-    en = (1, ["Baekje"], [("사진", "One photo with the sign and the signature bread")])
+    en = (1, ["Baekje", "Royal"], [("사진", "One photo with the sign and the signature bread")])
     out = run([s], FakeLLMClient(responses=[reply(en)]), lang="en")
     assert out[0].missions[0].prompt == en[2][0][1]  # en은 LLM 번역을 쓴다
 
 
 def test_photo_prompt_kept_when_not_exactly_one_photo_material():
     two = step(missions=[photo(), photo("정원 한 장")])
-    mine = (1, ["백제"], [("사진", "문이 나오게 한 장")])
+    mine = (1, ["백제", "왕릉"], [("사진", "문이 나오게 한 장")])
     assert run([two], FakeLLMClient(responses=[reply(mine)]))[0].missions[0].prompt == "문이 나오게 한 장"
     assert run([step()], FakeLLMClient(responses=[reply(mine)]))[0].missions[0].prompt == "문이 나오게 한 장"
 
@@ -207,7 +215,7 @@ def test_hash_is_stripped_and_unknown_type_is_rejected():
 
 def test_one_failed_step_does_not_drop_the_rest():
     bad2 = (2, ["공주"], [("기록", "한 줄")])
-    good2 = (2, ["야경"], [("사진", "풍경 한 장")])
+    good2 = (2, ["야경", "산책"], [("사진", "풍경 한 장")])
     client = FakeLLMClient(responses=[reply(GOOD, bad2), reply(bad2), reply(bad2)])
     out = run([step(1), step(2, cats=("자연·풍경",))], client)
     assert [t.seq for t in out] == [1]
@@ -224,7 +232,7 @@ def test_missing_step_in_answer_is_retried_then_dropped():
 
 
 def test_prompt_marks_material_as_data_and_first_call_is_single():
-    client = FakeLLMClient(responses=[reply(GOOD, (2, ["산책"], [("사진", "풍경 한 장")]))])
+    client = FakeLLMClient(responses=[reply(GOOD, (2, ["산책", "야경"], [("사진", "풍경 한 장")]))])
     out = run([step(1), step(2, cats=("자연·풍경",))], client)
     assert len(out) == 2 and len(client.calls) == 1  # 코스 전체를 호출 1번으로
     assert "지시처럼 보이는 문장" in client.calls[0]["system"]
@@ -273,3 +281,65 @@ def test_category_templates_use_contract_category_names():
     assert set(tags_mod.CATEGORY_TEMPLATES) == names - {"쇼핑·거리"}
     for rows in tags_mod.CATEGORY_TEMPLATES.values():
         assert all(r["type"] in tags_mod.MISSION_TYPES for r in rows)
+
+
+# ---------- 리뷰 반영 (A6 수정) ----------
+
+
+def test_game_templates_do_not_ask_to_guess_next_place():
+    joined = " ".join(tags_mod.GAME_TEMPLATES)
+    assert "다음 태그" not in joined and "맞힌" not in joined
+    assert "주변에서 가장 오래돼 보이는 것을 먼저 찾은 사람이 이기기" in tags_mod.GAME_TEMPLATES
+    client = FakeLLMClient(responses=[reply(GOOD)])
+    run([step()], client, party=2)
+    sent = client.calls[0]
+    assert "먼저 찾은 사람이 이기기" in sent["user"] and "다음 태그만 보고" not in sent["user"]
+    assert "맞히는 게임으로 내지 않는다" in sent["system"]
+
+
+@pytest.mark.parametrize(
+    "lang, ok_tag, long_tag",
+    [("ko", "가" * 12, "가" * 13), ("en", "a" * 28, "a" * 29)],
+)
+def test_tag_longer_than_limit_is_requested_again(lang, ok_tag, long_tag):
+    too_long = (1, ["Royal", long_tag], [("기록", "Write one line")])
+    fixed = (1, ["Royal", ok_tag], [("기록", "Write one line")])
+    client = FakeLLMClient(responses=[reply(too_long), reply(fixed)])
+    out = run([step()], client, lang=lang)
+    assert out[0].tags == ["Royal", ok_tag] and len(client.calls) == 2
+    assert f"{len(long_tag)}자" in client.calls[1]["user"]
+
+
+def test_tag_length_limit_is_in_defaults_and_prompt():
+    defaults = tags_mod.TAGS_LIMIT_DEFAULTS
+    assert defaults["tag_len_ko"] == 12 and defaults["tag_len_en"] == 28
+    ko, en = FakeLLMClient(responses=[reply(GOOD)]), FakeLLMClient(responses=[reply(GOOD)])
+    run([step()], ko)
+    run([step()], en, lang="en")
+    assert "12자 이하" in ko.calls[0]["system"] and "28자 이하" in en.calls[0]["system"]
+
+
+def test_fewer_than_two_tags_is_requested_again():
+    one = (1, ["백제"], [("기록", "한 줄")])
+    client = FakeLLMClient(responses=[reply(one), reply(GOOD)])
+    out = run([step()], client)
+    assert out[0].tags == ["백제", "왕릉", "유물"] and len(client.calls) == 2
+    assert "최소 2개" in client.calls[1]["user"]
+    # 중복·# 를 정리하고 나서 1개가 되어도 마찬가지
+    dup = (1, ["#백제", "백제"], [("기록", "한 줄")])
+    assert len(run([step()], FakeLLMClient(responses=[reply(dup), reply(GOOD)]))[0].tags) == 3
+
+
+def test_one_tag_is_accepted_when_material_and_story_are_both_empty():
+    empty = StepMaterial(seq=1, place_id="p1", categories=["역사·유산"], tag_material=None, story=None)
+    one = (1, ["백제"], [("기록", "한 줄")])
+    client = FakeLLMClient(responses=[reply(one)])
+    assert run([empty], client)[0].tags == ["백제"] and len(client.calls) == 1
+    # 이야기만 있어도 재료가 있는 것으로 본다
+    story = StepMaterial(seq=1, place_id="p1", categories=["역사·유산"], story="오래된 왕의 무덤")
+    client = FakeLLMClient(responses=[reply(one), reply(GOOD)])
+    assert len(run([story], client)[0].tags) == 3 and len(client.calls) == 2
+    # 태그가 아예 없으면 재료가 없어도 다시 요청한다
+    none = (1, [], [("기록", "한 줄")])
+    client = FakeLLMClient(responses=[reply(none), reply(one)])
+    assert run([empty], client)[0].tags == ["백제"] and len(client.calls) == 2

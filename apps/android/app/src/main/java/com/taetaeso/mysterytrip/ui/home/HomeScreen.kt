@@ -56,9 +56,10 @@ import java.time.LocalDate
  *
  * @param onGoOn with the code of the trip going on
  * @param onRemember with the code of a trip that is over
+ * @param onBooking opens where to buy the tickets
  */
 @Composable
-fun HomeScreen(onStart: () -> Unit, onGoOn: (String) -> Unit, onRemember: (String) -> Unit) {
+fun HomeScreen(onStart: () -> Unit, onGoOn: (String) -> Unit, onRemember: (String) -> Unit, onBooking: () -> Unit) {
     val diary = mysteryTripApp().diary
     val code = diary.code
     Column(
@@ -81,6 +82,7 @@ fun HomeScreen(onStart: () -> Unit, onGoOn: (String) -> Unit, onRemember: (Strin
         } else {
             GoingOn(code, diary.course?.region) { onGoOn(code) }
         }
+        Booking(onBooking)
         if (diary.past.isNotEmpty()) {
             Section(stringResource(R.string.home_past))
             diary.past.forEach { trip -> Memory(trip) { onRemember(trip.code) } }
@@ -183,6 +185,28 @@ private fun Memory(trip: PastTrip, onOpen: () -> Unit) {
                 )
             }
             FactChip(stringResource(R.string.stamps, trip.stamps))
+        }
+    }
+}
+
+/** Trains and intercity buses are best booked before the day. */
+@Composable
+private fun Booking(onOpen: () -> Unit) {
+    val colors = SecretTheme.colors
+    Surface(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.card,
+        contentColor = colors.text,
+        border = BorderStroke(1.dp, colors.line),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.home_booking), style = Lettering.cardTitle)
+                Text(stringResource(R.string.home_booking_note), style = Lettering.note, color = colors.textSoft)
+            }
+            Text(stringResource(R.string.home_booking_open), style = Lettering.chip, color = colors.accent)
         }
     }
 }

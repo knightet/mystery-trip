@@ -5,6 +5,7 @@
 
     <!-- Shared parts -->
     <string name="step_locked">%1$d번째 장소는 아직 비밀이에요</string>
+    <string name="step_planned">%1$d번째 · %2$s</string>
     <string name="step_progress">장소 %2$d곳 중 %1$d곳을 지났어요</string>
     <string name="last_ride_later">막차를 지켜보고 있어요</string>
     <string name="last_ride_now">이제 돌아갈 시간이에요</string>
@@ -129,6 +130,7 @@
 
     <!-- Trip -->
     <string name="trip_heading">%1$d번째 장소로 가는 중</string>
+    <string name="trip_heading_name">목적지: %1$s</string>
     <string name="trip_planned_arrival">%1$s쯤 도착할 예정이에요</string>
     <string name="trip_buses">근처에 서는 버스: %1$s</string>
     <string name="trip_buses_more">근처에 서는 버스: %1$s 외 %2$d개</string>
@@ -200,4 +202,22 @@
     <string name="summary_stamp">도장 받음</string>
     <string name="summary_not_visited">건너뜀</string>
     <string name="summary_next">처음으로</string>
+    <string name="home_booking">표 예매 안내</string>
+    <string name="home_booking_note">기차와 시외·고속버스는 미리 예매하면 좋아요</string>
+    <string name="home_booking_open">보기</string>
+    <string name="booking_title">표 예매 안내</string>
+    <string name="booking_headline">예매가 필요할 때</string>
+    <string name="booking_note">코스를 고르면 처음 탈 차의 터미널, 출발 시각, 요금이 나와요. 그 차를 아래에서 예매하세요</string>
+    <string name="booking_train">기차 (KTX·ITX·무궁화)</string>
+    <string name="booking_train_body">코레일 앱이나 누리집에서 예매해요. 주말과 연휴에는 일찍 매진될 수 있어요</string>
+    <string name="booking_korail">코레일</string>
+    <string name="booking_express">고속버스</string>
+    <string name="booking_express_body">티머니GO 앱이나 코버스 누리집에서 예매해요</string>
+    <string name="booking_kobus">코버스</string>
+    <string name="booking_intercity">시외버스</string>
+    <string name="booking_intercity_body">티머니GO 앱이나 아래 누리집에서 예매해요. 터미널마다 쓰는 곳이 달라서, 한 곳에 노선이 없으면 다른 곳이나 터미널 창구를 이용해요</string>
+    <string name="booking_txbus">시외버스 통합예매</string>
+    <string name="booking_bustago">버스타고</string>
+    <string name="booking_local">시내버스·BRT·도시철도</string>
+    <string name="booking_local_body">예매하지 않아요. 교통카드를 찍고 타요</string>
 </resources>
