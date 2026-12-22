@@ -9,6 +9,7 @@
     <string name="map_places">Map of the places so far: %1$s</string>
     <string name="map_failed">The map could not be loaded. Everything else still works</string>
     <string name="map_way">The dotted line points towards the next stop</string>
+    <string name="map_order">The dotted line shows the order, not the actual way</string>
     <string name="map_closer">Zoom in</string>
     <string name="map_farther">Zoom out</string>
     <string name="map_whole">Show everything</string>

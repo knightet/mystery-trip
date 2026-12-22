@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 fun PlaceMap(
     pins: List<Pin>,
     modifier: Modifier = Modifier,
-    lines: Lines = Lines(walked = pins.walked()),
+    lines: Lines = pins.lines(),
     shopNames: Boolean = true,
     here: Position? = null,
 ) {
@@ -90,6 +90,7 @@ fun PlaceMap(
         val note = when {
             lines.ahead.isNotEmpty() -> stringResource(R.string.map_route)
             lines.dotted != null -> stringResource(R.string.map_way)
+            lines.order.isNotEmpty() -> stringResource(R.string.map_order)
             else -> null
         }
         if (note != null) {

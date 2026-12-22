@@ -20,6 +20,6 @@ fun MapWithPins() {
         Pin(3, "C", 36.338, 127.436, visited = true),
     )
     SecretTheme(Night) {
-        ScreenFrame(headline = "Map", top = { PlaceMap(pins, lines = Lines(pins.walked(), dotted = Way(36.338, 127.436, 36.331, 127.442)), shopNames = false) }, buttons = {}) { Text("1 and 3 are joined, 2 is grey, dots lead away from 3") }
+        ScreenFrame(headline = "Map", top = { PlaceMap(pins, lines = pins.lines().copy(dotted = Way(36.338, 127.436, 36.331, 127.442)), shopNames = false) }, buttons = {}) { Text("1 and 3 are joined by dots, 2 is grey, dots lead away from 3") }
     }
 }

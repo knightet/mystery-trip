@@ -218,24 +218,23 @@ private fun Spot.position(): LatLng = LatLng.from(lat, lng)
 
 /** Everything that has to fit on the map. */
 private fun seen(pins: List<Pin>, lines: Lines): List<Spot> =
-    pins.map { Spot(it.lat, it.lng) } + lines.ahead.flatMap { it.spots } + listOfNotNull(lines.dotted?.let { Spot(it.toLat, it.toLng) })
+    pins.map { Spot(it.lat, it.lng) } + lines.walked.flatten() + lines.ahead.flatMap { it.spots } + listOfNotNull(lines.dotted?.let { Spot(it.toLat, it.toLng) })
 
 private fun KakaoMap.show(pins: List<Pin>, lines: Lines, context: Context, colors: Palette) {
     val density = context.resources.displayMetrics.density
 
     routeLineManager?.layer?.run {
         removeAll()
-        if (lines.walked.isNotEmpty()) {
-            // Steps back once there is a route to follow.
-            val color = if (lines.ahead.isEmpty()) colors.secret else colors.textOff
-            val style = RouteLineStyle.from(LINE_DP * density, color.toArgb())
-            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(lines.walked.map { it.position() }, style)))
-        }
+        // What lies behind steps back once there is somewhere to go.
+        val behind = if (lines.ahead.isEmpty() && lines.dotted == null) colors.secret else colors.textOff
+        val style = RouteLineStyle.from(LINE_DP * density, behind.toArgb())
+        lines.walked.forEach { piece -> addRouteLine(RouteLineOptions.from(RouteLineSegment.from(piece.map { it.position() }, style))) }
+        lines.order.flatMap { it.dashes(pins) }.forEach { addRouteLine(RouteLineOptions.from(RouteLineSegment.from(it.ends(), style))) }
         // The edge keeps what is ahead apart from the line already walked, when it leads back along it.
         fun edged(color: Color) = RouteLineStyle.from(LINE_DP * density, color.toArgb(), EDGE_DP * density, Color.White.toArgb())
         lines.ahead.forEach { stretch ->
-            val style = edged(if (stretch.onFoot) colors.accent else colors.secret)
-            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(stretch.spots.map { it.position() }, style)))
+            val edge = edged(if (stretch.onFoot) colors.accent else colors.secret)
+            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(stretch.spots.map { it.position() }, edge)))
         }
         lines.dotted?.dashes(pins)?.forEach { dash ->
             addRouteLine(RouteLineOptions.from(RouteLineSegment.from(dash.ends(), edged(colors.secret))))

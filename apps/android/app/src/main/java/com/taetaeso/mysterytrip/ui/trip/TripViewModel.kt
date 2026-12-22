@@ -9,6 +9,7 @@ import com.taetaeso.mysterytrip.alert.ReturnAlert
 import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.TripDiary
+import com.taetaeso.mysterytrip.data.WayMemory
 import com.taetaeso.mysterytrip.data.attempt
 import com.taetaeso.mysterytrip.data.model.ArriveMethod
 import com.taetaeso.mysterytrip.data.model.ArriveRequest
@@ -39,6 +40,7 @@ class TripViewModel(
     private val alert: ReturnAlert,
     private val arrivalRadius: Int,
     val code: String,
+    private val ways: WayMemory = WayMemory(),
 ) : ViewModel() {
 
     enum class Work { NONE, LOADING, MOVING_ON, SENDING }
@@ -68,9 +70,8 @@ class TripViewModel(
     var failure by mutableStateOf<Failure?>(null)
         private set
 
-    /** The way to each step it is known for, by order. Gone with this screen, as nobody may store it. */
-    var routes by mutableStateOf(emptyMap<Int, StepRoute>())
-        private set
+    /** The way to each step it is known for, by order. */
+    val routes: Map<Int, StepRoute> get() = ways[code]
     private var askedFor: Int? = null
 
     /** Where the phone was last seen, for the map. Only here, and only while the trip is on the screen. */
@@ -90,7 +91,7 @@ class TripViewModel(
     /** The way to follow now: from where the traveller asked, or else from the last place. */
     val wayAhead: StepRoute? get() = wayFromHere?.takeIf { it.available } ?: trip?.heading?.let { routes[it.seq] }
 
-    /** The way from where the traveller starts. Like [routes], it is kept only while the screen is open. */
+    /** The way from where the traveller starts. It is kept only while the screen is open. */
     var departure by mutableStateOf<DepartureRoute?>(null)
         private set
     var departureFailure by mutableStateOf<Failure?>(null)
@@ -363,7 +364,7 @@ class TripViewModel(
         viewModelScope.launch {
             val failed = attempt {
                 val route = api.getStepRoute(code, seq)
-                if (route.available) routes = routes + (seq to route)
+                if (route.available) ways.add(code, seq, route)
             }
             // Try again the next time something is asked of the server.
             if (failed?.offline == true) askedFor = null

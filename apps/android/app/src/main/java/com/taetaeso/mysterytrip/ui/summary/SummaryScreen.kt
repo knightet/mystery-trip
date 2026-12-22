@@ -19,12 +19,14 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.Catalog
 import com.taetaeso.mysterytrip.data.TripDiary.PastTrip
 import com.taetaeso.mysterytrip.data.model.MissionResult
+import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.SummaryStep
 import com.taetaeso.mysterytrip.data.model.TripSummary
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.perPerson
 import com.taetaeso.mysterytrip.ui.map.PlaceMap
+import com.taetaeso.mysterytrip.ui.map.lines
 import com.taetaeso.mysterytrip.ui.map.pins
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.NumberBadge
@@ -47,12 +49,12 @@ fun SummaryScreen(code: String, onNext: () -> Unit) {
     if (summary == null) {
         WaitingScreen(model.failure, onRetry = model::load, onGone = onNext)
     } else {
-        Memories(summary, app.diary.past.find { it.code == code }, app.catalog, onNext)
+        Memories(summary, app.ways[code], app.diary.past.find { it.code == code }, app.catalog, onNext)
     }
 }
 
 @Composable
-private fun Memories(summary: TripSummary, kept: PastTrip?, catalog: Catalog, onNext: () -> Unit) {
+private fun Memories(summary: TripSummary, ways: Map<Int, StepRoute>, kept: PastTrip?, catalog: Catalog, onNext: () -> Unit) {
     val colors = SecretTheme.colors
     val english = screenLanguage() == "en"
     val region = catalog.region(summary.region, english)
@@ -60,7 +62,7 @@ private fun Memories(summary: TripSummary, kept: PastTrip?, catalog: Catalog, on
     ScreenFrame(
         headline = stringResource(if (summary.complete) R.string.summary_headline else R.string.summary_headline_partly),
         note = stringResource(R.string.summary_visited, dayText(LocalDate.parse(summary.tripDate)), region, summary.visited),
-        top = { PlaceMap(summary.pins) },
+        top = { PlaceMap(summary.pins, lines = summary.pins.lines(ways)) },
         buttons = { MainButton(stringResource(R.string.summary_next), onNext, Modifier.weight(1f)) },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
