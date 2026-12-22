@@ -79,6 +79,24 @@ RULE_KEYS = [
     "llm_transport_retries",
     "sunset_by_month",
     "sunset_default",
+    # #109 카드 글·태그·사진 규칙 값 (A, 코드에 있던 기본값을 옮김)
+    "title_max_chars",
+    "summary_max_chars",
+    "title_max_words",
+    "summary_max_words",
+    "copy_max_retries",
+    "copy_deadline_margin_sec",
+    "copy_min_call_sec",
+    "tag_count",
+    "tag_max",
+    "tag_min",
+    "tag_len_ko",
+    "tag_len_en",
+    "tags_regen_max",
+    "tags_deadline_margin_sec",
+    "tags_min_call_sec",
+    "photo_deadline_margin_sec",
+    "photo_min_call_sec",
 ]
 
 ENABLED_CATEGORIES = {"역사·유산", "전시·예술", "자연·풍경", "쉼·힐링", "액티비티", "맛집·카페"}

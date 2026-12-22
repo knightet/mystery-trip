@@ -16,6 +16,8 @@ class MainActivity : ComponentActivity() {
     /** Code of the trip whose way home was asked for by tapping the notification. */
     private var wayHome by mutableStateOf<String?>(null)
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(newBase.inChosenLanguage())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_MysteryTrip)
         super.onCreate(savedInstanceState)
