@@ -4,6 +4,12 @@
     { "code": "gongju", "name_ko": "공주", "name_en": "Gongju", "enabled": true },
     { "code": "sejong", "name_ko": "세종", "name_en": "Sejong", "enabled": true },
     { "code": "buyeo", "name_ko": "부여", "name_en": "Buyeo", "enabled": true },
-    { "code": "cheongju", "name_ko": "청주", "name_en": "Cheongju", "enabled": true }
+    { "code": "cheongju", "name_ko": "청주", "name_en": "Cheongju", "enabled": true },
+    { "code": "nonsan", "name_ko": "논산", "name_en": "Nonsan", "enabled": true },
+    { "code": "geumsan", "name_ko": "금산", "name_en": "Geumsan", "enabled": true },
+    { "code": "okcheon", "name_ko": "옥천", "name_en": "Okcheon", "enabled": true },
+    { "code": "yeongdong", "name_ko": "영동", "name_en": "Yeongdong", "enabled": true },
+    { "code": "muju", "name_ko": "무주", "name_en": "Muju", "enabled": true },
+    { "code": "gimje", "name_ko": "김제", "name_en": "Gimje", "enabled": true }
   ]
 }
