@@ -45,7 +45,7 @@ that can take about a minute.
 ### App screens and flow
 
 The Android app is in Korean and English, and the language can be switched on the first screen. These screens come from
-a Partial reveal trip to Yeongdong, made by the live server.
+Partial reveal trips made by the live server: 1 to 7 from Yeongdong, 8 from Okcheon.
 
 | 1. Your trip | 2. Three hats | 3. The course | 4. On the way |
 |---|---|---|---|
