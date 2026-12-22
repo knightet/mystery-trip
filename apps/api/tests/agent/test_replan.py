@@ -4,12 +4,14 @@ import json
 import threading
 import time
 
+import pytest
 from agent_io import PlanDraft, PlanStop, ValidationFailure, ValidationResult
 
 from app.agent.llm import FakeLLMClient, LLMTransportError
 from app.agent.pipeline import render_trace, run_generation
 from app.agent.prompt import load_templates, prompt_set, unresolved_names
 from app.agent.replan import REPLAN_PROMPT_FILE, dropped_place_ids, replan_plan
+from app.agent.route_order import OrderChoice
 from app.config import rules
 from tests.agent.conftest import answer, disjoint_plans, plan_calls, replan_answer
 from tests.agent.fake_tools import FakeTools
@@ -145,6 +147,15 @@ def test_overlap_after_replan_is_not_kept(request_normal, region_candidates):
     assert "너무 겹친다" in client.calls[2]["user"]
 
 
+@pytest.fixture
+def no_reorder(monkeypatch):
+    """검증 호출 수로 실패를 정하는 가짜 도구(_FirstThreeFail)를 위해 순서 바꾸기를 끈다.
+    순서 후보 검증도 호출 수를 늘려, 떨어진 코스가 다시 고르기 전에 순서만 바꿔 통과하기 때문이다."""
+    monkeypatch.setattr(
+        "app.agent.pipeline.choose_order", lambda plan, check, *a, **k: OrderChoice(plan, check, None)
+    )
+
+
 class _FirstThreeFail(FakeTools):
     """1라운드 초안 3개만 떨어뜨리고, 다시 고른 안은 통과시킨다."""
 
@@ -166,7 +177,7 @@ def _server_client(monkeypatch, drafts, redo):
 
 
 def test_failed_plans_are_replanned_at_the_same_time_and_keep_order(
-    request_normal, region_candidates, monkeypatch
+    request_normal, region_candidates, monkeypatch, no_reorder
 ):
     drafts = disjoint_plans(region_candidates, REGION, COUNT)
     together = threading.Barrier(3, timeout=5)  # 셋이 동시에 불려야 풀린다. 차례로 부르면 실패한다
@@ -184,7 +195,7 @@ def test_failed_plans_are_replanned_at_the_same_time_and_keep_order(
 
 
 def test_transport_failure_while_replanning_together_stops_the_run(
-    request_normal, region_candidates, monkeypatch
+    request_normal, region_candidates, monkeypatch, no_reorder
 ):
     drafts = disjoint_plans(region_candidates, REGION, COUNT)
 
