@@ -17,6 +17,8 @@
     <string name="map_size">지도 크기</string>
     <string name="map_larger">크게 보기</string>
     <string name="map_smaller">작게 보기</string>
+    <string name="map_way_only">다음 장소로 가는 길 지도</string>
+    <string name="map_route">보라색은 타고 가는 길, 분홍색은 걷는 길이에요</string>
     <string name="alert_channel">돌아갈 시간 알림</string>
     <string name="alert_off">알림이 꺼져 있어요. 앱을 켜 뒀을 때만 알려 드려요</string>
     <string name="turn_on">켜기</string>
@@ -135,6 +137,16 @@
     <string name="arrival_switched_off">휴대폰의 위치 기능이 꺼져 있어요. 켜면 도착했을 때 저절로 열려요</string>
     <string name="arrival_watching">가까이 가면 저절로 열려요</string>
     <string name="arrival_nearby">바로 근처예요. 도착했다면 아래 버튼을 눌러 주세요</string>
+    <string name="route_title">가는 길</string>
+    <string name="route_walk">걷기</string>
+    <string name="route_bus">버스</string>
+    <string name="route_bus_line">%1$s번 버스</string>
+    <string name="route_subway">지하철</string>
+    <string name="route_train">기차</string>
+    <string name="route_board">%1$s에서 타요</string>
+    <string name="route_metres">%1$,dm</string>
+    <string name="route_stops">%1$d정거장</string>
+    <string name="route_headway">%1$d분마다</string>
     <string name="trip_skip">건너뛰기</string>
     <string name="trip_skip_title">이 장소를 건너뛸까요?</string>
     <string name="trip_skip_text">바로 다음 장소의 태그를 열어요. 건너뛴 장소로는 다시 돌아올 수 없어요</string>

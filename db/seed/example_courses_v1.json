@@ -1,0 +1,58 @@
+{
+  "_note": "v1 지역(논산·금산·옥천) 예시 코스. 형식은 example_courses.json과 같다. 넣기: .venv\\Scripts\\python -m scripts.ingest.example_courses --seed db/seed/example_courses_v1.json --apply. 이 지역들은 regions.json([contract])에 들어가기 전까지 앱에서 고를 수 없다. 장소는 검증완료만 (tourapi_recheck로 TourAPI 공식 값과 대조). check 날짜는 들르는 곳이 모두 여는 평일.",
+  "_source": "이태희 (12/21). 논산·금산은 노션 예시 코스 DB의 '강경 레트로 필름'·'인삼의 고장 탐식'에서 출발. 금산은 금산원조김정이삼계탕이 검증완료가 아니라(TourAPI 마지막 주문 표기 이상) 같은 시장 안 점심으로 바꿨다. 옥천은 노션에 예시 코스가 없어 새로 짰다.",
+  "courses": [
+    {
+      "code": "EX-NS-1",
+      "title": "강경 레트로 필름",
+      "region": "논산",
+      "author": "이태희",
+      "stops": [
+        { "name": "강경근대역사문화거리", "stay_min": 60 },
+        { "name": "강경역사관 (구 한일은행 강경지점)", "stay_min": 30 },
+        { "name": "황산옥 (백년가게, 우어회·복어)", "stay_min": 60 },
+        { "name": "강경젓갈시장", "stay_min": 40 },
+        { "name": "옥녀봉 (강경)", "stay_min": 40 }
+      ],
+      "depart_note": "서대전역 → 강경역 열차 (교통편 표)",
+      "return_note": "강경역 → 서대전역 (교통편 표 막차)",
+      "budget_per_person": 45000,
+      "party_size": 2,
+      "check": { "date": "2026-12-23", "depart": "09:00", "return_by": "21:00", "budget_per_person": 45000 }
+    },
+    {
+      "code": "EX-GS-1",
+      "title": "인삼의 고장 한 바퀴",
+      "region": "금산",
+      "author": "이태희",
+      "stops": [
+        { "name": "금산인삼관", "stay_min": 40 },
+        { "name": "금산인삼약초시장·수삼센터", "stay_min": 90 },
+        { "name": "금산역사문화박물관", "stay_min": 50 },
+        { "name": "칠백의총", "stay_min": 40 }
+      ],
+      "depart_note": "대전 → 금산터미널 시외버스 (교통편 표)",
+      "return_note": "금산터미널 → 대전 (교통편 표 막차)",
+      "budget_per_person": 35000,
+      "party_size": 2,
+      "check": { "date": "2026-12-23", "depart": "09:00", "return_by": "20:30", "budget_per_person": 35000 }
+    },
+    {
+      "code": "EX-OC-1",
+      "title": "대청호 바위 병풍과 어탕국수",
+      "region": "옥천",
+      "author": "이태희",
+      "stops": [
+        { "name": "부소담악(추소정)", "stay_min": 60 },
+        { "name": "카페 벨리", "stay_min": 60 },
+        { "name": "옥천 이지당", "stay_min": 30 },
+        { "name": "대박집(민물 어탕국수)", "stay_min": 50 }
+      ],
+      "depart_note": "대전 → 옥천 (교통편 표)",
+      "return_note": "옥천 → 대전 (교통편 표 막차)",
+      "budget_per_person": 40000,
+      "party_size": 2,
+      "check": { "date": "2026-12-29", "depart": "09:00", "return_by": "20:30", "budget_per_person": 40000 }
+    }
+  ]
+}

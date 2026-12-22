@@ -3,7 +3,8 @@ r"""places_sample.json로 코스 고르기를 한 번 돌려 본다.
   .venv\Scripts\python eval/try_planner.py [--region 공주] [--intensity NORMAL] [--show-prompt]
 
 - LLM_MODEL이 비었거나 fake면 가짜 LLM(후보를 돌려 가며 고른 답)으로 돈다. 네트워크·키 없음.
-- 실제 제공자는 안건 1(docs/decisions.md) 결정 뒤 연결한다. 그 전에 LLM_MODEL을 채우면 '미연결' 오류가 난다.
+- LLM_MODEL을 채우면 OpenAI(안건 1, 12/22 결정)로 실제 호출한다. LLM_API_KEY, LLM_MAX_OUTPUT_TOKENS도 .env에 있어야 한다.
+- 코스 고르기에 걸린 시간(초)도 출력한다.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -92,14 +94,16 @@ def main() -> int:
         p = render_prompts(request, candidates, args.region)
         print("----- SYSTEM -----\n" + p.system + "\n----- USER -----\n" + p.user + "\n------------------")
 
+    started = time.monotonic()
     res = compose_plans(request, candidates, client=client)
+    elapsed = time.monotonic() - started
     if res.unresolved:
         print("채우지 못한 프롬프트 자리:", ", ".join(res.unresolved))
     if not res.ok:
-        print(f"실패 (시도 {res.attempts}회): {res.error}")
+        print(f"실패 (시도 {res.attempts}회, {elapsed:.1f}초): {res.error}")
         return 1
     names = {c.place_id: c.name for c in candidates}
-    print(f"성공 (시도 {res.attempts}회)")
+    print(f"성공 (시도 {res.attempts}회, {elapsed:.1f}초)")
     for plan, focus in zip(res.plans, res.focus, strict=True):
         print(f"- {plan.title} / 중심 {focus}")
         for s in plan.stops:

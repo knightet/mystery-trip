@@ -52,6 +52,7 @@ import com.kakao.vectormap.route.RouteLineOptions
 import com.kakao.vectormap.route.RouteLineSegment
 import com.kakao.vectormap.route.RouteLineStyle
 import com.taetaeso.mysterytrip.R
+import com.taetaeso.mysterytrip.ui.theme.Palette
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -60,7 +61,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 internal fun KakaoMapView(
     pins: List<Pin>,
-    way: Way?,
+    lines: Lines,
     shopNames: Boolean,
     onBroken: () -> Unit,
     modifier: Modifier = Modifier,
@@ -86,7 +87,7 @@ internal fun KakaoMapView(
                 },
                 object : KakaoMapReadyCallback() {
                     // Without these the map opens over Seoul first.
-                    override fun getPosition(): LatLng = pins.first().position()
+                    override fun getPosition(): LatLng = seen(pins, lines).first().position()
                     override fun getZoomLevel(): Int = CLOSE
 
                     override fun onMapReady(ready: KakaoMap) {
@@ -108,13 +109,13 @@ internal fun KakaoMapView(
         view.resume()
         onPauseOrDispose { view.pause() }
     }
-    LaunchedEffect(map, pins, way) {
+    LaunchedEffect(map, pins, lines) {
         lookingAround = false
-        map?.show(pins, way, context, visited = colors.secret, passedBy = colors.textOff)
+        map?.show(pins, lines, context, colors)
     }
     LaunchedEffect(size) {
         delay(SETTLED) // it is still being pulled larger or smaller
-        if (!lookingAround) map?.showAll(pins, way, context)
+        if (!lookingAround) map?.showAll(pins, lines, context)
     }
     Box(modifier) {
         AndroidView(
@@ -138,7 +139,7 @@ internal fun KakaoMapView(
             if (lookingAround) {
                 MapButton(R.drawable.ic_whole, stringResource(R.string.map_whole)) {
                     lookingAround = false
-                    map?.showAll(pins, way, context)
+                    map?.showAll(pins, lines, context)
                 }
             }
         }
@@ -174,38 +175,49 @@ private fun Way.ends(): List<LatLng> = listOf(LatLng.from(fromLat, fromLng), Lat
 
 private fun Pin.position(): LatLng = LatLng.from(lat, lng)
 
-private fun KakaoMap.show(pins: List<Pin>, way: Way?, context: Context, visited: Color, passedBy: Color) {
+private fun Spot.position(): LatLng = LatLng.from(lat, lng)
+
+/** Everything that has to fit on the map. */
+private fun seen(pins: List<Pin>, lines: Lines): List<Spot> =
+    pins.map { Spot(it.lat, it.lng) } + lines.ahead.flatMap { it.spots } + listOfNotNull(lines.dotted?.let { Spot(it.toLat, it.toLng) })
+
+private fun KakaoMap.show(pins: List<Pin>, lines: Lines, context: Context, colors: Palette) {
     val density = context.resources.displayMetrics.density
 
     routeLineManager?.layer?.run {
         removeAll()
-        val walked = pins.filter { it.visited }.map { it.position() }
-        if (walked.size > 1) {
-            val style = RouteLineStyle.from(LINE_DP * density, visited.toArgb())
-            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(walked, style)))
+        if (lines.walked.isNotEmpty()) {
+            // Steps back once there is a route to follow.
+            val color = if (lines.ahead.isEmpty()) colors.secret else colors.textOff
+            val style = RouteLineStyle.from(LINE_DP * density, color.toArgb())
+            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(lines.walked.map { it.position() }, style)))
         }
-        way?.dashes(pins)?.forEach { dash ->
-            // The edge keeps it apart from the line already walked, when the way leads back along it.
-            val style = RouteLineStyle.from(LINE_DP * density, visited.toArgb(), EDGE_DP * density, Color.White.toArgb())
-            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(dash.ends(), style)))
+        // The edge keeps what is ahead apart from the line already walked, when it leads back along it.
+        fun edged(color: Color) = RouteLineStyle.from(LINE_DP * density, color.toArgb(), EDGE_DP * density, Color.White.toArgb())
+        lines.ahead.forEach { stretch ->
+            val style = edged(if (stretch.onFoot) colors.accent else colors.secret)
+            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(stretch.spots.map { it.position() }, style)))
+        }
+        lines.dotted?.dashes(pins)?.forEach { dash ->
+            addRouteLine(RouteLineOptions.from(RouteLineSegment.from(dash.ends(), edged(colors.secret))))
         }
     }
     labelManager?.layer?.run {
         removeAll()
         pins.forEach { pin ->
-            val picture = drawPin(pin.seq, if (pin.visited) visited else passedBy, context, (PIN_DP * density).toInt())
+            val picture = drawPin(pin.seq, if (pin.visited) colors.secret else colors.textOff, context, (PIN_DP * density).toInt())
             // The picture already has the size of this screen.
             val style = LabelStyle.from(picture).setApplyDpScale(false).setAnchorPoint(0.5f, 0.5f)
             addLabel(LabelOptions.from(pin.position()).setStyles(LabelStyles.from(style)).setClickable(false))
         }
     }
-    showAll(pins, way, context)
+    showAll(pins, lines, context)
 }
 
 /** Moves the map so that the pins and the way fit on it. */
-private fun KakaoMap.showAll(pins: List<Pin>, way: Way?, context: Context) {
+private fun KakaoMap.showAll(pins: List<Pin>, lines: Lines, context: Context) {
     val density = context.resources.displayMetrics.density
-    val points = pins.map { it.position() } + listOfNotNull(way?.let { LatLng.from(it.toLat, it.toLng) })
+    val points = seen(pins, lines).map { it.position() }
     moveCamera(
         if (points.size == 1) CameraUpdateFactory.newCenterPosition(points.first(), CLOSE)
         else CameraUpdateFactory.fitMapPoints(points.toTypedArray(), (PIN_DP * density).toInt(), CLOSE),
