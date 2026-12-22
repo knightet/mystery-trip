@@ -44,13 +44,30 @@ COPY_LIMIT_DEFAULTS = {
     "copy_min_call_sec": 3,  # 호출 한 번에 줄 수 있는 최소 시간. 이보다 적으면 부르지 않는다
 }
 
-# 지역 이름 11개 (docs/decisions.md 12/18). 카드 글에는 모든 공개 방식에서 쓰지 않는다.
-REGION_NAMES_KO = ("대전", "공주", "세종", "부여", "청주", "논산", "금산", "옥천", "천안", "아산", "보령")
-# 영어 글 검사용 로마자 표기 (regions.json의 name_en에 없는 지역은 여기서만 보충한다)
-REGION_NAMES_EN = (
-    "Daejeon", "Gongju", "Sejong", "Buyeo", "Cheongju",
-    "Nonsan", "Geumsan", "Okcheon", "Cheonan", "Asan", "Boryeong",
+# 카드 글·태그에 쓰면 안 되는 지역 이름. regions.json의 name_ko/name_en을 먼저 읽고,
+# 거기 아직 없는 지역(곧 추가될 지역 포함)은 보충 목록으로만 더한다 (중복은 뺀다).
+# 모든 공개 방식에서 쓰지 않는다. tags.py도 이 이름을 가져다 쓴다.
+_EXTRA_REGIONS = (  # (한글, 영어 로마자)
+    ("논산", "Nonsan"), ("금산", "Geumsan"), ("옥천", "Okcheon"),
+    ("영동", "Yeongdong"), ("무주", "Muju"), ("김제", "Gimje"),
+    ("천안", "Cheonan"), ("아산", "Asan"), ("보령", "Boryeong"),
 )  # fmt: skip
+
+
+def _region_names() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    ko: list[str] = []
+    en: list[str] = []
+    for r in load("regions.json")["regions"]:
+        ko.append(r["name_ko"])
+        if r.get("name_en"):
+            en.append(r["name_en"])
+    for k, e in _EXTRA_REGIONS:
+        ko.append(k)
+        en.append(e)
+    return tuple(dict.fromkeys(ko)), tuple(dict.fromkeys(en))
+
+
+REGION_NAMES_KO, REGION_NAMES_EN = _region_names()
 
 TEMPLATE_KO_SUMMARY = "어디로 갈지는 도착해서 알게 돼요"
 TEMPLATE_EN_SUMMARY = "You'll find out where you are when you arrive"

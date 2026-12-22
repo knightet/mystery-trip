@@ -88,12 +88,30 @@ def test_name_tokens_split_parens_and_aliases():
     assert all(len(x) >= 2 for x in name_tokens("소제동 철도관사촌(솔랑시울길)"))
 
 
+def test_region_names_come_from_regions_json_without_duplicates():
+    from app.config import load
+
+    for r in load("regions.json")["regions"]:
+        assert r["name_ko"] in card_text.REGION_NAMES_KO
+        assert r["name_en"] in card_text.REGION_NAMES_EN
+    for names in (card_text.REGION_NAMES_KO, card_text.REGION_NAMES_EN):
+        assert len(names) == len(set(names))
+    assert {"천안", "아산", "보령", "영동", "무주", "김제"} <= set(card_text.REGION_NAMES_KO)
+    assert {"Yeongdong", "Muju", "Gimje"} <= set(card_text.REGION_NAMES_EN)
+
+
 def test_find_banned_ignores_spaces_and_catches_regions_and_stations(daejeon):
     b = build_banned(daejeon)
     assert find_banned("성 심 당 빵", b)  # 공백을 빼고 비교
     assert find_banned("보운대 전망대", b)
-    for region in ("대전", "공주", "세종", "부여", "청주", "논산", "금산", "옥천", "천안", "아산", "보령"):
+    regions = (
+        "대전", "공주", "세종", "부여", "청주", "논산", "금산", "옥천",
+        "영동", "무주", "김제", "천안", "아산", "보령",
+    )  # fmt: skip
+    for region in regions:
         assert find_banned(f"{region}에서", b), region
+    for region in ("Yeongdong", "Muju", "Gimje"):
+        assert find_banned(f"A day in {region}", b), region
     assert find_banned("대전역에서 출발", b)  # 지역 이름이 겹쳐도 걸린다
     assert find_banned("서울역 근처", b)  # ○○역 꼴
     assert find_banned("공주종합버스터미널", b)  # data/terminals.csv
