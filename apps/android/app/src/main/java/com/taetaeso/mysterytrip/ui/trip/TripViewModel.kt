@@ -27,6 +27,9 @@ import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.location.Position
+import com.taetaeso.mysterytrip.ui.guide.Goal
+import com.taetaeso.mysterytrip.ui.guide.Guide
+import com.taetaeso.mysterytrip.ui.guide.Track
 import kotlinx.coroutines.launch
 
 /** The trip while it is going on: either on the way to a secret place, or at [place]. */
@@ -95,6 +98,12 @@ class TripViewModel(
     var findingDeparture by mutableStateOf(false)
         private set
 
+    /** Set once the traveller asks to be led there. */
+    private var leading by mutableStateOf<Guide?>(null)
+
+    /** The guide along the way, while the step it was for is still the open one. */
+    val guide: Guide? get() = leading?.takeIf { place == null && it.seq == trip?.heading?.seq }
+
     /** The step last seen to be within reach, and the one the traveller was seen to be on the way to. */
     private var reached by mutableStateOf<Int?>(null)
     private var approaching: Int? = null
@@ -131,6 +140,7 @@ class TripViewModel(
      */
     fun moved(here: Position) {
         this.here = here
+        followGuide(here)
         val heading = trip?.heading ?: return
         if (place != null || work != Work.NONE || here.accuracy > arrivalRadius) return
         val distance = here.distanceTo(heading.lat ?: return, heading.lng ?: return)
@@ -228,28 +238,65 @@ class TripViewModel(
         place = answer.step
     }
 
+    /** Finds the way from [from] and leads along it. When there is none, the card that was pressed says why. */
+    fun startGuide(goal: Goal, from: Position) {
+        here = from
+        if (goal == Goal.PLACE) findWayFromHere(from, guided = true)
+        else findDeparture(DepartureRouteRequest.here(from.lat, from.lng), guidedFrom = from)
+    }
+
+    fun stopGuide() {
+        leading = null
+    }
+
+    private fun followGuide(here: Position) {
+        val now = guide?.moved(here) ?: return
+        leading = now
+        if (!now.isLost || findingWay || findingDeparture) return
+        leading = now.retry(here)
+        startGuide(now.goal, here)
+    }
+
     /** Asks the way from [from] to the first ride. Neither is written anywhere. */
-    fun findDeparture(from: DepartureRouteRequest) {
+    fun findDeparture(from: DepartureRouteRequest, guidedFrom: Position? = null) {
         if (findingDeparture) return
+        val seq = trip?.heading?.seq
+        val again = guide != null
         findingDeparture = true
         departureFailure = null
         viewModelScope.launch {
-            departureFailure = attempt { departure = api.getDepartureRoute(code, from) }
+            departureFailure = attempt {
+                val answer = api.getDepartureRoute(code, from)
+                departure = answer
+                if (guidedFrom != null && seq != null && answer.available) lead(Goal.TERMINAL, seq, Track(answer.legs), guidedFrom, again)
+            }
             findingDeparture = false
         }
     }
 
     /** Asks the way from [from] to the open step. Asking again starts from the new position. */
-    fun findWayFromHere(from: Position) {
+    fun findWayFromHere(from: Position, guided: Boolean = false) {
         val seq = trip?.heading?.seq ?: return
         if (findingWay) return
+        val again = guide != null
         here = from
         findingWay = true
         wayFailure = null
         viewModelScope.launch {
-            wayFailure = attempt { askedFromHere = api.getStepRouteFromHere(code, seq, StepRouteRequest(from.lat, from.lng)) }
+            wayFailure = attempt {
+                val answer = api.getStepRouteFromHere(code, seq, StepRouteRequest(from.lat, from.lng))
+                askedFromHere = answer
+                if (guided && answer.available) lead(Goal.PLACE, seq, Track(answer.legs, streets = !answer.isEstimate), from, again)
+            }
             findingWay = false
         }
+    }
+
+    /** @param again it is another way for a guide that was on. If the traveller has ended it by now, it stays off */
+    private fun lead(goal: Goal, seq: Int, track: Track, from: Position, again: Boolean) {
+        if (again && guide == null || track.length == 0.0) return
+        leading = Guide(goal, seq, track, askedAt = from, retries = if (again) guide?.retries ?: 0 else 0)
+        here?.let { leading = leading?.moved(it) }
     }
 
     private fun working(kind: Work, ask: suspend () -> Unit) {

@@ -22,8 +22,10 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.RouteLeg
 import com.taetaeso.mysterytrip.data.model.RouteMode
 import com.taetaeso.mysterytrip.data.model.StepRoute
+import com.taetaeso.mysterytrip.ui.guide.Goal
 import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.FailureText
+import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.duration
@@ -39,8 +41,10 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 @Composable
 fun RouteCard(model: TripViewModel) {
-    val here = rememberLocate(model::findWayFromHere)
-    val busy = model.findingWay || here.locating
+    val here = rememberLocate { model.findWayFromHere(it) }
+    val start = rememberLocate { model.startGuide(Goal.PLACE, it) }
+    val locating = here.locating || start.locating
+    val busy = model.findingWay || locating
     val fromHere = model.wayFromHere
     val route = model.wayAhead
     // An answer may bring the map in above, which pushes this card out of sight.
@@ -58,6 +62,7 @@ fun RouteCard(model: TripViewModel) {
         val title = if (fromHere?.available == true) R.string.route_title_here else R.string.route_title
         Text(stringResource(title), style = Lettering.chip, color = SecretTheme.colors.accent)
         if (route != null) RouteDetails(route.totalMinutes, route.fare, route.legs, route.attribution)
+        MainButton(stringResource(R.string.guide_start), start.ask, Modifier.fillMaxWidth(), enabled = !busy, note = stringResource(R.string.guide_start_note))
         SideButton(
             stringResource(if (fromHere == null) R.string.route_from_here else R.string.route_again),
             here.ask,
@@ -65,9 +70,9 @@ fun RouteCard(model: TripViewModel) {
             enabled = !busy,
         )
         when {
-            here.locating -> Note(stringResource(R.string.departure_locating))
+            locating -> Note(stringResource(R.string.departure_locating))
             model.findingWay -> Note(stringResource(R.string.departure_finding))
-            here.lost -> Note(stringResource(R.string.route_lost), warning = true)
+            here.lost || start.lost -> Note(stringResource(R.string.route_lost), warning = true)
             fromHere?.available == false -> Note(stringResource(fromHere.reasonText()), warning = true)
             else -> Note(stringResource(R.string.route_here_note))
         }
@@ -116,7 +121,7 @@ private fun Leg(leg: RouteLeg) {
 }
 
 @Composable
-private fun RouteLeg.name(): String {
+fun RouteLeg.name(): String {
     val line = line
     return when {
         mode == RouteMode.WALK -> stringResource(R.string.route_walk)

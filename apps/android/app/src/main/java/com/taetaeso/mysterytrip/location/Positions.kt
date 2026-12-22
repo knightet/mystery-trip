@@ -15,6 +15,7 @@ import androidx.core.location.LocationRequestCompat
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** What keeps the app from knowing where it is. An approximate location is of no use: it may be kilometres off. */
@@ -29,12 +30,12 @@ val Context.locationAccess: LocationAccess
 
 /** Positions for as long as somebody collects them. */
 @RequiresPermission(ACCESS_FINE_LOCATION)
-fun Context.positions(): Flow<Position> = callbackFlow {
+fun Context.positions(every: Duration = 5.seconds): Flow<Position> = callbackFlow {
     val manager = locationManager
     val listener = LocationListenerCompat {
         if (it.hasAccuracy()) trySend(Position(it.latitude, it.longitude, it.accuracy))
     }
-    val request = LocationRequestCompat.Builder(5.seconds.inWholeMilliseconds)
+    val request = LocationRequestCompat.Builder(every.inWholeMilliseconds)
         .setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY)
         .build()
     val all = manager.allProviders

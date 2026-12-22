@@ -4,6 +4,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.taetaeso.mysterytrip.R
@@ -18,6 +19,9 @@ private val Pretendard = FontFamily(
 object Lettering {
     val placeName = style(26, FontWeight.Bold)
     val headline = style(21, FontWeight.Bold)
+
+    /** Read at arm's length while walking. */
+    val guide = style(26, FontWeight.Bold).copy(lineBreak = LineBreak.Heading)
     val keyword = style(17, FontWeight.SemiBold)
     val button = style(16, FontWeight.Bold)
     val cardTitle = style(15, FontWeight.SemiBold)
