@@ -78,6 +78,7 @@ def compose_plans(
     client: LLMClient | None = None,
     extra: dict[str, str] | None = None,
     notes: str | None = None,
+    prompt_version: str | None = None,
 ) -> PlannerResult:
     """후보(지역 1곳)로 코스 조합안을 받는다. 못 받으면 ok=False와 이유.
 
@@ -89,7 +90,7 @@ def compose_plans(
         return PlannerResult(ok=False, error=f"후보는 지역 1곳이어야 한다 (받은 지역 {len(regions)}곳)")
     region = regions.pop()
 
-    prompt = render_prompts(request, candidates, region, extra)
+    prompt = render_prompts(request, candidates, region, extra, prompt_version)
     max_attempts = int(rules()["max_retries"])
     base_user = prompt.user if not notes else f"{prompt.user}\n\n{notes}"
     user = base_user
