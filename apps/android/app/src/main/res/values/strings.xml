@@ -158,6 +158,9 @@
     <string name="place_finish">여행 마무리로</string>
     <string name="mission_optional">미션은 하고 싶을 때만 하면 돼요</string>
     <string name="mission_skip">미션 건너뛰고 다음으로</string>
+    <string name="mission_skip_title">미션을 건너뛸까요?</string>
+    <string name="mission_skip_text">다음 장소의 태그를 열어요. 남은 미션은 다시 할 수 없어요</string>
+    <string name="mission_skip_yes">건너뛰기</string>
     <string name="mission_photo">사진 미션</string>
     <string name="mission_find">찾기 미션</string>
     <string name="mission_quiz">퀴즈 미션</string>

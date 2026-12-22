@@ -19,8 +19,14 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
@@ -88,15 +94,34 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
                 LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
             }
         }
+        var asking by rememberSaveable { mutableStateOf(false) }
+        if (asking) {
+            AlertDialog(
+                onDismissRequest = { asking = false },
+                title = { Text(stringResource(R.string.mission_skip_title), style = Lettering.button) },
+                text = { Text(stringResource(R.string.mission_skip_text), style = Lettering.body) },
+                confirmButton = {
+                    TextButton({
+                        asking = false
+                        model.skipStep()
+                    }) { Text(stringResource(R.string.mission_skip_yes), style = Lettering.cardTitle) }
+                },
+                dismissButton = {
+                    TextButton({ asking = false }) { Text(stringResource(R.string.cancel), style = Lettering.cardTitle) }
+                },
+            )
+        }
         Row(
             Modifier
                 .windowInsetsPadding(sides)
                 .padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
             val idle = model.work == Work.NONE
-            if (place.status == StepStatus.ARRIVED) {
-                val text = if (place.missions.isEmpty()) R.string.place_next else R.string.mission_skip
-                SideButton(stringResource(text), model::skipStep, Modifier.weight(1f), enabled = idle)
+            if (place.status == StepStatus.ARRIVED && place.missions.isEmpty()) {
+                SideButton(stringResource(R.string.place_next), model::skipStep, Modifier.weight(1f), enabled = idle)
+            } else if (place.status == StepStatus.ARRIVED) {
+                // Missions left behind cannot be done later, so a slip of the thumb should not end them.
+                SideButton(stringResource(R.string.mission_skip), { asking = true }, Modifier.weight(1f), enabled = idle)
             } else {
                 val text = if (trip.status == TripStatus.FINISHED) R.string.place_finish else R.string.place_next
                 MainButton(stringResource(text), model::goOn, Modifier.weight(1f), enabled = idle)
