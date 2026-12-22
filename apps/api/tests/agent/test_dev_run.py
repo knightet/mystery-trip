@@ -161,6 +161,26 @@ def test_make_row_for_clean_pass(dev_run, request_normal, region_candidates, mon
     assert json.dumps(row, ensure_ascii=False)  # json으로 저장할 수 있다
 
 
+def test_make_row_counts_passed_plans_from_the_recheck(dev_run, request_normal, region_candidates, monkeypatch):
+    """원래 시각의 새 도구로 다시 검증한 수가 있으면 통과 수·ok는 그 값이다 (파이프라인 말만 믿지 않는다)."""
+    monkeypatch.setenv("LLM_MODEL", "fake")
+    cases = {c["id"]: c for c in dev_run.load_cases()}
+    _, run = _row(dev_run, request_normal, region_candidates)
+    cands = {c.place_id: c for c in region_candidates}
+    case = dict(cases["dev01"], region=REGION)
+    same = dev_run.make_row(case, request_normal, run, cands, 1.0, rechecked=3)
+    assert same["ok"] and same["passed_plans"] == 3 and same["recheck_mismatch"] is False
+    less = dev_run.make_row(case, request_normal, run, cands, 1.0, rechecked=2)
+    assert not less["ok"] and less["passed_plans"] == 2 and less["recheck_mismatch"] is True
+    assert less["expect_match"] is False and less["messages"] is not None
+
+
+def test_for_ai_is_the_servers_function(dev_run):
+    from app.services import generate
+
+    assert dev_run._for_ai is generate._for_ai
+
+
 def test_make_row_counts_replan_and_first_failure(dev_run, request_normal, region_candidates, monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "fake")
     row, run = _row(dev_run, request_normal, region_candidates, fail_first=True)

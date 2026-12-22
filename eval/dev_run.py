@@ -10,6 +10,8 @@ r"""테스트 조건(eval/dev_cases.json)마다 코스 만들기를 실제 도�
 - 호출은 run_generation(request, tools, prompt_version=...). 결과는 .result, 기록은 .log.
   실패 이유는 마지막 결과만 보지 않고 log.trace(처음 시도 실패 포함)에서 rule별로 센다.
 - 시각은 검증 결과의 timeline을 읽기만 한다. 직접 계산하지 않는다. 숫자는 rules.json·intensity.json에서 읽는다.
+- 서버와 같은 조건: AI에 줄 출발·귀가 시각은 서버 generate.py의 _for_ai로 맞추고(for_ai), 떨어진 코스는
+  서버처럼 동시에 다시 고른다(concurrent_replan). 다시 검증은 사용자가 고른 원래 시각으로 만든 도구로 한다.
 - DB에는 쓰지 않는다. 결과는 eval/results/에 json과 md로 저장한다.
 """
 
@@ -37,6 +39,7 @@ from app.agent.prompt import DEFAULT_PROMPT_VERSION, PROMPT_SETS, sunset_time  #
 from app.clock import KST  # noqa: E402
 from app.config import load, rules  # noqa: E402
 from app.errors import MESSAGES  # noqa: E402
+from app.services.generate import _for_ai  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
 CASES_FILE = REPO_ROOT / "eval" / "dev_cases.json"
@@ -44,6 +47,7 @@ RESULTS_DIR = REPO_ROOT / "eval" / "results"
 STRINGS_KO = REPO_ROOT / "apps" / "android" / "app" / "src" / "main" / "res" / "values" / "strings.xml"
 STRINGS_EN = REPO_ROOT / "apps" / "android" / "app" / "src" / "main" / "res" / "values-en" / "strings.xml"
 NIGHT_WORD = "야경"
+SERVER_LIKE = "서버와 같은 조건(실제 차 시각, 동시 다시 고르기)"
 NOTE_RULE = "NOTE"  # 검증 규칙이 아닌 이유: 통과했지만 다른 코스와 겹침, 검증기 오류
 
 
@@ -67,6 +71,13 @@ def case_request(case: dict[str, Any]) -> GenerateRequest:
         reveal_mode=case["reveal_mode"],
         seed=case["seed"],
     )
+
+
+def for_ai(request: GenerateRequest, tools: Any) -> tuple[GenerateRequest, Any]:
+    """AI에 줄 (조건, 도구). 서버 generate.py의 _for_ai를 그대로 부른다 (같은 계산을 새로 만들지 않는다).
+
+    출발·귀가 시각만 실제로 탈 차에 맞추고, 검증(tools.data)과 후보 목록은 사용자가 고른 시각 그대로다."""
+    return _for_ai(request, tools)
 
 
 # ---------------------------------------------------------------- 앱에 보여 줄 문구 (이미 있는 것만 읽는다)
@@ -182,9 +193,15 @@ def expect_match(expect: str, ok: bool) -> bool | None:
     return None
 
 
-def make_row(case: dict[str, Any], request: GenerateRequest, run: Any, cands: dict[str, Any], elapsed: float) -> dict[str, Any]:
+def make_row(
+    case: dict[str, Any], request: GenerateRequest, run: Any, cands: dict[str, Any], elapsed: float,
+    rechecked: int | None = None,
+) -> dict[str, Any]:
+    """rechecked: 사용자가 고른 원래 시각의 새 도구로 다시 검증해 통과한 코스 수.
+    주면 통과 수(passed_plans)와 ok를 이 값으로 센다. 없으면 파이프라인이 말한 값 그대로."""
     res, log = run.result, run.log
     plans, checks = res.plans, res.checks
+    ok = res.ok if rechecked is None else res.ok and rechecked == len(plans) and len(plans) > 0
     sunset = sunset_time(request.trip_date)
     wrong_night, night_total = night_before_sunset(plans, checks, cands, sunset)
     trace = log.trace
@@ -193,8 +210,9 @@ def make_row(case: dict[str, Any], request: GenerateRequest, run: Any, cands: di
         "region": case["region"],
         "expect": case["expect"],
         "why": case["why"],
-        "ok": res.ok,
-        "passed_plans": len(checks),
+        "ok": ok,
+        "passed_plans": len(checks) if rechecked is None else rechecked,
+        "recheck_mismatch": rechecked is not None and rechecked != len(checks),
         "rounds": res.attempts,
         "replans": sum(1 for t in trace if t["kind"] == "replan"),
         "llm_calls": log.llm_calls,
@@ -207,7 +225,7 @@ def make_row(case: dict[str, Any], request: GenerateRequest, run: Any, cands: di
         "reason_ko": log.reason_ko,
         "elapsed_sec": round(elapsed, 1),
         "within_60s": elapsed <= float(rules()["generate_timeout_sec"]),
-        "expect_match": expect_match(case["expect"], res.ok),
+        "expect_match": expect_match(case["expect"], ok),
         "prompt_version": log.prompt_version,
         "replan_prompt_version": log.replan_prompt_version,
         "model": log.model,
@@ -226,7 +244,7 @@ def make_row(case: dict[str, Any], request: GenerateRequest, run: Any, cands: di
             }
             for p in plans
         ],
-        "messages": None if res.ok else app_messages(),
+        "messages": None if ok else app_messages(),
     }
     return row
 
@@ -473,12 +491,18 @@ def run_cases(
         started = time.monotonic()
         try:
             tools = build_tools(None, request, region=case["region"])
+            ai_request, ai_tools = for_ai(request, tools)  # AI에는 실제 차 시각에 맞춘 조건을 준다 (서버와 같게)
             cands = {c.place_id: c for c in tools.list_candidates(request)}
             t0 = time.monotonic()
             run = run_generation(
-                request, tools, client=client, prompt_version=version, plan_count=plan_count
+                ai_request, ai_tools, client=client, prompt_version=version, plan_count=plan_count,
+                concurrent_replan=True,  # 서버는 client 없이 불러 동시에 다시 고른다. 여기는 client를 넘겨도 같게
             )
-            row = make_row(case, request, run, cands, time.monotonic() - t0)
+            elapsed = time.monotonic() - t0
+            # 다시 검증: 사용자가 고른 원래 시각으로 새로 만든 도구. 통과 수는 이 결과로 센다
+            check_tools = build_tools(None, request, region=case["region"])
+            rechecked = sum(1 for p in run.result.plans if check_tools.validate_plan(p).passed)
+            row = make_row(case, request, run, cands, elapsed, rechecked)
         except Exception as e:  # 한 조건이 죽어도 나머지는 돈다. 주소·키가 섞일 수 있어 종류만 남긴다
             row = error_row(case, f"{type(e).__name__}", time.monotonic() - started)
         rows.append(row)
@@ -539,6 +563,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"코스 수 {args.plan_count or 3}, 프롬프트 {args.prompt_version}, 모델 {os.getenv('LLM_MODEL')}, 조건 {len(cases)}개")
     rows = run_cases(cases, args.prompt_version, args.plan_count)
     text = render_table(rows, f"dev_run {args.prompt_version}") + "\n" + render_messages(rows)
+    text += f"\n\n조건: {SERVER_LIKE}. 통과 수는 원래 시각의 새 도구로 다시 검증한 값."
     saved = save(rows, args.prompt_version, text, args.plan_count)  # 찍기 전에 먼저 저장한다 (실행이 길고 LLM 비용이 든다)
     print("\n" + text)
     print(f"\n저장: {saved.relative_to(REPO_ROOT)}")
