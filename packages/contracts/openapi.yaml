@@ -232,6 +232,7 @@ paths:
         - 서버가 카카오 대중교통 경로(/v2/routing/publictraffic)를 대신 부른다. 서버에서만 부르고(REST 키는 서버에만),
           도착지 이름(e_name)은 보내지 않는다. 마지막 하차 정류장은 키 자체가 없고, 카카오 landingURL·안내 문장도 주지 않는다.
           정류장·노선 글자에 장소 이름이 들어 있으면 ○로 가린다 (서버 serialize_route 한 곳).
+          단 FULL 여행은 장소 이름이 이미 보이므로(B9-3) 가리지 않는다 (12/22). 마지막 하차 정류장 키가 없는 것은 같다.
         - 카카오 결과는 DB에도 메모리에도 저장하지 않는다 (요청마다 새로 부른다).
         - 직선거리가 route_walk_only_m 이하면 대중교통 대신 카카오 도보 경로(/v2/routing/walk)를 부른다 (WALK 한 구간).
         - 길 안내 한 번에 카카오 1건. 하루 한도는 API마다 kakao_route_daily_cap (서버 메모리에서 셈).
@@ -869,11 +870,11 @@ components:
           minimum: 0
         line:
           type: string
-          description: 버스 번호 또는 지하철·열차 노선 이름. 장소 이름이 들어 있으면 ○로 가림
+          description: 버스 번호 또는 지하철·열차 노선 이름. 장소 이름이 들어 있으면 ○로 가림 (FULL 여행은 가리지 않음)
           examples: ['102']
         board_stop:
           type: string
-          description: 타는 정류장·역 이름. 장소 이름이 들어 있으면 ○로 가림
+          description: 타는 정류장·역 이름. 장소 이름이 들어 있으면 ○로 가림 (FULL 여행은 가리지 않음)
         stops:
           type: integer
           minimum: 0
