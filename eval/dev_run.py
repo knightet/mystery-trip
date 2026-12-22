@@ -459,7 +459,9 @@ def db_line() -> str:
     return "DB: 가짜 장소 14곳 (DATABASE_URL이 없어 실제 DB가 아니다)"
 
 
-def run_cases(cases: list[dict[str, Any]], version: str) -> list[dict[str, Any]]:
+def run_cases(
+    cases: list[dict[str, Any]], version: str, plan_count: int | None = None
+) -> list[dict[str, Any]]:
     from app.services.tools import build_tools
 
     rows = []
@@ -471,19 +473,23 @@ def run_cases(cases: list[dict[str, Any]], version: str) -> list[dict[str, Any]]
             tools = build_tools(None, request, region=case["region"])
             cands = {c.place_id: c for c in tools.list_candidates(request)}
             t0 = time.monotonic()
-            run = run_generation(request, tools, client=client, prompt_version=version)
+            run = run_generation(
+                request, tools, client=client, prompt_version=version, plan_count=plan_count
+            )
             row = make_row(case, request, run, cands, time.monotonic() - t0)
         except Exception as e:  # 한 조건이 죽어도 나머지는 돈다. 주소·키가 섞일 수 있어 종류만 남긴다
             row = error_row(case, f"{type(e).__name__}", time.monotonic() - started)
         rows.append(row)
-        print(f"  {case['id']} {case['region']} → 통과 {row['passed_plans']}/3, {row['elapsed_sec']}초", flush=True)
+        want = plan_count or 3
+        print(f"  {case['id']} {case['region']} → 통과 {row['passed_plans']}/{want}, {row['elapsed_sec']}초", flush=True)
     return rows
 
 
-def save(rows: list[dict[str, Any]], version: str, text: str) -> Path:
+def save(rows: list[dict[str, Any]], version: str, text: str, plan_count: int | None = None) -> Path:
     RESULTS_DIR.mkdir(exist_ok=True)
     stamp = datetime.now(KST).strftime("%Y%m%d-%H%M%S")
-    base = RESULTS_DIR / f"dev_run_{version}_{stamp}"
+    tag = f"_pc{plan_count}" if plan_count else ""  # --plan-count를 준 실행은 파일 이름으로 가린다
+    base = RESULTS_DIR / f"dev_run_{version}{tag}_{stamp}"
     base.with_suffix(".json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     base.with_suffix(".md").write_text(text, encoding="utf-8")
     return base.with_suffix(".md")
@@ -497,12 +503,15 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompt-version", default=DEFAULT_PROMPT_VERSION, choices=sorted(PROMPT_SETS))
     ap.add_argument("--case", action="append", help="조건 id (여러 번 줄 수 있다). 없으면 전부")
+    ap.add_argument("--plan-count", type=int, default=None, help="만들 코스 수 (1~3). 없으면 3")
     ap.add_argument("--compare", nargs=2, metavar=("A.json", "B.json"))
     ap.add_argument(
         "--compare-avg", nargs=2, metavar=("A1.json,A2.json", "B1.json,B2.json"),
         help="같은 프롬프트로 여러 번 돌린 json을 쉼표로 묶어 평균으로 비교",
     )
     args = ap.parse_args(argv)
+    if args.plan_count is not None and not 1 <= args.plan_count <= 3:
+        ap.error("--plan-count는 1~3이어야 한다")
 
     if args.compare_avg:
         groups = [[json.loads(Path(p).read_text(encoding="utf-8")) for p in g.split(",")] for g in args.compare_avg]
@@ -525,10 +534,10 @@ def main(argv: list[str] | None = None) -> int:
         if not cases:
             print("그런 조건 id가 없다")
             return 1
-    print(f"프롬프트 {args.prompt_version}, 모델 {os.getenv('LLM_MODEL')}, 조건 {len(cases)}개")
-    rows = run_cases(cases, args.prompt_version)
+    print(f"코스 수 {args.plan_count or 3}, 프롬프트 {args.prompt_version}, 모델 {os.getenv('LLM_MODEL')}, 조건 {len(cases)}개")
+    rows = run_cases(cases, args.prompt_version, args.plan_count)
     text = render_table(rows, f"dev_run {args.prompt_version}") + "\n" + render_messages(rows)
-    saved = save(rows, args.prompt_version, text)  # 찍기 전에 먼저 저장한다 (실행이 길고 LLM 비용이 든다)
+    saved = save(rows, args.prompt_version, text, args.plan_count)  # 찍기 전에 먼저 저장한다 (실행이 길고 LLM 비용이 든다)
     print("\n" + text)
     print(f"\n저장: {saved.relative_to(REPO_ROOT)}")
     return 0
