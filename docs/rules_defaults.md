@@ -49,6 +49,7 @@
 | estimate.walk_max_km | 1.2 |
 | estimate.detour_factor | 1.3 |
 | estimate.walk_m_per_min | 70 |
+| estimate.bus_walk_min | 15 |
 | arrival_radius_m | 100 |
 | max_retries | 3 |
 | max_overlap_ratio | 0.5 |
