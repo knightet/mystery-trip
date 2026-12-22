@@ -141,6 +141,33 @@ def test_demo_region_list(repo, monkeypatch):
         region_order(repo, seed=1, rules=rules())
 
 
+
+def test_region_ready_counts_only_places_with_coords_and_stay(repo):
+    """좌표·머무는 시간이 없는 장소는 후보에서 늘 빠지므로 지역 기준 수에도 세지 않는다."""
+    from dataclasses import replace
+
+    places = repo.places(region="대전")
+    assert region_ready(places, rules())
+    n = len(places) - rules()["region_min_verified"] + 1  # 이만큼 좌표를 지우면 기준 미달
+    broken = [replace(p, lat=None) if i < n else p for i, p in enumerate(places)]
+    assert not region_ready(broken, rules())
+    no_stay = [replace(p, stay_min=None) if i < n else p for i, p in enumerate(places)]
+    assert not region_ready(no_stay, rules())
+
+
+def test_demo_region_drops_regions_without_enough_data(repo, monkeypatch):
+    """DEMO_REGION 중 데이터가 모자란 지역은 빼고, 모두 모자라면 데모를 위해 그대로 쓴다."""
+    from app import config
+    from app.candidates import ready_regions
+
+    monkeypatch.setattr(config, "enabled_regions", lambda: ["대전", "공주", "부여"])
+    monkeypatch.setenv("DEMO_REGION", "대전,공주")  # 가짜 데이터에는 공주 장소가 없다
+    assert ready_regions(repo, rules()) == ["대전"]
+    monkeypatch.setenv("DEMO_REGION", "공주,부여")
+    assert ready_regions(repo, rules()) == ["공주", "부여"]
+    monkeypatch.delenv("DEMO_REGION")
+    assert ready_regions(repo, rules()) == ["대전"]
+
 def test_card_regions_three_patterns():
     from app.candidates import ALL_DIFF, ONE_OFF, SAME, card_regions
 
