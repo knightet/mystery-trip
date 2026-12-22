@@ -3,7 +3,8 @@
 - 모델 이름은 코드에 쓰지 않는다. LLM_MODEL, LLM_API_KEY(서버 .env)로만 받는다.
 - 제공자는 OpenAI GPT-6 Luna (안건 1, 12/22). 구현은 openai_client.py의 OpenAIClient, get_client()가 고른다.
   LLM_MODEL이 비었거나 'fake'면 FakeLLMClient(테스트용). 실제 모델이면 LLM_API_KEY도 필요하다.
-- 타임아웃은 rules.json generate_timeout_sec, 출력 토큰 상한은 환경변수 LLM_MAX_OUTPUT_TOKENS.
+- 타임아웃은 rules.json generate_timeout_sec (마감 deadline을 주면 course_call_timeout_sec),
+  출력 토큰 상한은 환경변수 LLM_MAX_OUTPUT_TOKENS.
 - 스키마와 다른 답은 예외 대신 LLMError 값으로 돌려준다.
 """
 
@@ -12,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol, TypeVar
@@ -145,6 +147,11 @@ def _parse_json(text: str) -> Any:
     return json.loads(body)
 
 
+def time_for_call(deadline: float | None) -> bool:
+    """코스 LLM 호출을 한 번 더 할 시간이 남았나 (rules.json course_min_call_sec). 마감이 없으면 늘 참."""
+    return deadline is None or deadline - time.monotonic() >= float(rules()["course_min_call_sec"])
+
+
 def complete_json(
     system: str,
     user: str,
@@ -153,10 +160,14 @@ def complete_json(
     client: LLMClient | None = None,
     timeout_sec: float | None = None,
     image: LLMImage | None = None,
+    deadline: float | None = None,
 ) -> T | LLMError:
     """LLM에 묻고 schema(pydantic 모델)로 검사한 값을 돌려준다. 실패는 예외가 아니라 LLMError.
 
     timeout_sec은 호출 한 번의 제한이라 재시도까지 합치면 최대 (1 + llm_transport_retries)배가 든다.
+    deadline(time.monotonic 기준)을 주면 호출마다 남은 시간을 넘지 않게 줄이고, 남은 시간이
+    course_min_call_sec보다 적으면 다시 부르지 않는다. 첫 호출은 늘 한다. timeout_sec이 없으면
+    course_call_timeout_sec을 쓴다 (코스 고르기: 호출 하나가 멈춰도 다시 부를 시간을 남긴다).
     네트워크·시간 초과(LLMTransportError)만 rules.json llm_transport_retries번 다시 부른다.
     JSON 아님·스키마 불일치는 바로 LLMError로 돌려준다. 형식 오류 재요청은 compose_plans(max_retries)만 센다.
     """
@@ -170,18 +181,25 @@ def complete_json(
     if isinstance(tokens, LLMError):
         return tokens
     if timeout_sec is None:  # 없으면 rules.json 값
-        timeout_sec = float(rules()["generate_timeout_sec"])
+        key = "generate_timeout_sec" if deadline is None else "course_call_timeout_sec"
+        timeout_sec = float(rules()[key])
     json_schema = schema.model_json_schema()
 
     last = LLMError(kind="transport", message="호출하지 못했다")
     for attempt in range(1, 1 + 1 + int(rules()["llm_transport_retries"])):
+        call_timeout = timeout_sec
+        if deadline is not None:
+            if attempt > 1 and not time_for_call(deadline):
+                break
+            left = max(deadline - time.monotonic(), float(rules()["course_min_call_sec"]))
+            call_timeout = min(timeout_sec, left)
         try:
             extra = {} if image is None else {"image": image}  # 이미지가 없으면 호출 모양은 예전과 같다
             raw = client.complete(
                 system,
                 user,
                 json_schema=json_schema,
-                timeout_sec=timeout_sec,
+                timeout_sec=call_timeout,
                 max_output_tokens=tokens,
                 **extra,
             )

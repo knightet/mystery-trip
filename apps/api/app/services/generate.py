@@ -222,6 +222,7 @@ class _Attempt:
     glog: Any = None
     ok: bool = False
     timed_out: bool = False
+    ai_down: bool = False  # AI가 답하지 않았거나 시간이 모자라 멈췄다 (조건이 빡빡한 것과 구분)
     short: str = ""
 
 
@@ -274,6 +275,7 @@ def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str,
         out.timed_out = True
         return out
     out.attempts = min(max(result.attempts, 1), max_retries)
+    out.ai_down = getattr(out.glog, "reason", None) in ("LLM_UNAVAILABLE", "TIMEOUT")
     got: set = set()  # 지역이 다르면 장소도 달라서 묶음끼리 겹칠 일은 없다
     _pick(tools, result.plans, out.picked, got, limit=need)
     if len(out.picked) < need:
@@ -320,7 +322,7 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     current = {g: g for g in want}  # 묶음 원래 지역 → 지금 해 볼 지역
     done: dict[str, tuple[list, CourseTools]] = {}  # 묶음 원래 지역 → (통과 코스, tools)
     pending = list(want)
-    attempts, fallback, short, timed_out = 1, False, "", False
+    attempts, fallback, short, timed_out, ai_down = 1, False, "", False, False
     while pending:
         left = timeout - (time.monotonic() - t0)
         if left <= 0:
@@ -353,10 +355,11 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
                 retry.append(g)
             else:
                 failed = True
+                ai_down = ai_down or o.ai_down
         if failed:  # 한 묶음이라도 끝내 못 채우면 응답은 NO_COURSE라 더 해 볼 필요가 없다
             break
         pending = retry
-    if timed_out:  # 오류 화면 대신 준비된 코스를 준다
+    if timed_out or ai_down:  # 오류 화면 대신 준비된 코스를 준다
         for g in want:
             if g in done:
                 continue
@@ -367,7 +370,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
                 spare.remove(o.region)
             done[g] = (o.picked, o.tools)
             fallback = True
-            log.warning("%s: 시간 제한 %ss 안에 AI 코스를 못 받아 준비된 코스로 채움", o.region, timeout)
+            log.warning("%s: %s 준비된 코스로 채움", o.region,
+                        f"시간 제한 {timeout}s 안에 AI 코스를 못 받아" if timed_out else "AI가 답하지 않아")
     row["region"] = ",".join(dict.fromkeys(t.region for _, t in done.values())) or regions[0]
     if timed_out and not done:
         row.update(attempts=attempts, fallback=fallback)

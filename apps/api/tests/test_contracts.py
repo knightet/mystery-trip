@@ -98,6 +98,10 @@ RULE_KEYS = [
     "tags_min_call_sec",
     "photo_deadline_margin_sec",
     "photo_min_call_sec",
+    # 코스 고르기 LLM 호출 시간 (호출 하나가 멈춰도 다시 부를 수 있게)
+    "course_call_timeout_sec",
+    "course_deadline_margin_sec",
+    "course_min_call_sec",
 ]
 
 ENABLED_CATEGORIES = {"역사·유산", "전시·예술", "자연·풍경", "쉼·힐링", "액티비티", "맛집·카페"}

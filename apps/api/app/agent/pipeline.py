@@ -208,6 +208,7 @@ def _replan_all(
     notes: str | None,
     prompt_version: str | None,
     concurrent: bool = False,
+    deadline: float | None = None,
 ) -> list[ReplanResult]:
     """떨어진 코스들을 한꺼번에 다시 고른다. 결과는 to_fix 순서 그대로다.
 
@@ -222,7 +223,7 @@ def _replan_all(
     def one(item: tuple[PlanDraft, ValidationResult]) -> ReplanResult:
         return replan_plan(
             request, candidates, item[0], item[1], passed,
-            client=client, notes=notes, prompt_version=prompt_version,
+            client=client, notes=notes, prompt_version=prompt_version, deadline=deadline,
         )
 
     if (client is None or concurrent) and len(to_fix) > 1:
@@ -265,6 +266,8 @@ def run_generation(
     limit = deadline_sec if deadline_sec is not None else float(cfg["generate_timeout_sec"])
     started = time.monotonic()
     deadline = started + limit
+    # 코스 LLM 호출은 이때까지 끝낸다. 서버가 시간 초과로 이미 통과한 코스를 버리지 않게 여유를 둔다
+    call_deadline = deadline - float(cfg["course_deadline_margin_sec"])
     longest_round = 0.0  # 지금까지 가장 오래 걸린 라운드(초). 새 라운드가 마감 안에 끝날 여유가 있는지 본다
     _, place_count = intensity_info(request.intensity)
 
@@ -385,7 +388,7 @@ def run_generation(
         redone = _replan_all(  # 1) 떨어진 코스만 다시 고른다
             request, candidates, to_fix, [p for p, _ in kept],
             client=client, notes=_replan_notes(prev_problems), prompt_version=pset.version,
-            concurrent=concurrent_replan,
+            concurrent=concurrent_replan, deadline=call_deadline,
         )
         state["llm_calls"] += sum(rr.attempts for rr in redone)
         for (failed, fail_check), rr in zip(to_fix, redone, strict=False):  # 오류로 멈추면 redone이 짧다
@@ -411,7 +414,8 @@ def run_generation(
             if shot:
                 extra["few_shot_examples"] = shot
             composed = compose_plans(
-                request, candidates, client=client, extra=extra, notes=notes, prompt_version=pset.version
+                request, candidates, client=client, extra=extra, notes=notes, prompt_version=pset.version,
+                deadline=call_deadline,
             )
             state["llm_calls"] += composed.attempts
             state["unresolved"] = composed.unresolved

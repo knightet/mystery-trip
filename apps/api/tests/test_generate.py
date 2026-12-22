@@ -218,6 +218,33 @@ def test_timeout_is_filled_with_ready_courses(client, repo):
     assert row["fallback"] is True and all(c["passed"] for c in row["checks"])
 
 
+@pytest.mark.parametrize(("reason", "status"), [("LLM_UNAVAILABLE", 200), ("TIMEOUT", 200), ("NO_PASS", 422)])
+def test_silent_ai_is_filled_with_ready_courses(client, monkeypatch, reason, status):
+    """AI가 답하지 않아 제한 시간보다 일찍 멈춰도, 바꿔 볼 지역이 없으면 준비된 코스를 준다.
+    조건이 빡빡해서 못 만든 것(NO_PASS)은 전처럼 NO_COURSE다."""
+    import sys
+    import types
+    from types import SimpleNamespace
+
+    fake = types.ModuleType("fake_silent_pipeline")
+
+    def generate_courses(request, tools):
+        raise AssertionError("run_generation이 있으면 이건 부르지 않는다")
+
+    def run_generation(request, tools, *, deadline_sec=None):
+        glog = SimpleNamespace(reason=reason, reason_ko="", llm_calls=1, replan_notes=[])
+        return SimpleNamespace(result=PlanResult(ok=False, plans=[], attempts=1), log=glog)
+
+    generate_courses.__module__ = fake.__name__
+    fake.generate_courses, fake.run_generation = generate_courses, run_generation
+    monkeypatch.setitem(sys.modules, fake.__name__, fake)
+    client.deps.pipeline, client.deps.pipeline_name = generate_courses, "agent"
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == status, r.text
+    if status == 200:
+        assert r.json()["fallback"] is True
+
+
 def test_ai_gets_the_real_ride_times(client, repo, monkeypatch):
     """시각표가 있으면 AI에는 실제 차 시각을 주고, 검증은 고른 시각으로 한다."""
     monkeypatch.setenv("DEMO_REGION", "부여")

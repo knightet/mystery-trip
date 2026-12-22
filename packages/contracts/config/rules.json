@@ -56,7 +56,10 @@
     "tags_deadline_margin_sec": "tags_timeout_sec 앞에 남겨 둘 여유(초). A 제안, 근거 문서 없음 (서버가 결과를 버리지 않게)",
     "tags_min_call_sec": "태그 LLM 호출 한 번에 줄 수 있는 최소 시간(초). A 제안, 근거 문서 없음 (이보다 적으면 다시 부르지 않음)",
     "photo_deadline_margin_sec": "photo_judge_timeout_sec 앞에 남겨 둘 여유(초). A 제안, 근거 문서 없음 (서버가 결과를 버리지 않게)",
-    "photo_min_call_sec": "사진 판정 LLM 호출 한 번에 줄 수 있는 최소 시간(초). A 제안, 근거 문서 없음 (이보다 적으면 다시 부르지 않음)"
+    "photo_min_call_sec": "사진 판정 LLM 호출 한 번에 줄 수 있는 최소 시간(초). A 제안, 근거 문서 없음 (이보다 적으면 다시 부르지 않음)",
+    "course_call_timeout_sec": "12/22 추가 (이태희 제안). 코스 고르기·다시 고르기 LLM 호출 한 번의 제한(초). 전체 제한(generate_timeout_sec)과 같으면 호출 하나가 멈췄을 때 다시 부를 시간이 없다. 두 번(llm_transport_retries 1) 불러도 여유를 뺀 60초 안",
+    "course_deadline_margin_sec": "12/22 추가 (이태희 제안). 코스 LLM 호출이 전체 제한 앞에 남겨 둘 여유(초). 서버가 시간 초과로 이미 통과한 코스를 버리지 않게. copy_deadline_margin_sec와 같은 값",
+    "course_min_call_sec": "12/22 추가 (이태희 제안). 코스 LLM 호출 한 번에 줄 수 있는 최소 시간(초). 남은 시간이 이보다 적으면 다시 부르지 않음. copy_min_call_sec와 같은 값"
   },
   "return_buffer_min": 30,
   "winter_months": [11, 12, 1, 2],
@@ -115,5 +118,8 @@
   "tags_deadline_margin_sec": 4,
   "tags_min_call_sec": 3,
   "photo_deadline_margin_sec": 3,
-  "photo_min_call_sec": 2
+  "photo_min_call_sec": 2,
+  "course_call_timeout_sec": 25,
+  "course_deadline_margin_sec": 5,
+  "course_min_call_sec": 3
 }

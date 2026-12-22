@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from agent_io import Candidate, GenerateRequest, PlanDraft
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.agent.llm import LLMClient, LLMError, complete_json
+from app.agent.llm import LLMClient, LLMError, complete_json, time_for_call
 from app.agent.prompt import render_prompts
 from app.config import load, rules
 
@@ -79,11 +79,13 @@ def compose_plans(
     extra: dict[str, str] | None = None,
     notes: str | None = None,
     prompt_version: str | None = None,
+    deadline: float | None = None,
 ) -> PlannerResult:
     """후보(지역 1곳)로 코스 조합안을 받는다. 못 받으면 ok=False와 이유.
 
     notes: 검증 실패 이유 등 재조합 메모(pipeline이 만든다). 사용자 프롬프트 뒤에 붙는다.
     attempts는 이 호출 안의 LLM 호출 수(형식 재요청 포함)다.
+    deadline: LLM 호출이 끝나야 하는 때(time.monotonic). 시간이 없으면 형식 재요청을 하지 않는다.
     """
     regions = {c.region for c in candidates}
     if len(regions) != 1:
@@ -97,9 +99,9 @@ def compose_plans(
     last_error = "알 수 없는 오류"
     last_kind = "check"
     attempt = 0
-    while attempt < max_attempts:
+    while attempt < max_attempts and (attempt == 0 or time_for_call(deadline)):
         attempt += 1
-        out = complete_json(prompt.system, user, PlannerOutput, client=client)
+        out = complete_json(prompt.system, user, PlannerOutput, client=client, deadline=deadline)
         if isinstance(out, LLMError):
             last_error = out.message
             last_kind = out.kind
