@@ -1,9 +1,10 @@
 """저장소·config·.env에서 TravelService를 만든다. B7 build_tools가 요청마다(또는 서버 시작 때) 부른다.
 
 - 장소 좌표: places.lat/lng (TourAPI·직접 입력만)
-- 터미널 좌표: data/raw/terminals_manual.csv (name, lat, lng, source) — 팀이 직접 넣는 값.
-  없으면 terminal_access_min 추정.
-  TourAPI 키워드 검색에는 v0 터미널이 없다 (12/21 확인).
+- 터미널 좌표: data/terminals.csv (name, lat, lng, source, checked_at, note).
+  커밋하는 파일이라 Render도 읽는다.
+  공공데이터(국토교통부 전국 버스정류장 위치정보)에서 터미널 이름 정류장 좌표를 골라 넣었다 (12/21).
+  파일에 없는 터미널은 terminal_access_min 추정. TourAPI 키워드 검색에는 v0 터미널이 없다 (12/21 확인).
 - TMAP: TMAP_APP_KEY가 있을 때만. 캐시는 DATABASE_URL이 있으면 travel_cache 테이블.
 """
 
@@ -27,7 +28,7 @@ from app.validator.engine import terminal_key
 
 log = logging.getLogger(__name__)
 
-TERMINALS_CSV = REPO_ROOT / "data" / "raw" / "terminals_manual.csv"
+TERMINALS_CSV = REPO_ROOT / "data" / "terminals.csv"
 
 
 def place_points(places: list[Place]) -> dict[str, Point]:

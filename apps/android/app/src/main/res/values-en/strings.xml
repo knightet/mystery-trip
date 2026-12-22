@@ -2,6 +2,7 @@
 <resources>
     <!-- Shared parts -->
     <string name="step_locked">Stop %1$d is still a secret</string>
+    <string name="step_planned">Stop %1$d · %2$s</string>
     <string name="step_progress">%1$d of %2$d stops behind you</string>
     <string name="last_ride_later">We are watching the last ride home</string>
     <string name="last_ride_now">Time to head back</string>
@@ -14,6 +15,8 @@
     <string name="map_size">Map size</string>
     <string name="map_larger">make larger</string>
     <string name="map_smaller">make smaller</string>
+    <string name="map_way_only">Map of the way to the next place</string>
+    <string name="map_route">Purple is the ride, pink is on foot</string>
     <string name="alert_channel">Time to head home</string>
     <string name="alert_off">Notifications are off. We can only tell you when to head home while the app is open</string>
     <string name="turn_on">Turn on</string>
@@ -124,6 +127,7 @@
 
     <!-- Trip -->
     <string name="trip_heading">On the way to stop %1$d</string>
+    <string name="trip_heading_name">Heading for %1$s</string>
     <string name="trip_planned_arrival">You should be there around %1$s</string>
     <string name="trip_buses">Buses stopping nearby: %1$s</string>
     <string name="trip_buses_more">Buses stopping nearby: %1$s and %2$d more</string>
@@ -132,6 +136,16 @@
     <string name="arrival_switched_off">Location is off on this phone. With it on, the place opens when you get there</string>
     <string name="arrival_watching">It opens by itself when you get close</string>
     <string name="arrival_nearby">It is close by. Once you are there, press the button below</string>
+    <string name="route_title">How to get there</string>
+    <string name="route_walk">Walk</string>
+    <string name="route_bus">Bus</string>
+    <string name="route_bus_line">Bus %1$s</string>
+    <string name="route_subway">Subway</string>
+    <string name="route_train">Train</string>
+    <string name="route_board">Get on at %1$s</string>
+    <string name="route_metres">%1$,d m</string>
+    <string name="route_stops">Stops: %1$d</string>
+    <string name="route_headway">every %1$d min</string>
     <string name="trip_skip">Skip</string>
     <string name="trip_skip_title">Skip this stop?</string>
     <string name="trip_skip_text">The tags of the next stop open right away. You cannot come back to this one</string>
@@ -185,4 +199,22 @@
     <string name="summary_stamp">Stamp earned</string>
     <string name="summary_not_visited">Skipped</string>
     <string name="summary_next">Back to start</string>
+    <string name="home_booking">Booking tickets</string>
+    <string name="home_booking_note">Trains and intercity buses are best booked ahead</string>
+    <string name="home_booking_open">Open</string>
+    <string name="booking_title">Booking tickets</string>
+    <string name="booking_headline">When you need a ticket</string>
+    <string name="booking_note">Once you pick a course, it shows the terminal, departure time and fare of the first ride. Book that ride below</string>
+    <string name="booking_train">Trains (KTX, ITX, Mugunghwa)</string>
+    <string name="booking_train_body">Book in the Korail app or on its website. On weekends and holidays they can sell out early</string>
+    <string name="booking_korail">Korail</string>
+    <string name="booking_express">Express buses</string>
+    <string name="booking_express_body">Book in the T-money GO app or on the KOBUS website</string>
+    <string name="booking_kobus">KOBUS</string>
+    <string name="booking_intercity">Intercity buses</string>
+    <string name="booking_intercity_body">Book in the T-money GO app or on a website below. Terminals use different ones, so if a route is missing on one, try the other or the ticket counter</string>
+    <string name="booking_txbus">Intercity bus booking</string>
+    <string name="booking_bustago">Bustago</string>
+    <string name="booking_local">City buses, BRT and subway</string>
+    <string name="booking_local_body">No booking. Tap a transport card as you get on</string>
 </resources>

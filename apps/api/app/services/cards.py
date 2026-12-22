@@ -37,6 +37,24 @@ def safe_title(title: str, region: str, index: int, names: list[str], mode: Reve
     return title
 
 
+def return_leg(check: ValidationResult, inbound: TransitRoute | None):
+    """귀가 교통 구간 (지역 터미널 → 대전). 카드 return_time·여행 return_bus가 함께 쓴다."""
+    if inbound is None:
+        return None
+    moves = [t for t in check.timeline if t.kind == "MOVE"]
+    return next((t for t in reversed(moves) if t.from_id == terminal_key(inbound.from_terminal)
+                 and t.to_id == terminal_key(inbound.to_terminal)), None)
+
+
+def return_bus(check: ValidationResult, inbound: TransitRoute | None) -> dict | None:
+    """계약 ReturnBus. 대전 시내·귀가 교통 정보 없음·귀가 구간 없음이면 None."""
+    leg = return_leg(check, inbound)
+    if leg is None:
+        return None
+    return {"mode": leg.mode or inbound.mode, "from_terminal": inbound.from_terminal,
+            "to_terminal": inbound.to_terminal, "planned_depart_at": _iso(leg.start_at), "fare": inbound.fare}
+
+
 def serialize_card(
     index: int,
     plan: PlanDraft,
@@ -66,10 +84,7 @@ def serialize_card(
     if outbound is not None:
         out_leg = next((t for t in moves if t.from_id == terminal_key(outbound.from_terminal)
                         and t.to_id == terminal_key(outbound.to_terminal)), None)
-    ret_leg = None
-    if inbound is not None:
-        ret_leg = next((t for t in reversed(moves) if t.from_id == terminal_key(inbound.from_terminal)
-                        and t.to_id == terminal_key(inbound.to_terminal)), None)
+    ret_leg = return_leg(check, inbound)
     card.update({
         "cost": {
             "transit": check.cost.transit,

@@ -13,6 +13,7 @@ import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.MissionResult
 import com.taetaeso.mysterytrip.data.model.RegionsResponse
 import com.taetaeso.mysterytrip.data.model.RevealMode
+import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
@@ -68,6 +69,16 @@ class FakeTripApi(
     }
 
     override suspend fun getTrip(code: String): TripPublic = lock.withLock { find(code) }
+
+    /** The examples hold a route to the second step only. */
+    override suspend fun getStepRoute(code: String, seq: Int): StepRoute = lock.withLock {
+        when (find(code).step(seq)) {
+            is TripStep.Locked -> fail("STEP_LOCKED")
+            is TripStep.Revealed -> fail("STEP_NOT_OPEN")
+            is TripStep.Open -> example<StepRoute>("step_route").takeIf { it.seq == seq }
+                ?: example<StepRoute>("step_route_none").copy(seq = seq)
+        }
+    }
 
     override suspend fun arriveStep(code: String, seq: Int, request: ArriveRequest): ArriveResponse =
         lock.withLock {

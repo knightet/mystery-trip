@@ -44,17 +44,21 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * The revealed places on a Kakao map, joined in the order they were visited.
- * Nothing at all while there is no place to show, or when the window is too low for a map and text.
- * @param way drawn as a dotted line
- * @param shopNames whether the map may name shops and sights. Not while the end of the line is still a secret
+ * The revealed places on a Kakao map, joined in the order they were visited, and the way to the next one.
+ * Nothing at all while there is nothing to show, or when the window is too low for a map and text.
+ * @param shopNames whether the map may name shops and sights. Not while the end of the way is still a secret
  *
  * Do not lay anything over its lower edge: the Kakao logo has to stay visible.
  */
 @Composable
-fun PlaceMap(pins: List<Pin>, modifier: Modifier = Modifier, way: Way? = null, shopNames: Boolean = true) {
+fun PlaceMap(
+    pins: List<Pin>,
+    modifier: Modifier = Modifier,
+    lines: Lines = Lines(walked = pins.walked()),
+    shopNames: Boolean = true,
+) {
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    if (pins.isEmpty() || window < 480.dp) return
+    if (pins.isEmpty() && lines.ahead.isEmpty() || window < 480.dp) return
 
     val hasMap = mysteryTripApp().hasMap
     var broken by remember { mutableStateOf(false) }
@@ -69,9 +73,9 @@ fun PlaceMap(pins: List<Pin>, modifier: Modifier = Modifier, way: Way? = null, s
 
     if (hasMap && !broken) {
         val names = pins.joinToString { "${it.seq} ${it.name}" }
-        val description = stringResource(R.string.map_places, names)
+        val description = if (pins.isEmpty()) stringResource(R.string.map_way_only) else stringResource(R.string.map_places, names)
         Box(frame.semantics { contentDescription = description }) {
-            KakaoMapView(pins, way, shopNames, onBroken = { broken = true }, Modifier.fillMaxSize())
+            KakaoMapView(pins, lines, shopNames, onBroken = { broken = true }, Modifier.fillMaxSize())
         }
         if (tallest > Smallest) {
             MapHandle(
@@ -80,9 +84,14 @@ fun PlaceMap(pins: List<Pin>, modifier: Modifier = Modifier, way: Way? = null, s
                 onSwitch = { large -> animate(height.value, (if (large) tallest else Smallest).value) { value, _ -> wanted = value } },
             )
         }
-        if (way != null) {
+        val note = when {
+            lines.ahead.isNotEmpty() -> stringResource(R.string.map_route)
+            lines.dotted != null -> stringResource(R.string.map_way)
+            else -> null
+        }
+        if (note != null) {
             Text(
-                stringResource(R.string.map_way),
+                note,
                 Modifier.padding(horizontal = 18.dp),
                 style = Lettering.note,
                 color = SecretTheme.colors.textSoft,

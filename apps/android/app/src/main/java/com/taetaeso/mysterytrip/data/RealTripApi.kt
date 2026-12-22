@@ -10,6 +10,7 @@ import com.taetaeso.mysterytrip.data.model.HealthResponse
 import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.RegionsResponse
+import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -56,6 +57,7 @@ class RealTripApi(baseUrl: String) : TripApi {
     override suspend fun generateCourses(request: GenerateRequest) = ask { generateCourses(request) }
     override suspend fun createTrip(request: TripCreateRequest) = ask { createTrip(request) }
     override suspend fun getTrip(code: String) = ask { getTrip(code) }
+    override suspend fun getStepRoute(code: String, seq: Int) = ask { getStepRoute(code, seq) }
     override suspend fun arriveStep(code: String, seq: Int, request: ArriveRequest) = ask { arriveStep(code, seq, request) }
 
     override suspend fun submitMission(code: String, seq: Int, request: MissionRequest, photo: ByteArray?) = ask {
@@ -105,6 +107,9 @@ class RealTripApi(baseUrl: String) : TripApi {
 
         @GET("trips/{code}")
         suspend fun getTrip(@Path("code") code: String): TripPublic
+
+        @GET("trips/{code}/steps/{seq}/route")
+        suspend fun getStepRoute(@Path("code") code: String, @Path("seq") seq: Int): StepRoute
 
         @POST("trips/{code}/steps/{seq}/arrive")
         suspend fun arriveStep(@Path("code") code: String, @Path("seq") seq: Int, @Body request: ArriveRequest): ArriveResponse

@@ -1,7 +1,9 @@
 """여행 단계의 키워드 태그·미션 (B9, tags-missions 스킬).
 
-1. 소영 님 app.agent.tags.make_tags_missions(steps, party, lang) (A6)을
+1. 소영 님 app.agent.tags.make_tags_missions(steps, party, lang, forbidden=...) (A6)을
    rules.json tags_timeout_sec 안에 부른다.
+   - steps의 tag_material이 비면 sub_tags를 ' | '로 이어서 넣는다.
+   - forbidden은 {seq: 그 장소 이름 조각}. 함수가 forbidden을 받지 않으면 넘기지 않는다.
 2. 함수가 없거나, 시간이 넘거나, 실패하거나, 그 단계 결과가 비면 장소 풀 재료로 만든 템플릿을 쓴다 (로그만).
 
 템플릿:
@@ -15,6 +17,7 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 import uuid
 from collections.abc import Callable
@@ -53,9 +56,21 @@ def _usable(m: MissionRow) -> bool:
     return m.mission_type != "퀴즈" or (m.answer_verified and bool(m.accepted_answers))
 
 
+def tag_material(place: Place) -> str | None:
+    """A6에 줄 태그 재료. tag_material이 비면 sub_tags(노션 세부 태그)를 ' | '로 이어서 쓴다."""
+    if place.tag_material and place.tag_material.strip():
+        return place.tag_material
+    return " | ".join(t for t in place.sub_tags if t.strip()) or None
+
+
+def forbidden_words(place: Place) -> list[str]:
+    """A6 태그 검사에 넘길 그 장소의 이름 조각 (전체·괄호 앞·첫 낱말). 별칭 꼴은 A6가 다시 쪼갠다."""
+    return sorted(name_parts(place.name))
+
+
 def step_material(seq: int, place: Place) -> StepMaterial:
     return StepMaterial(
-        seq=seq, place_id=place.id, categories=list(place.categories), tag_material=place.tag_material,
+        seq=seq, place_id=place.id, categories=list(place.categories), tag_material=tag_material(place),
         story=place.story,
         missions=[MissionMaterial(type=m.mission_type, prompt_material=m.prompt,
                                   answer=", ".join(m.accepted_answers) if m.accepted_answers else None,
@@ -117,11 +132,21 @@ def _from_agent(got: StepTagsMissions, place: Place) -> tuple[list[str], list[di
     return tags, missions
 
 
-def _call_agent(fn: TagsFn, materials: list[StepMaterial], party: int, lang: str,
-                timeout: float) -> dict[int, StepTagsMissions]:
-    pool = ThreadPoolExecutor(max_workers=1)
+def _accepts_forbidden(fn: TagsFn) -> bool:
+    """fn이 forbidden 인자를 받나 (A6 make_tags_missions는 받고, 예전 꼴의 함수는 안 받는다)."""
     try:
-        raw = pool.submit(fn, materials, party, lang).result(timeout=timeout)
+        params = inspect.signature(fn).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(p.name == "forbidden" or p.kind is inspect.Parameter.VAR_KEYWORD for p in params)
+
+
+def _call_agent(fn: TagsFn, materials: list[StepMaterial], party: int, lang: str,
+                timeout: float, forbidden: dict[int, list[str]] | None = None) -> dict[int, StepTagsMissions]:
+    pool = ThreadPoolExecutor(max_workers=1)
+    kwargs = {"forbidden": forbidden} if forbidden and _accepts_forbidden(fn) else {}
+    try:
+        raw = pool.submit(fn, materials, party, lang, **kwargs).result(timeout=timeout)
         out = {}
         for item in raw or []:
             got = item if isinstance(item, StepTagsMissions) else StepTagsMissions.model_validate(item)
@@ -142,7 +167,9 @@ def build_step_content(places: list[Place], party: int, lang: str = "ko", fn: Ta
     timeout = timeout if timeout is not None else config.rules()["tags_timeout_sec"]
     agent: dict[int, StepTagsMissions] = {}
     if fn is not None:
-        agent = _call_agent(fn, [step_material(i, p) for i, p in enumerate(places, 1)], party, lang, timeout)
+        materials = [step_material(i, p) for i, p in enumerate(places, 1)]
+        forbidden = {i: forbidden_words(p) for i, p in enumerate(places, 1)}
+        agent = _call_agent(fn, materials, party, lang, timeout, forbidden)
     out = []
     for seq, place in enumerate(places, 1):
         tags, missions = _from_agent(agent[seq], place) if seq in agent else ([], [])

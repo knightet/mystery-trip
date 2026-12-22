@@ -125,6 +125,22 @@ def test_missing_terminal_file_is_empty(tmp_path):
     assert load_terminal_points(tmp_path / "none.csv") == {}
 
 
+def test_repo_terminal_file_has_official_points():
+    """data/terminals.csv(커밋됨): 지역 '가는 편' 도착 터미널 좌표. 공공데이터 출처·확인일이 있다."""
+    import csv
+
+    from app.transit.loader import TERMINALS_CSV
+
+    pts = load_terminal_points()
+    names = ("공주종합버스터미널", "청주시외버스터미널", "부여시외버스터미널")
+    assert {f"terminal:{n}" for n in names} <= set(pts)
+    for lat, lng in pts.values():
+        assert 35.5 < lat < 37.5 and 126 < lng < 128.5  # 충청권, [위도, 경도]
+    with TERMINALS_CSV.open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            assert row["source"].startswith("https://") and row["checked_at"], row["name"]
+
+
 # ---------- 시외 (seed) ----------
 
 
