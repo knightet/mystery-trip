@@ -542,6 +542,28 @@ components:
         fare:
           type: integer
           minimum: 0
+        booking_sites:
+          type: array
+          description: |
+            이 차표를 미리 살 수 있는 공식 예매처 (출발 터미널·역 + 교통수단 기준, config/booking.json).
+            공식 페이지에서 확인한 곳만 준다. 빈 목록이면 앱은 링크 없이 '터미널·역 매표소에서 구매'로 안내한다.
+            키가 없어도 빈 목록과 같은 뜻이다 (이 칸을 넣기 전 서버 응답과 호환).
+          items:
+            $ref: '#/components/schemas/BookingSite'
+    BookingSite:
+      type: object
+      additionalProperties: false
+      description: 공식 예매처. 키 이름이 site_name인 것은 장소 이름(name)과 헷갈리지 않게 하려는 것이다 (PARTIAL 카드 검사)
+      required: [site_name, url]
+      properties:
+        site_name:
+          type: string
+          examples: [티머니 시외버스 통합예매]
+        url:
+          type: string
+          format: uri
+          pattern: '^https://'
+          examples: ['https://txbus.t-money.co.kr/']
     CourseCardBase:
       type: object
       description: 세 공개 방식 공통 칸. 장소 관련 칸은 CourseCardFull / Partial / Random에서만.
@@ -592,7 +614,10 @@ components:
           $ref: '#/components/schemas/DateTimeKst'
         booking_recommended:
           type: boolean
-          description: 12/20 결정 대기 (점검표 2-3)
+          description: |
+            대전 → 지역 첫 차(outbound_bus.mode)가 config/booking.json booking_modes(시외버스·고속버스·KTX·열차)면 true.
+            기획서 8장 '사전 예매 권장'. 앱은 출발 전 화면에 '미리 예매하세요' + 차편 시각·요금 + outbound_bus.booking_sites 링크를 보여 준다.
+            대전 시내 코스·BRT는 false.
         risk_flags:
           type: array
           description: 12/20 결정 대기. 예 LONG_HEADWAY
