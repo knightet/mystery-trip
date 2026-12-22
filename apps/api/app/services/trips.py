@@ -433,6 +433,77 @@ def step_route(deps: TripDeps, code: str, seq: int) -> dict:
     return serialize_route(step, result, trip.reveal_mode)
 
 
+def _first_bus_depart(deps: TripDeps, trip: TripRecord, from_terminal: str) -> datetime | None:
+    """코스를 만들 때 검증한 타임라인에서 첫 차(대전 쪽 터미널·역에서 떠나는 이동)의 출발 시각."""
+    from app.validator.engine import terminal_key
+
+    gen = deps.trips.generation(trip.generation_id) or {}
+    checks = gen.get("checks") or []
+    if trip.plan_index >= len(checks):
+        return None
+    timeline = ValidationResult.model_validate(checks[trip.plan_index]).timeline
+    key = terminal_key(from_terminal)
+    return next((t.start_at for t in timeline if t.kind == "MOVE" and t.from_id == key), None)
+
+
+def departure_route(deps: TripDeps, code: str, query: str | None = None,
+                    origin: tuple[float, float] | None = None) -> dict:
+    """POST .../departure-route (12/22). 대전 안 출발지 → 첫 차 타는 곳, 대전 시내 코스는 1번 장소.
+
+    출발지(검색어·좌표)와 카카오 검색 결과는 저장하지 않고 로그에도 남기지 않는다. 응답을 만든 뒤 버린다.
+    """
+    from datetime import timedelta
+
+    from app.transit.route import straight_m
+    from app.validator.engine import terminal_key
+    from app.validator.loader import OUT, pick_route
+
+    trip = _load(deps, code)
+    first = _step(trip, 1)
+    rules = config.rules()
+    out = pick_route(deps.places.transit_routes(trip.region), OUT)
+    if out is not None:  # 지역 코스: 대전 쪽 첫 차 타는 곳
+        to_terminal = out.from_terminal
+        dest = deps.terminal_points.get(terminal_key(out.from_terminal))
+        depart = _first_bus_depart(deps, trip, out.from_terminal)
+        arrive_by = depart - timedelta(minutes=rules["departure_buffer_min"]) if depart else None
+    else:  # 대전 시내 코스: 1번 장소 (이름은 주지 않는다)
+        if first.status != "OPEN":
+            raise ApiError("STEP_NOT_OPEN", f"{trip_ref(trip.share_code)} seq=1 {first.status}")
+        to_terminal = None
+        has = first.lat is not None and first.lng is not None
+        dest = (float(first.lat), float(first.lng)) if has else None
+        arrive_by = first.planned_arrive_at
+
+    origin_name = None
+    if query is not None:
+        hit, why = deps.route.find_place(query) if deps.route is not None else (None, "NO_KEY")
+        origin, origin_name = (hit.point, hit.name) if hit else (None, None)
+    else:
+        why = None
+
+    if why is not None:
+        result = RouteResult.none(why)
+    elif dest is None:
+        result = RouteResult.none("NO_COORDS")
+    elif straight_m(origin, dest) > rules["departure_max_km"] * 1000:
+        result = RouteResult.none("TOO_FAR")
+    elif deps.route is None:
+        result = RouteResult.none("NO_KEY")
+    else:
+        result = deps.route.find(origin, dest)
+
+    # 정류장·노선 글자의 1번 장소 이름은 ○로 가린다 (FULL 여행은 이미 보이므로 그대로, #96)
+    out_body = serialize_route(first, result, trip.reveal_mode)
+    del out_body["seq"]
+    leave_by = (arrive_by - timedelta(minutes=result.total_minutes)
+                if result.available and arrive_by is not None and result.total_minutes is not None else None)
+    out_body.update(origin_name=origin_name, to_terminal=to_terminal,
+                    arrive_by=arrive_by.astimezone(KST).isoformat() if arrive_by else None,
+                    leave_by=leave_by.astimezone(KST).isoformat() if leave_by else None)
+    return out_body
+
+
 def summary(deps: TripDeps, code: str) -> dict:
     trip = _load(deps, code)
     if trip.status != "FINISHED" and now_kst() < trip.leave_last_place_by:
