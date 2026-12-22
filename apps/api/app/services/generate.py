@@ -26,6 +26,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 from agent_io import GenerateRequest, PlanDraft, PlanResult, PlanStop
@@ -38,7 +39,8 @@ from app.repo.examples import ExampleRepo
 from app.services.cards import serialize_card
 from app.services.tools import CourseTools, _as_repo, build_tools, snapshot
 from app.timetable import ride_window
-from app.validator.engine import TravelFn
+from app.validator.engine import TravelFn, earliest_departure, latest_arrival
+from app.validator.rides import HUB, plan_rides
 
 log = logging.getLogger(__name__)
 
@@ -155,6 +157,55 @@ def _check_request(request: GenerateRequest) -> None:
         raise ApiError("VALIDATION_ERROR", "return_by <= depart_after")
     if start.date() != request.trip_date:
         raise ApiError("VALIDATION_ERROR", "depart_after 날짜가 trip_date와 다름")
+    known = config.enabled_regions()
+    if request.start_region not in known or request.end_region not in known:
+        raise ApiError("VALIDATION_ERROR", "start_region·end_region이 config/regions.json에 없음")
+
+
+def _record_request(request: GenerateRequest) -> dict:
+    """generations에 남길 요청. 고른 출발·도착 위치의 좌표는 뺀다 (사용자 위치 저장 금지, AGENTS.md)."""
+    return json.loads(request.model_dump_json(exclude={"start_point", "end_point"}))
+
+
+def _round_trip_from_hub(request: GenerateRequest) -> bool:
+    """예전과 같은 요청: 대전에서 떠나 대전으로, 위치는 고르지 않음."""
+    if request.start_point or request.end_point:
+        return False
+    return request.start_region == request.end_region == HUB
+
+
+def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list[str]) -> list[str]:
+    """출발·도착 위치에서 하루에 다녀올 수 있는 지역만 (순서는 그대로).
+
+    대전 밖에서 떠나면 갈아타느라 시간·차비가 더 든다. 될 수 없는 지역을 AI에 맡겨 시간을 쓰지 않게
+    차편, 남는 시간(장소 수 × 가장 짧게 머무는 시간), 차비를 먼저 보고, 규칙 조합기로 코스 3개가 나오는
+    지역만 남긴다 (0.1초쯤). 그런 지역이 없으면 앞의 조건만 맞는 지역을 그대로 준다."""
+    from app.services.stub_planner import stub_generate_courses
+
+    row = next(r for r in config.load("intensity.json")["intensities"] if r["code"] == request.intensity)
+    need = timedelta(minutes=row["place_count"] * row["stay_min_low"])
+    out, sure = [], []
+    for region in regions:
+        rides = plan_rides(snap.transit_routes, request.start_region, region, request.end_region)
+        if not rides.complete:
+            continue
+        fare = sum(r.fare or 0 for r in [*rides.going, *rides.returning])
+        tools = build_tools(snap, request, region=region, travel=deps.travel)
+        start, end = _window(tools.data)
+        if rides.outbound:
+            start += timedelta(minutes=rides.outbound.minutes or 0)
+        if rides.inbound:
+            end -= timedelta(minutes=rides.inbound.minutes or 0)
+        if end - start >= need and fare <= request.budget_per_person:
+            out.append(region)
+            if stub_generate_courses(request, tools).ok:
+                sure.append(region)
+    return sure or out
+
+
+def _window(data) -> tuple[datetime, datetime]:
+    """코스 지역으로 가는 차의 출발 ~ 코스 지역에서 오는 차의 도착."""
+    return ride_window(earliest_departure(data), latest_arrival(data), data.outbound, data.inbound)
 
 
 def _run_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools,
@@ -231,10 +282,18 @@ def _for_ai(request: GenerateRequest, tools: CourseTools) -> tuple[GenerateReque
 
     고른 시각만 주면 AI가 버스를 기다리는 시간을 몰라 긴 코스를 내고, 고치다가 시간 제한을 넘긴다.
     검증(tools.data)과 후보 목록은 사용자가 고른 시각 그대로다."""
-    start, end = ride_window(request.depart_after, request.return_by, tools.data.outbound, tools.data.inbound)
-    if (start, end) == (request.depart_after, request.return_by):
+    data = tools.data
+    if _round_trip_from_hub(request):
+        start, end = ride_window(request.depart_after, request.return_by, data.outbound, data.inbound)
+        change = {"depart_after": start, "return_by": end}
+    else:
+        # AI에는 코스 지역으로 가는 차를 타는 지역만 알린다 (갈아타면 대전). 고른 위치의 좌표는 보내지 않는다
+        start, end = _window(data)
+        change = {"depart_after": start, "return_by": end, "start_point": None, "end_point": None,
+                  "start_region": HUB if data.first else request.start_region}
+    asked = request.model_copy(update=change)
+    if asked == request:
         return request, tools
-    asked = request.model_copy(update={"depart_after": start, "return_by": end})
     return asked, replace(tools, request=asked)  # list_candidates가 같은 후보를 돌려주게
 
 
@@ -292,7 +351,7 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     rules = config.rules()
     timeout = deps.timeout_sec if deps.timeout_sec is not None else rules["generate_timeout_sec"]
     _check_request(request)
-    row: dict = {"request": json.loads(request.model_dump_json()), "seed": request.seed,
+    row: dict = {"request": _record_request(request), "seed": request.seed,
                  "model": os.getenv("LLM_MODEL") if deps.pipeline_name == "agent" else deps.pipeline_name}
 
     def fail(code: str, detail: str, **fmt) -> ApiError:
@@ -311,6 +370,11 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         regions = region_order(snap, request.seed, rules)
     except NoRegionAvailable as e:
         raise fail("NO_COURSE", str(e)) from e
+    if not _round_trip_from_hub(request):
+        regions = _reachable(deps, request, snap, regions)
+        if not regions:
+            way = f"{request.start_region} → {request.end_region}"
+            raise fail("NO_COURSE", f"{way}: 다녀올 수 있는 지역이 없다")
     pattern, slots = card_regions(regions, request.seed, CARD_COUNT)
     log.info("모자 지역: %s %s", pattern, slots)
 
@@ -359,7 +423,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         if failed:  # 한 묶음이라도 끝내 못 채우면 응답은 NO_COURSE라 더 해 볼 필요가 없다
             break
         pending = retry
-    if timed_out or ai_down:  # 오류 화면 대신 준비된 코스를 준다
+    # 오류 화면 대신 준비된 코스를 준다. 대전 밖 출발은 갈 수 있는 지역이 적어 바꿔 볼 지역이 모자랄 때도
+    if timed_out or ai_down or not _round_trip_from_hub(request):
         for g in want:
             if g in done:
                 continue
@@ -370,8 +435,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
                 spare.remove(o.region)
             done[g] = (o.picked, o.tools)
             fallback = True
-            log.warning("%s: %s 준비된 코스로 채움", o.region,
-                        f"시간 제한 {timeout}s 안에 AI 코스를 못 받아" if timed_out else "AI가 답하지 않아")
+            why = f"시간 제한 {timeout}s 안에 AI 코스를 못 받아" if timed_out else "AI가 코스를 못 채워"
+            log.warning("%s: %s 준비된 코스로 채움", o.region, why)
     row["region"] = ",".join(dict.fromkeys(t.region for _, t in done.values())) or regions[0]
     if timed_out and not done:
         row.update(attempts=attempts, fallback=fallback)
@@ -387,7 +452,7 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     ordered = [(*queues[g].pop(0), done[g][1]) for g in slots]
     places = {p.id: p for p in snap.places(verified_only=False)}
     cards = [serialize_card(i, plan, check, request.reveal_mode, places, t.data.outbound, t.data.inbound,
-                            request.lang)
+                            request.lang, first=t.data.first, last=t.data.last)
              for i, (plan, check, t) in enumerate(ordered)]
     row.update(plans=_dump(p for p, _, _ in ordered), checks=_dump(c for _, c, _ in ordered),
                attempts=attempts, fallback=fallback, duration_ms=int((time.monotonic() - t0) * 1000))

@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun CoursesScreen(onBack: () -> Unit, onLeave: (tripCode: String) -> Unit) {
     val app = mysteryTripApp()
-    val model = viewModel { CoursesViewModel(app.planner, app.tripApi, app.diary) }
+    val model = viewModel { CoursesViewModel(app.planner, app.tripApi, app.diary, app.bases) }
     val offer = model.offer
 
     LaunchedEffect(offer == null) { if (offer == null) onBack() }

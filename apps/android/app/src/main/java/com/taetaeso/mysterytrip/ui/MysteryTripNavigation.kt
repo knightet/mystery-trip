@@ -59,6 +59,7 @@ private fun Screens(diary: TripDiary, wayHome: String?, onWayHomeShown: () -> Un
     // The server no longer knows this trip. An earlier one being gone says nothing about the one going on.
     val loseTrip: (String) -> Unit = { code ->
         app.ways.forget(code)
+        app.bases.forget(code)
         if (code == diary.code) {
             app.returnAlert.forget()
             scope.launch { diary.clear() }

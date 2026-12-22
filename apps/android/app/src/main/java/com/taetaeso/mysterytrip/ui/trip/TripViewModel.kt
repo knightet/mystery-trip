@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.taetaeso.mysterytrip.alert.ReturnAlert
+import com.taetaeso.mysterytrip.data.Base
+import com.taetaeso.mysterytrip.data.BaseMemory
 import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.TripDiary
@@ -41,6 +43,7 @@ class TripViewModel(
     private val arrivalRadius: Int,
     val code: String,
     private val ways: WayMemory = WayMemory(),
+    private val bases: BaseMemory = BaseMemory(),
 ) : ViewModel() {
 
     enum class Work { NONE, LOADING, MOVING_ON, SENDING }
@@ -91,7 +94,15 @@ class TripViewModel(
     /** The way to follow now: from where the traveller asked, or else from the last place. */
     val wayAhead: StepRoute? get() = wayFromHere?.takeIf { it.available } ?: trip?.heading?.let { routes[it.seq] }
 
-    /** The way from where the traveller starts. It is kept only while the screen is open. */
+    /** Where the trip starts, as chosen before it was made or on this screen. Null once the app has been closed. */
+    val start: Base? get() = bases.start(code)
+    private var askedFromStart = false
+
+    /** Why there is no way to lead along to the first ride from where the phone is. */
+    var guideRefused by mutableStateOf<DepartureRoute?>(null)
+        private set
+
+    /** The way from [start]. It is kept only while the screen is open. */
     var departure by mutableStateOf<DepartureRoute?>(null)
         private set
     var departureFailure by mutableStateOf<Failure?>(null)
@@ -296,18 +307,35 @@ class TripViewModel(
         startGuide(now.goal, here)
     }
 
-    /** Asks the way from [from] to the first ride. Neither is written anywhere. */
+    /** Another place to start from, in the region the trip starts in. */
+    fun startFrom(base: Base) {
+        bases.keep(code, start = base)
+        departure = null
+        findFromStart()
+    }
+
+    fun findFromStart() {
+        start?.request?.let { findDeparture(it) }
+    }
+
+    /**
+     * Asks the way from [from] to the first ride. Neither is written anywhere.
+     *
+     * @param guidedFrom where the phone is, to lead along the answer from there. [departure] stays as it is
+     */
     fun findDeparture(from: DepartureRouteRequest, guidedFrom: Position? = null) {
         if (findingDeparture) return
         val seq = trip?.heading?.seq
         val again = guide != null
         findingDeparture = true
         departureFailure = null
+        guideRefused = null
         viewModelScope.launch {
             departureFailure = attempt {
                 val answer = api.getDepartureRoute(code, from)
-                departure = answer
-                if (guidedFrom != null && seq != null && answer.available) lead(Goal.TERMINAL, seq, Track(answer.legs), guidedFrom, again)
+                if (guidedFrom == null) departure = answer
+                else if (!answer.available) guideRefused = answer
+                else if (seq != null) lead(Goal.TERMINAL, seq, Track(answer.legs), guidedFrom, again)
             }
             findingDeparture = false
         }
@@ -359,6 +387,10 @@ class TripViewModel(
     private fun findRoute() {
         val now = trip ?: return
         val seq = now.heading?.seq ?: return
+        if (now.finishedSteps == 0 && !askedFromStart) {
+            askedFromStart = true
+            findFromStart()
+        }
         if (seq == askedFor) return
         askedFor = seq
         viewModelScope.launch {

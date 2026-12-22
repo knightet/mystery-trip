@@ -108,6 +108,19 @@ def return_bus(check: ValidationResult, inbound: TransitRoute | None) -> dict | 
             "fare": fare_at(inbound, leg.start_at)}
 
 
+def ride_list(check: ValidationResult, routes: list[TransitRoute]) -> list[dict]:
+    """계약 Ride 목록: 타는 순서대로 (갈아타면 두 번). 카드·여행의 outbound_rides·return_rides가 함께 쓴다."""
+    out = []
+    for r in routes:
+        a, b = terminal_key(r.from_terminal), terminal_key(r.to_terminal)
+        leg = next((t for t in check.timeline if t.kind == "MOVE" and t.from_id == a and t.to_id == b), None)
+        if leg is not None:
+            out.append({"mode": leg.mode or r.mode, "from_terminal": r.from_terminal,
+                        "to_terminal": r.to_terminal, "depart_at": _iso(leg.start_at),
+                        "arrive_at": _iso(leg.end_at), "fare": fare_at(r, leg.start_at)})
+    return out
+
+
 def serialize_card(
     index: int,
     plan: PlanDraft,
@@ -117,8 +130,11 @@ def serialize_card(
     outbound: TransitRoute | None = None,
     inbound: TransitRoute | None = None,
     lang: str = "ko",
+    first: TransitRoute | None = None,
+    last: TransitRoute | None = None,
 ) -> dict:
     """계약 CourseCard (openapi). check는 이 plan의 통과한 ValidationResult.
+    first·last는 대전에서 갈아탈 때만 있다 (validator/rides.py). 카드의 첫 차는 맨 먼저 타는 차다.
     영어(lang=en)면 장소 이름은 '영어 · 한국어'다 (shown_name)."""
     stops = [(i, s, places[s.place_id]) for i, s in enumerate(plan.stops, start=1)]
     names = [p.name for _, _, p in stops]
@@ -139,7 +155,11 @@ def serialize_card(
     tl = check.timeline
     moves = [t for t in tl if t.kind == "MOVE"]
     ret_leg = return_leg(check, inbound)
-    out_bus = _with_booking(outbound_bus(check, outbound), booking)
+    going = [r for r in (first, outbound) if r is not None]
+    returning = [r for r in (inbound, last) if r is not None]
+    board = going[0] if going else None
+    out_bus = _with_booking(outbound_bus(check, board), booking)
+    outbound_rides = ride_list(check, going)
     card.update({
         "cost": {
             "transit": check.cost.transit,
@@ -149,12 +169,14 @@ def serialize_card(
         },
         "duration_min": int((tl[-1].end_at - tl[0].start_at).total_seconds() // 60) if tl else 0,
         # 대전 시내 코스는 출발역 데이터가 없어 '대전 시내'로 둔다 (제안)
-        "depart_terminal": outbound.from_terminal if outbound else f"{plan.region} 시내",
+        "depart_terminal": board.from_terminal if board else f"{plan.region} 시내",
         "outbound_bus": out_bus,
+        "outbound_rides": outbound_rides,
+        "return_rides": ride_list(check, returning),
         "return_time": _iso(ret_leg.start_at) if ret_leg is not None else None,
         "leave_last_place_by": _iso(check.leave_last_place_by),
         "return_alert_at": _iso(check.return_alert_at),
-        "booking_recommended": out_bus is not None and needs_booking(out_bus["mode"], booking),
+        "booking_recommended": any(needs_booking(r["mode"], booking) for r in outbound_rides),
         "risk_flags": [],  # 12/20 결정 대기
         "transit_is_estimate": any(t.is_estimate for t in moves),
     })

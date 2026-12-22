@@ -33,7 +33,7 @@ data class StepRoute(
 class StepRouteRequest(val lat: Double, val lng: Double)
 
 /**
- * Where the traveller starts: what they typed (at most [MAX_QUERY] letters), or where the phone is. Only one of
+ * One spot, where the traveller starts or wants to go: what they typed (at most [MAX_QUERY] letters), or where the phone is. Only one of
  * the two is sent. The server finds the way and forgets it.
  */
 @Serializable
@@ -42,6 +42,9 @@ data class DepartureRouteRequest(
     val lat: Double? = null,
     val lng: Double? = null,
 ) {
+    /** Without what is in it, so that it cannot end up in a message by accident. */
+    override fun toString() = "DepartureRouteRequest"
+
     companion object {
         const val MAX_QUERY = 60
 
@@ -51,8 +54,8 @@ data class DepartureRouteRequest(
 }
 
 /**
- * From where the traveller starts in Daejeon to the first ride out ([toTerminal]), or to the first place of a trip
- * inside Daejeon, which it does not name. Shown once and never stored, like [StepRoute].
+ * From where the traveller starts to the first ride ([toTerminal]), or to the first place of a trip without rides,
+ * which it does not name. Shown once and never stored, like [StepRoute].
  *
  * @param originName the place the server found for what was typed, so the traveller can check it
  * @param arriveBy be there by then
@@ -71,7 +74,10 @@ data class DepartureRoute(
     @SerialName("to_terminal") val toTerminal: String?,
     @SerialName("arrive_by") val arriveBy: ServerTime?,
     @SerialName("leave_by") val leaveBy: ServerTime?,
-)
+) {
+    /** Only a guess at the time. Its path is a straight line. */
+    val isEstimate: Boolean get() = provider == "ESTIMATE"
+}
 
 @Serializable
 enum class RouteMode { WALK, BUS, SUBWAY, TRAIN }

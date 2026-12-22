@@ -293,18 +293,18 @@ paths:
     post:
       tags: [trips]
       operationId: getDepartureRoute
-      summary: 대전 안 출발지에서 첫 차 타는 곳(또는 1번 장소)까지 길 안내
+      summary: 출발지에서 첫 차 타는 곳(또는 1번 장소)까지 길 안내
       description: |
-        여행 첫 화면 '어디서 출발해요?' (12/22 이태희). 출발지는 대전 안만 받는다 (기획서: 출발지는 대전 고정).
-        - 출발지는 둘 중 하나: query(장소 이름·주소 글자. 서버가 카카오 로컬 키워드 검색으로 대전 안 첫 결과를 고른다)
+        여행 첫 화면 (12/22 이태희). 출발지는 여행의 출발 지역(start_region, 기본 대전) 안만 받는다.
+        - 출발지는 둘 중 하나: query(장소 이름·주소 글자. 서버가 카카오 로컬 키워드 검색으로 출발 지역 안 첫 결과를 고른다)
           또는 lat·lng(앱이 휴대폰 현재 위치를 보낼 때).
         - 받은 출발지(글자·좌표)와 카카오 검색 결과는 저장하지 않고 로그에도 남기지 않는다 (AGENTS.md: 사용자 위치 저장 금지).
           길 안내를 만든 뒤 버린다. 위치를 URL에 넣지 않으려고 POST 본문으로 받는다.
-        - 도착점: 지역 코스는 대전 쪽 첫 차 타는 곳(그 지역 '가는 편' from_terminal 좌표, data/terminals.csv).
-          대전 시내 코스는 1번 장소 (1번 단계가 OPEN일 때만. 아니면 409 STEP_NOT_OPEN). 이때 장소 이름은 주지 않고
+        - 도착점: 맨 먼저 타는 차의 타는 곳(outbound_rides[0].from_terminal 좌표, data/terminals.csv).
+          출발 지역 안에서만 도는 코스는 1번 장소 (1번 단계가 OPEN일 때만. 아니면 409 STEP_NOT_OPEN). 이때 장소 이름은 주지 않고
           정류장·노선 글자의 장소 이름은 ○로 가린다 (StepRoute와 같은 serialize_route 규칙).
         - 길 안내는 GET .../steps/{seq}/route와 같은 카카오 대중교통·도보 경로다 (하루 한도 kakao_route_daily_cap, 저장 안 함).
-        - 출발점과 도착점 직선거리가 departure_max_km보다 멀면 대전 밖으로 보고 available=false, TOO_FAR.
+        - 출발점과 도착점 직선거리가 departure_max_km보다 멀면 출발 지역 밖으로 보고 available=false, TOO_FAR.
         - 키가 없거나, 검색 결과가 없거나, 카카오 오류면 오류 대신 200 + available=false.
       requestBody:
         required: true
@@ -323,6 +323,65 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /trips/{code}/return-route:
+    parameters:
+      - $ref: '#/components/parameters/ShareCode'
+    post:
+      tags: [trips]
+      operationId: getReturnRoute
+      summary: 돌아오는 차에서 내린 곳에서 고른 도착 위치까지 길 안내
+      description: |
+        귀가 화면 (12/22 이태희). 도착 위치는 departure-route의 출발지와 같은 모양으로 받고, 똑같이 저장·로그하지 않는다.
+        - 떠나는 곳: return_rides의 마지막 차 to_terminal. 타고 오는 차가 없는 코스는 마지막으로 도착한 장소 (아직 없으면 NO_ORIGIN).
+        - query는 도착 지역(end_region) 안의 첫 결과를 고른다. 없으면 PLACE_NOT_FOUND.
+        - 직선거리가 departure_max_km보다 멀면 TOO_FAR. 안내가 없으면 오류 대신 200 + available=false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartureRouteRequest'
+      responses:
+        '200':
+          description: 돌아가는 길 안내 (없으면 available=false, legs=[])
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnRoute'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /base-places:
+    post:
+      tags: [courses]
+      operationId: findBasePlaces
+      summary: 출발·도착 위치로 고를 곳 찾기
+      description: |
+        여행 조건 화면 (12/22 이태희). 장소 이름·주소(query) 또는 휴대폰 위치(lat·lng)를 보내면 고를 수 있는 곳을 돌려준다.
+        - region이 null인 곳은 아직 다루지 않는 지역이라 앱에서 고를 수 없다. 고를 수 있는 곳이 앞에 온다.
+        - 받은 글자·좌표와 카카오 검색 결과는 저장하지 않고 로그에도 남기지 않는다. 앱도 여행하는 동안만 들고 있는다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartureRouteRequest'
+      responses:
+        '200':
+          description: 찾은 곳 (없으면 빈 목록 + reason)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BasePlacesResponse'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '500':
@@ -561,6 +620,16 @@ components:
           type: integer
         lang:
           $ref: '#/components/schemas/Lang'
+        start_region:
+          description: 출발 지역 (12/22). 안 보내면 대전. depart_after는 start_point(없으면 첫 차 타는 곳)를 떠날 수 있는 시각
+          $ref: '#/components/schemas/RegionName'
+        end_region:
+          description: 돌아올 지역. 안 보내면 출발 지역과 같다. return_by는 end_point(없으면 마지막 차에서 내리는 곳)에 닿을 시각
+          $ref: '#/components/schemas/RegionName'
+        start_point:
+          $ref: '#/components/schemas/MapPoint'
+        end_point:
+          $ref: '#/components/schemas/MapPoint'
       anyOf:
         - properties:
             male_count:
@@ -569,6 +638,73 @@ components:
             female_count:
               minimum: 1
 
+    MapPoint:
+      type: object
+      additionalProperties: false
+      required: [lat, lng]
+      description: 고른 출발·도착 위치. 이동 시간을 계산하는 동안만 쓰고 저장·로그하지 않는다 (코스 기록에서도 뺀다)
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+    BasePlace:
+      type: object
+      additionalProperties: false
+      required: [name, address, region, lat, lng]
+      properties:
+        name:
+          type: string
+          description: 장소 이름. 휴대폰 위치로 찾았으면 동네 주소
+        address:
+          type: string
+        region:
+          description: 속한 지역. 아직 다루지 않는 지역이면 null (고를 수 없음)
+          oneOf:
+            - $ref: '#/components/schemas/RegionName'
+            - type: 'null'
+        lat:
+          type: number
+        lng:
+          type: number
+    BasePlacesResponse:
+      type: object
+      additionalProperties: false
+      required: [places]
+      properties:
+        reason:
+          type: string
+          enum: [NO_KEY, LIMIT, UPSTREAM_ERROR, NOT_FOUND]
+          description: places가 비었을 때만
+        places:
+          type: array
+          items:
+            $ref: '#/components/schemas/BasePlace'
+    Ride:
+      type: object
+      additionalProperties: false
+      description: 시외 이동 한 번. 대전이 아닌 두 지역 사이는 대전에서 갈아타서 두 번이다
+      required: [mode, from_terminal, to_terminal, depart_at, arrive_at, fare]
+      properties:
+        mode:
+          type: string
+          examples: [시외버스]
+        from_terminal:
+          type: string
+        to_terminal:
+          type: string
+        depart_at:
+          $ref: '#/components/schemas/DateTimeKst'
+        arrive_at:
+          $ref: '#/components/schemas/DateTimeKst'
+        fare:
+          type: [integer, 'null']
+          minimum: 0
+          description: 1인 요금. 모르면 null
     CardPlace:
       type: object
       additionalProperties: false
@@ -710,6 +846,18 @@ components:
           oneOf:
             - $ref: '#/components/schemas/OutboundBus'
             - type: 'null'
+        outbound_rides:
+          type: array
+          description: |
+            가는 차를 타는 순서대로 (12/22). 0~2개. 첫 번째가 outbound_bus와 같은 차다.
+            출발 지역 안에서만 도는 코스는 빈 목록. 키가 없으면 outbound_bus만 본다 (이 칸을 넣기 전 서버 응답과 호환).
+          items:
+            $ref: '#/components/schemas/Ride'
+        return_rides:
+          type: array
+          description: 돌아오는 차를 타는 순서대로. 0~2개. 도착 지역 안에서만 도는 코스는 빈 목록
+          items:
+            $ref: '#/components/schemas/Ride'
         return_time:
           description: 귀가 교통 출발 시각. 대전 시내 코스는 null
           type: [string, 'null']
@@ -1058,7 +1206,7 @@ components:
               type: string
               minLength: 1
               maxLength: 60
-              description: 대전 안 장소 이름이나 주소 (예 '충남대학교', '둔산동 시청')
+              description: 장소 이름이나 주소 (예 '충남대학교', '둔산동 시청')
               examples: [충남대학교]
         - type: object
           additionalProperties: false
@@ -1076,7 +1224,7 @@ components:
       type: object
       additionalProperties: false
       description: |
-        대전 안 출발지 → 첫 차 타는 곳(지역 코스) 또는 1번 장소(대전 시내 코스) 길 안내.
+        출발지 → 첫 차 타는 곳, 출발 지역 안에서만 도는 코스는 1번 장소까지 길 안내.
         available=false이면 legs는 [], total_minutes·fare·leave_by는 null이고 reason이 있다.
       required: [available, provider, attribution, total_minutes, fare, legs, origin_name, to_terminal, arrive_by,
                  leave_by]
@@ -1087,8 +1235,8 @@ components:
           type: string
           enum: [NO_KEY, NO_COORDS, NOT_FOUND, LIMIT, UPSTREAM_ERROR, ORIGIN_NOT_FOUND, TOO_FAR]
           description: |
-            available=false일 때만. StepRoute 값에 더해 ORIGIN_NOT_FOUND 검색어로 대전 안 장소를 못 찾음,
-            TOO_FAR 출발지가 대전 밖(직선 departure_max_km 초과). NO_COORDS는 도착점(터미널·장소) 좌표 없음
+            available=false일 때만. StepRoute 값에 더해 ORIGIN_NOT_FOUND 검색어로 출발 지역 안 장소를 못 찾음,
+            TOO_FAR 출발지가 출발 지역 밖(직선 departure_max_km 초과). NO_COORDS는 도착점(터미널·장소) 좌표 없음
         provider:
           type: string
           enum: [KAKAO, ESTIMATE, NONE]
@@ -1120,6 +1268,49 @@ components:
             - type: 'null'
         leave_by:
           description: 출발지에서 늦어도 떠날 시각 = arrive_by − total_minutes. 길 안내가 없거나 arrive_by가 null이면 null
+          oneOf:
+            - $ref: '#/components/schemas/DateTimeKst'
+            - type: 'null'
+    ReturnRoute:
+      type: object
+      additionalProperties: false
+      description: 돌아오는 차에서 내린 곳 → 고른 도착 위치. available=false이면 legs는 [], total_minutes·fare·arrive_at은 null
+      required: [available, provider, attribution, total_minutes, fare, legs, dest_name, from_terminal, depart_at,
+                 arrive_at]
+      properties:
+        available:
+          type: boolean
+        reason:
+          type: string
+          enum: [NO_KEY, NO_COORDS, NO_ORIGIN, NOT_FOUND, LIMIT, UPSTREAM_ERROR, PLACE_NOT_FOUND, TOO_FAR]
+        provider:
+          type: string
+          enum: [KAKAO, ESTIMATE, NONE]
+        attribution:
+          type: [string, 'null']
+        total_minutes:
+          type: [integer, 'null']
+          minimum: 0
+        fare:
+          type: [integer, 'null']
+          minimum: 0
+        legs:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteLeg'
+        dest_name:
+          type: [string, 'null']
+          description: query로 찾은 곳 이름 (화면 확인용, 저장 안 함). lat·lng로 보냈으면 null
+        from_terminal:
+          type: [string, 'null']
+          description: 돌아오는 차에서 내리는 곳. 마지막 장소에서 떠나면 null
+        depart_at:
+          description: 그 차가 닿는 시각. 마지막 장소에서 떠나면 null
+          oneOf:
+            - $ref: '#/components/schemas/DateTimeKst'
+            - type: 'null'
+        arrive_at:
+          description: 도착 위치에 닿는 시각 = depart_at + total_minutes
           oneOf:
             - $ref: '#/components/schemas/DateTimeKst'
             - type: 'null'
@@ -1182,6 +1373,24 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ReturnBus'
             - type: 'null'
+        outbound_rides:
+          type: array
+          description: |
+            가는 차를 타는 순서대로 (12/22). 0~2개. 첫 번째가 outbound_bus와 같은 차다.
+            출발 지역 안에서만 도는 코스는 빈 목록. 키가 없으면 outbound_bus만 본다 (이 칸을 넣기 전 서버 응답과 호환).
+          items:
+            $ref: '#/components/schemas/Ride'
+        return_rides:
+          type: array
+          description: 돌아오는 차를 타는 순서대로. 0~2개. 도착 지역 안에서만 도는 코스는 빈 목록
+          items:
+            $ref: '#/components/schemas/Ride'
+        start_region:
+          description: 고른 출발 지역. 키가 없으면 대전
+          $ref: '#/components/schemas/RegionName'
+        end_region:
+          description: 고른 돌아올 지역. 키가 없으면 대전
+          $ref: '#/components/schemas/RegionName'
       # B9-3: PARTIAL·RANDOM이면 잠긴·열린 단계에 name 키가 없어야 한다
       if:
         properties:

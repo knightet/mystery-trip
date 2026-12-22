@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.taetaeso.mysterytrip.data.BaseMemory
 import com.taetaeso.mysterytrip.data.CoursePlanner
 import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.TripApi
@@ -18,6 +19,7 @@ class CoursesViewModel(
     private val planner: CoursePlanner,
     private val api: TripApi,
     private val diary: TripDiary,
+    private val bases: BaseMemory = BaseMemory(),
 ) : ViewModel() {
 
     enum class Work { NONE, REDRAWING, LEAVING }
@@ -69,6 +71,7 @@ class CoursesViewModel(
         val card = shown?.let(offer.cards::get) ?: return
         working(Work.LEAVING) {
             val created = api.createTrip(TripCreateRequest(offer.generationId, card.index, offer.revealMode))
+            bases.keep(created.shareCode, planner.start, planner.end)
             diary.begin(created.shareCode, card)
             tripCode = created.shareCode
         }

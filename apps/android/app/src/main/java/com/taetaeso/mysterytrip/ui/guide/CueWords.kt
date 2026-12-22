@@ -7,8 +7,22 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.ui.trip.name
 import kotlin.math.roundToInt
 
-/** @param headline what to do. @param detail what comes after it, or more about it */
-class CueWords(val headline: String, val detail: String?) {
+/**
+ * The voice says [headline] and [detail]. The screen shows the same in pieces to be read at a glance.
+ *
+ * @param headline what to do
+ * @param detail what comes after it, or more about it
+ * @param distance until then, in large letters
+ * @param action what to do, without the distance
+ * @param next what comes after it, below
+ */
+class CueWords(
+    val headline: String,
+    val detail: String?,
+    val distance: String? = null,
+    val action: String = headline,
+    val next: String? = detail,
+) {
     val spoken: String get() = listOfNotNull(headline, detail).joinToString(". ")
 }
 
@@ -38,12 +52,28 @@ val Cue.icon: Int
     get() = when (this) {
         is Cue.Turn -> when {
             near == Near.LATER -> R.drawable.ic_ahead
-            side == Side.LEFT -> R.drawable.ic_turn_left
-            side == Side.RIGHT -> R.drawable.ic_turn_right
-            else -> R.drawable.ic_turn_back
+            else -> side.icon
         }
-        is Cue.WalkToStop, is Cue.Finish -> R.drawable.ic_ahead
+        is Cue.WalkToStop -> R.drawable.ic_walk
+        is Cue.Finish -> R.drawable.ic_flag
         is Cue.Board, is Cue.Ride, is Cue.GetOff -> R.drawable.ic_ride
+    }
+
+/** Beside what comes after. Null when the words are only more about the same thing. */
+@get:DrawableRes
+val Cue.nextIcon: Int?
+    get() = when (this) {
+        is Cue.Turn -> side.icon.takeIf { near == Near.LATER }
+        is Cue.WalkToStop -> R.drawable.ic_ride
+        else -> null
+    }
+
+@get:DrawableRes
+private val Side.icon: Int
+    get() = when (this) {
+        Side.LEFT -> R.drawable.ic_turn_left
+        Side.RIGHT -> R.drawable.ic_turn_right
+        Side.BACK -> R.drawable.ic_turn_back
     }
 
 /** @param end what to call the end of the way: never by its name while that is a secret */
@@ -59,13 +89,17 @@ fun Cue.words(end: String): CueWords = when (this) {
         )
         when (near) {
             Near.NOW -> CueWords(turn.replaceFirstChar(Char::uppercase), null)
-            Near.SOON -> CueWords(stringResource(R.string.guide_in, far(metres), turn), null)
-            Near.LATER -> CueWords(stringResource(R.string.guide_straight, far(metres)), stringResource(R.string.guide_then, turn))
+            Near.SOON -> CueWords(stringResource(R.string.guide_in, far(metres), turn), null, far(metres), turn.replaceFirstChar(Char::uppercase))
+            Near.LATER -> CueWords(
+                stringResource(R.string.guide_straight, far(metres)), stringResource(R.string.guide_then, turn), far(metres), stringResource(R.string.guide_go_straight),
+            )
         }
     }
     is Cue.WalkToStop -> CueWords(
         stringResource(R.string.guide_to_stop, far(metres)),
         ride.boardStop?.let { stringResource(R.string.guide_board_at, it, ride.name()) } ?: stringResource(R.string.guide_board, ride.name()),
+        far(metres),
+        stringResource(R.string.guide_walk_to_stop),
     )
     is Cue.Board -> CueWords(
         stringResource(R.string.guide_board, ride.name()),
@@ -78,11 +112,13 @@ fun Cue.words(end: String): CueWords = when (this) {
     is Cue.Ride -> CueWords(
         stringResource(R.string.guide_riding, ride.name()),
         stringResource(R.string.guide_until_off, far(metres)),
+        far(metres),
+        next = stringResource(R.string.guide_off_after),
     )
-    is Cue.GetOff -> CueWords(stringResource(R.string.guide_get_off), stringResource(R.string.guide_until_off, far(metres)))
+    is Cue.GetOff -> CueWords(stringResource(R.string.guide_get_off), stringResource(R.string.guide_until_off, far(metres)), far(metres), next = null)
     is Cue.Finish ->
         if (near == Near.NOW) CueWords(stringResource(R.string.guide_there), stringResource(R.string.guide_there_detail))
-        else CueWords(stringResource(R.string.guide_to_end, end, far(metres)), null)
+        else CueWords(stringResource(R.string.guide_to_end, end, far(metres)), null, far(metres), stringResource(R.string.guide_until_end, end))
 }
 
 /** Rounded, as nobody can tell 137 metres from 140. */

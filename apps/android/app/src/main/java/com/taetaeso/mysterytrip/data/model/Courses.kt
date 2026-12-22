@@ -21,6 +21,10 @@ data class GenerateRequest(
     @SerialName("reveal_mode") val revealMode: RevealMode,
     val seed: Int? = null,
     val lang: String = "ko",
+    @SerialName("start_region") val startRegion: String? = null,
+    @SerialName("end_region") val endRegion: String? = null,
+    @SerialName("start_point") val startPoint: MapPoint? = null,
+    @SerialName("end_point") val endPoint: MapPoint? = null,
 )
 
 @Serializable
@@ -48,6 +52,8 @@ data class CourseCard(
     @SerialName("duration_min") val durationMin: Int,
     @SerialName("depart_terminal") val departTerminal: String,
     @SerialName("outbound_bus") val outboundBus: OutboundBus?,
+    @SerialName("outbound_rides") val outboundRides: List<Ride>? = null,
+    @SerialName("return_rides") val returnRides: List<Ride>? = null,
     @SerialName("return_time") val returnTime: ServerTime?,
     @SerialName("leave_last_place_by") val leaveLastPlaceBy: ServerTime,
     @SerialName("return_alert_at") val returnAlertAt: ServerTime,

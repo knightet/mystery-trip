@@ -47,15 +47,12 @@ import com.taetaeso.mysterytrip.ui.map.showsPlaces
 import com.taetaeso.mysterytrip.ui.map.watchFinger
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.FrameBody
-import com.taetaeso.mysterytrip.ui.parts.FrameButtons
 import com.taetaeso.mysterytrip.ui.parts.HomeButton
 import com.taetaeso.mysterytrip.ui.parts.KeywordTags
 import com.taetaeso.mysterytrip.ui.parts.LastRideBanner
 import com.taetaeso.mysterytrip.ui.parts.LockedCard
-import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.NumberBadge
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
-import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.StepBar
 import com.taetaeso.mysterytrip.ui.parts.WaitingScreen
 import com.taetaeso.mysterytrip.ui.parts.isPast
@@ -63,7 +60,6 @@ import com.taetaeso.mysterytrip.ui.theme.Day
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.Night
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
-import com.taetaeso.mysterytrip.ui.trip.TripViewModel.Work
 import kotlin.math.floor
 import kotlinx.coroutines.launch
 
@@ -71,7 +67,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit, onGone: () -> Unit, onHome: () -> Unit) {
     val app = mysteryTripApp()
-    val model = viewModel { TripViewModel(app.tripApi, app.diary, app.returnAlert, app.catalog.arrivalRadius, code, app.ways) }
+    val model = viewModel { TripViewModel(app.tripApi, app.diary, app.returnAlert, app.catalog.arrivalRadius, code, app.ways, app.bases) }
     val trip = model.trip
     val place = model.place
     val guide = model.guide
@@ -138,7 +134,6 @@ private const val MOST_BUSES = 4
 private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Unit, onHome: () -> Unit) {
     val heading = trip.heading ?: return
     var asking by rememberSaveable { mutableStateOf(false) }
-    val idle = model.work == Work.NONE
     val past = trip.behind
     val pager = rememberPagerState(initialPage = past.size) { past.size + 1 }
     val scope = rememberCoroutineScope()
@@ -157,13 +152,11 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
             .safeDrawingPadding(),
     ) {
         HomeButton(onHome, Modifier.padding(start = 18.dp, top = 4.dp, bottom = 4.dp))
-        PlaceMap(
-            trip.pins,
-            lines = trip.lines(model.routes, model.wayFromHere),
-            shopNames = trip.showsPlaces,
-            here = model.here,
-            size = map,
-        )
+        // Until the first ride leaves, the way to follow is the one to it. A trip without rides has only that one.
+        val toStart = model.departure?.takeIf { it.available && !it.isEstimate && trip.finishedSteps == 0 && stageNow(trip.ridesOut) == 0 }
+        val lines = if (toStart != null && model.wayFromHere?.available != true) trip.lines(model.routes, toStart.legs)
+        else trip.lines(model.routes, model.wayFromHere)
+        PlaceMap(trip.pins, lines = lines, shopNames = trip.showsPlaces, here = model.here, size = map)
         // Stays while the pages below turn, and follows the finger: full up to the place looked back at.
         StepBar(
             total = trip.steps.size,
@@ -186,10 +179,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
             if (step != null) PastPlace(step, model.notes[step.seq], model, onBack = { show(past.size) })
             else Heading(model, trip, heading, onWayHome, onPast = { seq -> show(past.indexOfFirst { it.seq == seq }) })
         }
-        FrameButtons {
-            SideButton(stringResource(R.string.trip_skip), { asking = true }, enabled = idle)
-            MainButton(stringResource(R.string.trip_arrived), model::arrive, Modifier.weight(1f), enabled = idle)
-        }
+        GoButtons(model, trip, onSkip = { asking = true })
     }
 
     if (asking) {
@@ -248,15 +238,9 @@ private fun Heading(
             Text(stringResource(R.string.past_hint), style = Lettering.note, color = SecretTheme.colors.textSoft)
         }
         KeywordTags(heading.tags)
-        // Out of Daejeon first; the way to the first place starts where that ride ends.
-        if (trip.finishedSteps == 0) {
-            trip.outboundBus?.let { RideCard(it) }
-            model.course?.bookAhead()?.let { BookAhead(it) }
-            DepartureCard(model)
-        }
         // The route names the bus to take, so the others are only of use without one.
-        if (model.wayAhead == null) Buses(heading.busNumbers)
-        RouteCard(model)
+        if (model.wayAhead == null && model.departure?.available != true) Buses(heading.busNumbers)
+        if (trip.finishedSteps == 0) JourneyCard(model, trip) else RouteCard(model)
         if (heading.lat != null && heading.lng != null) ArrivalWatch(model)
         FailureText(model.failure)
         LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)

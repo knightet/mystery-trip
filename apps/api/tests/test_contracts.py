@@ -41,6 +41,11 @@ API_EXAMPLES = {
     "step_route_request.json": "StepRouteRequest",
     "departure_route.json": "DepartureRoute",
     "departure_route_none.json": "DepartureRoute",
+    "trip_public_rides.json": "TripPublic",
+    "base_places.json": "BasePlacesResponse",
+    "base_places_none.json": "BasePlacesResponse",
+    "return_route.json": "ReturnRoute",
+    "generate_request_places.json": "GenerateRequest",
     "error.json": "Error",
 }
 

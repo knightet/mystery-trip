@@ -63,6 +63,9 @@ class TripRecord:
     finished_at: datetime | None = None
     lang: str = "ko"  # 코스를 만들 때 고른 언어 (generations.request)
     id: str | None = None
+    # 고른 출발·도착 지역 (generations.request). 지역 이름만 있고 고른 위치의 좌표는 어디에도 남기지 않는다
+    start_region: str = "대전"
+    end_region: str = "대전"
 
     def step(self, seq: int) -> StepRecord | None:
         return next((s for s in self.steps if s.seq == seq), None)
@@ -155,7 +158,9 @@ class PgTripRepo:
             t = conn.execute(
                 # 지역은 고른 모자(plans[plan_index])의 지역. 모자마다 지역이 다를 수 있다 (12/22)
                 "select t.*, coalesce(g.plans -> t.plan_index ->> 'region', g.region) as region,"
-                " coalesce(g.request ->> 'lang', 'ko') as lang"
+                " coalesce(g.request ->> 'lang', 'ko') as lang,"
+                " coalesce(g.request ->> 'start_region', '대전') as start_region,"
+                " coalesce(g.request ->> 'end_region', '대전') as end_region"
                 " from trips t join generations g on g.id = t.generation_id"
                 " where t.share_code = %s", [share_code]).fetchone()
             if t is None:
@@ -179,7 +184,7 @@ class PgTripRepo:
             male_count=t["male_count"], female_count=t["female_count"], region=t["region"],
             status=t["status"], current_seq=t["current_seq"], leave_last_place_by=t["leave_last_place_by"],
             return_alert_at=t["return_alert_at"], finished_at=t["finished_at"], steps=steps,
-            lang=t["lang"])
+            lang=t["lang"], start_region=t["start_region"], end_region=t["end_region"])
 
     def update(self, trip):
         sets = ", ".join(f"{c} = %s" for c in self.STEP_STATE)

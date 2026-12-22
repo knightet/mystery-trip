@@ -26,7 +26,8 @@ from agent_io import (
 from app.clock import KST
 from app.opening import HolidayCalendar, Window, day_status
 from app.repo.places import Holiday, Place, TransitRoute
-from app.timetable import runs_on
+from app.timetable import Run, runs_on
+from app.validator.rides import END, START
 
 TravelFn = Callable[[str, str, datetime], TravelLeg]
 
@@ -60,10 +61,12 @@ class ValidationData:
     holidays: list[Holiday]
     travel: TravelFn  # B6 get_travel
     rules: dict
-    outbound: TransitRoute | None = None  # 대전 → 지역 (대전 지역은 없음)
-    inbound: TransitRoute | None = None  # 지역 → 대전
+    outbound: TransitRoute | None = None  # 코스 지역에 닿는 차 (출발 지역과 같으면 없음)
+    inbound: TransitRoute | None = None  # 코스 지역을 떠나는 차 (돌아올 지역과 같으면 없음)
     candidate_ids: set[str] | None = None  # list_candidates 결과. None이면 검증완료·지역만 본다
     notes: list[str] = field(default_factory=list)
+    first: TransitRoute | None = None  # 갈아탈 때만: 출발 지역 → 대전 (outbound 앞)
+    last: TransitRoute | None = None  # 갈아탈 때만: 대전 → 돌아올 지역 (inbound 뒤)
 
 
 def terminal_key(name: str) -> str:
@@ -150,7 +153,7 @@ class _Run:
         except TravelUnavailable as e:
             self.fail(
                 "TRAVEL",
-                to_id if not to_id.startswith("terminal:") else from_id,
+                next((i for i in (to_id, from_id) if not i.startswith(("terminal:", "point:"))), None),
                 f"{self.name(from_id)}에서 {self.name(to_id)}까지 이동 시간을 구할 수 없다({e}), "
                 "다른 장소로 바꾸기",
                 "REPLACE_PLACE",
@@ -244,52 +247,73 @@ class _Run:
         )
         return end
 
+    # ------------------------------------------------------------ 시외 이동
+    def ride(self, route: TransitRoute, now: datetime) -> datetime:
+        """now부터 탈 수 있는 첫 차를 탄다. 도착 시각을 돌려준다."""
+        depart = now
+        runs = runs_on(route, self.day)
+        run = next((r for r in runs if r.depart >= now), None)  # 시각표가 있으면 실제로 탈 수 있는 첫 차
+        last = runs[-1].depart.time() if runs else route.last_departure
+        next_day = route.last_departure_next_day and not runs
+        if run is not None:
+            depart = run.depart
+        elif not runs and route.first_departure and depart < _at(self.day, route.first_departure):
+            depart = _at(self.day, route.first_departure)
+        if last and not next_day and depart > _at(self.day, last):
+            self.fail(
+                "TRAVEL",
+                None,
+                f"출발 가능 시각 {_hm(now)}이 {route.from_terminal} 막차 "
+                f"{last:%H:%M}보다 늦다, 출발 시각을 앞당기기",
+                "START_EARLIER",
+            )
+        arrive = run.arrive if run is not None else depart + timedelta(minutes=route.minutes or 0)
+        self.board(route, depart, arrive, run)
+        return arrive
+
+    def board(self, route: TransitRoute, depart: datetime, arrive: datetime, run: Run | None) -> None:
+        """차 한 번을 일정과 비용에 넣는다."""
+        guess = route.minutes is None
+        self.timeline.append(
+            TimelineItem(
+                kind="MOVE",
+                from_id=terminal_key(route.from_terminal),
+                to_id=terminal_key(route.to_terminal),
+                mode=route.mode,
+                start_at=depart,
+                end_at=arrive,
+                is_estimate=guess,
+            )
+        )
+        fare = run.fare if run is not None else route.fare
+        self.transit += fare or 0
+        self.estimate |= guess or route.fare_is_estimate or fare is None
+
+    def change(self, a: TransitRoute, b: TransitRoute, now: datetime) -> datetime:
+        """a에서 내려 b를 타러 간다. b를 탈 수 있는 시각을 돌려준다."""
+        if a.to_terminal != b.from_terminal:
+            now = self.move(terminal_key(a.to_terminal), terminal_key(b.from_terminal), now) or now
+        return now + timedelta(minutes=self.rules["transfer_buffer_min"])
+
     # ------------------------------------------------------------ 전체
     def run(self) -> ValidationResult:
         rules, req = self.rules, self.req
         pids = self.check_pool()
         stays = {s.place_id: s.stay_min for s in self.plan.stops}
         now = req.depart_after.astimezone(KST)
-        here: str | None = None
+        # 고른 출발 위치가 있으면 거기서 첫 차 타는 곳(또는 1번 장소)까지 가는 시간부터 센다
+        here: str | None = START if req.start_point is not None else None
 
         out = self.data.outbound
-        if out is not None:  # 대전 → 지역 시외 이동
-            depart = now
-            runs = runs_on(out, self.day)
-            ride = next((r for r in runs if r.depart >= now), None)  # 시각표가 있으면 실제로 탈 수 있는 첫 차
-            last = runs[-1].depart.time() if runs else out.last_departure
-            next_day = out.last_departure_next_day and not runs
-            if ride is not None:
-                depart = ride.depart
-            elif not runs and out.first_departure and depart < _at(self.day, out.first_departure):
-                depart = _at(self.day, out.first_departure)
-            if last and not next_day and depart > _at(self.day, last):
-                self.fail(
-                    "TRAVEL",
-                    None,
-                    f"출발 가능 시각 {_hm(now)}이 {out.from_terminal} 막차 "
-                    f"{last:%H:%M}보다 늦다, 출발 시각을 앞당기기",
-                    "START_EARLIER",
-                )
-            minutes = out.minutes or 0
-            if out.minutes is None:
-                self.estimate = True
-            arrive = ride.arrive if ride is not None else depart + timedelta(minutes=minutes)
-            self.timeline.append(
-                TimelineItem(
-                    kind="MOVE",
-                    from_id=terminal_key(out.from_terminal),
-                    to_id=terminal_key(out.to_terminal),
-                    mode=out.mode,
-                    start_at=depart,
-                    end_at=arrive,
-                    is_estimate=out.minutes is None,
-                )
-            )
-            fare = ride.fare if ride is not None else out.fare
-            self.transit += fare or 0
-            self.estimate |= out.fare_is_estimate or fare is None
-            now = arrive + timedelta(minutes=rules["transfer_buffer_min"])  # 환승 여유
+        if out is not None:
+            board = self.data.first or out
+            if here is not None:
+                now = self.move(here, terminal_key(board.from_terminal), now) or now
+                now += timedelta(minutes=rules["departure_buffer_min"])
+            if self.data.first is not None:  # 출발 지역 → 대전, 대전에서 갈아타기
+                now = self.ride(self.data.first, now)
+                now = self.change(self.data.first, out, now)
+            now = self.ride(out, now) + timedelta(minutes=rules["transfer_buffer_min"])  # 환승 여유
             here = terminal_key(out.to_terminal)
 
         for pid in pids:
@@ -309,7 +333,8 @@ class _Run:
         rules, req = self.rules, self.req
         buffer = timedelta(minutes=rules["return_buffer_min"])
         inb = self.data.inbound
-        return_by = req.return_by.astimezone(KST)
+        # 고른 도착 위치까지 가는 시간과 대전에서 갈아탈 시간을 뺀, 지역에서 타고 온 차가 닿아야 하는 시각
+        return_by = latest_arrival(self.data)
         to_term = timedelta(0)
 
         if inb is not None:
@@ -347,20 +372,14 @@ class _Run:
                     to_term = got - now
                     at_terminal = got
             bus = next((r for r in in_time or runs if r.depart >= at_terminal + board), None)
-            fare = bus.fare if bus is not None else inb.fare
-            self.timeline.append(
-                TimelineItem(
-                    kind="MOVE",
-                    from_id=term,
-                    to_id=terminal_key(inb.to_terminal),
-                    mode=inb.mode,
-                    start_at=bus.depart if bus is not None else at_terminal,
-                    end_at=bus.arrive if bus is not None else at_terminal + ride_td,
-                    is_estimate=inb.minutes is None,
-                )
-            )
-            self.transit += fare or 0
-            self.estimate |= inb.fare_is_estimate or fare is None
+            off = bus.arrive if bus is not None else at_terminal + ride_td
+            self.board(inb, bus.depart if bus is not None else at_terminal, off, bus)
+            final = inb
+            if self.data.last is not None:  # 대전에서 갈아타고 돌아올 지역으로
+                final = self.data.last
+                off = self.ride(final, self.change(inb, final, off))
+            if req.end_point is not None:
+                self.move(terminal_key(final.to_terminal), END, off)
             if at_terminal > deadline or (runs and not in_time):
                 self.fail(
                     "RETURN",
@@ -371,13 +390,17 @@ class _Run:
                 )
         else:
             deadline = return_by
-            if self.data.outbound is not None:
+            if self.data.outbound is not None and req.end_region != self.data.region:
                 self.data.notes.append(f"{self.data.region} 오는 편 교통 정보가 없어 귀가 시각만 봤다")
+            if req.end_point is not None and here is not None:  # 마지막 장소 → 고른 도착 위치
+                got = self.move(here, END, now)
+                if got is not None:
+                    to_term, now = got - now, got
             if now > deadline:
                 self.fail(
                     "RETURN",
                     None,
-                    f"마지막 장소를 {_hm(now)}에 떠나 귀가 시각 {_hm(return_by)}을 넘긴다, "
+                    f"마지막 장소를 {_hm(now - to_term)}에 떠나 귀가 시각 {_hm(return_by)}을 넘긴다, "
                     "장소 하나를 빼거나 머무는 시간 줄이기",
                     "DROP_PLACE",
                 )
@@ -416,6 +439,57 @@ class _Run:
             leave_last_place_by=leave_by,
             return_alert_at=leave_by - lead,
         )
+
+
+def _minutes(data: ValidationData, a: str, b: str, at: datetime) -> timedelta:
+    """a에서 b까지 걸리는 시간. 구할 수 없으면 0 (그 이동은 검증이 TRAVEL 실패로 알린다)."""
+    if a == b:
+        return timedelta(0)
+    try:
+        leg = data.travel(a, b, at)
+    except TravelUnavailable:
+        return timedelta(0)
+    return leg.arrive_at - leg.depart_at
+
+
+def _change_time(data: ValidationData, a: TransitRoute, b: TransitRoute, at: datetime) -> timedelta:
+    walk = _minutes(data, terminal_key(a.to_terminal), terminal_key(b.from_terminal), at)
+    return walk + timedelta(minutes=data.rules["transfer_buffer_min"])
+
+
+def latest_arrival(data: ValidationData) -> datetime:
+    """코스 지역에서 타고 온 차(inbound)가 늦어도 닿아야 하는 시각.
+
+    대전에서 떠나 대전으로 돌아오고 도착 위치를 고르지 않았으면 귀가 시각 그대로다."""
+    req, last = data.request, data.last
+    by = req.return_by.astimezone(KST)
+    final = last or data.inbound
+    if final is not None and req.end_point is not None:
+        by -= _minutes(data, terminal_key(final.to_terminal), END, by)
+    if last is None or data.inbound is None:
+        return by
+    in_time = [r for r in runs_on(last, req.trip_date) if r.arrive <= by]
+    leave = in_time[-1].depart if in_time else by - timedelta(minutes=last.minutes or 0)
+    if last.last_departure and not in_time:
+        day = req.trip_date + timedelta(days=1 if last.last_departure_next_day else 0)
+        leave = min(leave, _at(day, last.last_departure))
+    return leave - _change_time(data, data.inbound, last, leave)
+
+
+def earliest_departure(data: ValidationData) -> datetime:
+    """코스 지역으로 가는 차(outbound)를 가장 빨리 탈 수 있는 시각. 차를 안 타면 코스를 시작하는 시각."""
+    req, first, out = data.request, data.first, data.outbound
+    at = req.depart_after.astimezone(KST)
+    if out is None:
+        return at
+    if req.start_point is not None:
+        at += _minutes(data, START, terminal_key((first or out).from_terminal), at)
+        at += timedelta(minutes=data.rules["departure_buffer_min"])
+    if first is None:
+        return at
+    run = next((r for r in runs_on(first, req.trip_date) if r.depart >= at), None)
+    off = run.arrive if run is not None else at + timedelta(minutes=first.minutes or 0)
+    return off + _change_time(data, first, out, off)
 
 
 def validate(plan: PlanDraft, data: ValidationData) -> ValidationResult:

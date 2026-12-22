@@ -13,7 +13,7 @@ DB는 만들 때 한 번만 읽고(장소·공휴일·교통편) 그 뒤로는 �
 from __future__ import annotations
 
 from contextlib import nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from agent_io import Candidate, GenerateRequest, PlanDraft, TravelLeg, ValidationResult
@@ -23,6 +23,7 @@ from app.candidates import CandidateResult, choose_region, list_candidates
 from app.repo.places import FakePlaceRepo, PgPlaceRepo, PlaceRepo, get_place_repo
 from app.validator import ValidationData, load_validation_data, validate
 from app.validator.engine import TravelFn
+from app.validator.rides import END, START
 
 
 @dataclass
@@ -63,6 +64,16 @@ def snapshot(repo: PlaceRepo) -> FakePlaceRepo:
     return FakePlaceRepo(repo.places(verified_only=False), repo.holidays(), repo.transit_routes())
 
 
+def _with_points(travel: TravelFn, request: GenerateRequest) -> TravelFn:
+    """고른 출발·도착 위치의 좌표를 이동 시간 계산에 더한다. 이 요청의 도구 안에만 있고 저장하지 않는다."""
+    from app.transit.service import TravelService
+
+    chosen = {k: (p.lat, p.lng) for k, p in ((START, request.start_point), (END, request.end_point)) if p}
+    if not chosen or not isinstance(travel, TravelService):
+        return travel
+    return replace(travel, points={**travel.points, **chosen})
+
+
 def build_tools(conn, request: GenerateRequest, *, region: str | None = None,
                 travel: TravelFn | None = None) -> CourseTools:
     """region이 없으면 decisions.md '지역 고르기' 기본안 (DEMO_REGION → 켜진 지역 중 seed).
@@ -74,6 +85,7 @@ def build_tools(conn, request: GenerateRequest, *, region: str | None = None,
         from app.transit import build_travel_service
 
         travel = build_travel_service(snap)
+    travel = _with_points(travel, request)
     data = load_validation_data(snap, request, region, travel,
                                 candidate_ids={c.place_id for c in cands.candidates})
     return CourseTools(request=request, region=region, repo=snap, candidates=cands, travel=travel, data=data)

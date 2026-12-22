@@ -30,6 +30,13 @@ class _Model(BaseModel):
 # ---------- 요청 ----------
 
 
+class MapPoint(_Model):
+    """고른 출발·도착 위치의 좌표. 요청을 처리하는 동안만 쓰고 저장·로그하지 않는다."""
+
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+
+
 class GenerateRequest(_Model):
     """POST /courses/generate 요청과 같은 칸 (contract_draft 2-1). 지역·테마는 없다."""
 
@@ -43,6 +50,17 @@ class GenerateRequest(_Model):
     reveal_mode: RevealMode
     seed: int | None = None
     lang: Lang = "ko"
+    # 출발·도착 (12/22). 지역 이름은 config/regions.json name_ko. 안 보내면 예전처럼 대전 출발·대전 도착
+    start_region: str = "대전"
+    end_region: str | None = None  # 안 보내면 출발 지역과 같다 (아래에서 채운다)
+    start_point: MapPoint | None = None
+    end_point: MapPoint | None = None
+
+    @model_validator(mode="after")
+    def _end_like_start(self) -> GenerateRequest:
+        if self.end_region is None:
+            self.end_region = self.start_region
+        return self
 
     @model_validator(mode="after")
     def _party_not_empty(self) -> GenerateRequest:

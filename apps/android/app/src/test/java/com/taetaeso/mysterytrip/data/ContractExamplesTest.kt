@@ -3,6 +3,7 @@ package com.taetaeso.mysterytrip.data
 import com.taetaeso.mysterytrip.data.model.ApiError
 import com.taetaeso.mysterytrip.data.model.ArriveRequest
 import com.taetaeso.mysterytrip.data.model.ArriveResponse
+import com.taetaeso.mysterytrip.data.model.BasePlaces
 import com.taetaeso.mysterytrip.data.model.ContractJson
 import com.taetaeso.mysterytrip.data.model.DepartureRoute
 import com.taetaeso.mysterytrip.data.model.GenerateRequest
@@ -12,6 +13,7 @@ import com.taetaeso.mysterytrip.data.model.MissionAction
 import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.RegionsResponse
+import com.taetaeso.mysterytrip.data.model.ReturnRoute
 import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.StepRouteRequest
@@ -65,6 +67,11 @@ class ContractExamplesTest {
             "step_route_none" to parse<StepRoute>("step_route_none"),
             "departure_route" to parse<DepartureRoute>("departure_route"),
             "departure_route_none" to parse<DepartureRoute>("departure_route_none"),
+            "base_places" to parse<BasePlaces>("base_places"),
+            "base_places_none" to parse<BasePlaces>("base_places_none"),
+            "generate_request_places" to parse<GenerateRequest>("generate_request_places"),
+            "return_route" to parse<ReturnRoute>("return_route"),
+            "trip_public_rides" to parse<TripPublic>("trip_public_rides"),
             "trip_summary" to parse<TripSummary>("trip_summary"),
             "error" to parse<ApiError>("error"),
         )
@@ -182,6 +189,19 @@ class ContractExamplesTest {
         assertEquals("11:00", trip.outboundBus?.arriveAt?.inSeoul())
         assertEquals("16:20", trip.returnBus?.plannedDepartAt?.inSeoul())
         assertNull("a fare the server does not know", trip.returnBus?.fare)
+    }
+
+    @Test
+    fun `a trip that changes in Daejeon lists every ride in order`() {
+        val trip = parse<TripPublic>("trip_public_rides")
+        assertEquals(listOf("대전복합터미널", "부여시외버스터미널"), trip.ridesOut.map { it.toTerminal })
+        assertEquals(listOf("부여시외버스터미널"), trip.ridesHome.map { it.fromTerminal })
+        assertEquals("공주" to "대전", trip.startRegion to trip.endRegion)
+
+        val older = trip.copy(outboundRides = null, returnRides = null)
+        assertEquals(trip.ridesOut.take(1), older.ridesOut)
+        assertEquals("16:30", older.ridesHome.single().departAt.inSeoul())
+        assertNull(older.ridesHome.single().arriveAt)
     }
 
     @Test

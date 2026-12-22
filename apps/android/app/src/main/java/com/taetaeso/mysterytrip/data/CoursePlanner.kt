@@ -34,6 +34,9 @@ class CoursePlanner(private val api: TripApi) {
 
     val hasWish: Boolean get() = wish != null
 
+    val start: Base get() = wish?.start ?: Base.Usual
+    val end: Base get() = wish?.end ?: start
+
     private companion object {
         const val REDRAWS = 3
     }

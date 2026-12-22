@@ -1,0 +1,87 @@
+{
+  "share_code": "K7QF2M9X",
+  "trip_date": "2026-12-28",
+  "reveal_mode": "FULL",
+  "region": "부여",
+  "status": "IN_PROGRESS",
+  "current_seq": 1,
+  "stamps": 0,
+  "steps": [
+    {
+      "seq": 1,
+      "status": "OPEN",
+      "name": "소제동 철도관사촌(솔랑시울길)",
+      "tags": [
+        "근대 골목·건축",
+        "포토스팟",
+        "분위기 카페"
+      ],
+      "planned_arrive_at": "2026-12-28T10:15:00+09:00",
+      "lat": null,
+      "lng": null,
+      "bus_numbers": [
+        "2",
+        "30",
+        "33-1",
+        "102"
+      ]
+    },
+    {
+      "seq": 2,
+      "status": "LOCKED",
+      "name": "성심당 본점"
+    },
+    {
+      "seq": 3,
+      "status": "LOCKED",
+      "name": "보문산 등산(보운대 전망대·보문산성)"
+    }
+  ],
+  "leave_last_place_by": "2026-12-28T17:15:00+09:00",
+  "return_alert_at": "2026-12-28T16:45:00+09:00",
+  "outbound_bus": {
+    "mode": "시외버스",
+    "from_terminal": "공주종합버스터미널",
+    "to_terminal": "대전복합터미널",
+    "depart_at": "2026-12-28T08:00:00+09:00",
+    "arrive_at": "2026-12-28T09:00:00+09:00",
+    "fare": 6100
+  },
+  "return_bus": {
+    "mode": "시외버스",
+    "from_terminal": "부여시외버스터미널",
+    "to_terminal": "대전서남부터미널",
+    "planned_depart_at": "2026-12-28T16:30:00+09:00",
+    "fare": 9600
+  },
+  "outbound_rides": [
+    {
+      "mode": "시외버스",
+      "from_terminal": "공주종합버스터미널",
+      "to_terminal": "대전복합터미널",
+      "depart_at": "2026-12-28T08:00:00+09:00",
+      "arrive_at": "2026-12-28T09:00:00+09:00",
+      "fare": 6100
+    },
+    {
+      "mode": "시외버스",
+      "from_terminal": "대전서남부터미널",
+      "to_terminal": "부여시외버스터미널",
+      "depart_at": "2026-12-28T10:10:00+09:00",
+      "arrive_at": "2026-12-28T11:37:00+09:00",
+      "fare": 9600
+    }
+  ],
+  "return_rides": [
+    {
+      "mode": "시외버스",
+      "from_terminal": "부여시외버스터미널",
+      "to_terminal": "대전서남부터미널",
+      "depart_at": "2026-12-28T16:30:00+09:00",
+      "arrive_at": "2026-12-28T17:57:00+09:00",
+      "fare": 9600
+    }
+  ],
+  "start_region": "공주",
+  "end_region": "대전"
+}

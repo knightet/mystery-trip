@@ -5,6 +5,7 @@
 순서:
 1. 같은 곳이면 0분.
 2. 터미널 ↔ 터미널: transit_routes(seed)에서만 읽는다. API로 부르지 않는다.
+   표에 없는 쌍은 대전 안에서 갈아타는 길이다: 두 터미널 좌표로 거리 추정.
 3. demo_legs.json에 있는 구간이면 travel_cache → (없으면) TMAP. 하루 상한을 넘었거나 실패하면 거리 추정.
 4. 그 밖은 좌표 거리 추정. 터미널 좌표가 없으면 terminal_access_min 추정.
 카카오 대중교통은 서버에서 부르지 않는다 (앱 화면에서 실시간).
@@ -75,6 +76,8 @@ class TravelService:
     def _route_leg(self, from_id: str, to_id: str, depart_at: datetime) -> TravelLeg:
         a, b = terminal_name(from_id), terminal_name(to_id)
         route = next((r for r in self.routes if (r.from_terminal, r.to_terminal) == (a, b)), None)
+        if route is None and from_id in self.points and to_id in self.points:
+            return self._estimate(from_id, to_id, depart_at)  # 같은 도시 안에서 갈아타러 가는 길 (12/22)
         if route is None or route.minutes is None:
             raise TravelUnavailable(f"{a}→{b} 교통편 소요 시간이 교통편 표에 없다")
         return TravelLeg(

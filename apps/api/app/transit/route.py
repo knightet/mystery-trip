@@ -22,10 +22,11 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from typing import Any
 
 from app import config
 from app.clock import now_kst
-from app.transit.kakao_local import KakaoLocalClient, LocalHit, pick_daejeon
+from app.transit.kakao_local import KakaoLocalClient, LocalHit, pick_in, read_hits
 from app.transit.kakao_route import (
     LINE_SEP,
     KakaoRouteClient,
@@ -150,24 +151,38 @@ class RouteService:
                 log.warning("카카오 %s 오늘 %d/%d건", kind, used + 1, cap)
             return True
 
-    # ------------------------------------------------------------ 출발지 검색 (대전 안)
-    def find_place(self, query: str) -> tuple[LocalHit | None, str | None]:
-        """대전 안 출발지. (찾은 곳, None) 또는 (None, 이유). 검색어·결과는 저장·로그하지 않는다."""
+    # ------------------------------------------------------------ 출발·도착 위치 찾기
+    def _ask_local(self, ask: Callable[[KakaoLocalClient], Any]) -> tuple[Any, str | None]:
+        """카카오 로컬을 한 번 묻는다. (답, None) 또는 (None, 이유). 묻는 말·답은 저장·로그하지 않는다."""
         if self._local is None:
             return None, "NO_KEY"
         if not self._take_call(LOCAL, self._rules()):
-            log.info("카카오 장소 검색 하루 한도 → 출발지 없음")
+            log.info("카카오 장소 검색 하루 한도 → 위치 없음")
             return None, "LIMIT"
         try:
-            docs = self._local.search(query)
+            return ask(self._local), None
         except KakaoRouteLimit:
             log.warning("카카오 장소 검색 한도 (카카오 쪽)")
             return None, "LIMIT"
         except KakaoRouteError as e:
             log.warning("카카오 장소 검색 실패: %s", e)
             return None, "UPSTREAM_ERROR"
-        hit = pick_daejeon(docs)
+
+    def find_place(self, query: str, region: str = "대전") -> tuple[LocalHit | None, str | None]:
+        """그 지역 안의 첫 결과. (찾은 곳, None) 또는 (None, 이유)."""
+        docs, why = self._ask_local(lambda k: k.search(query))
+        if why is not None:
+            return None, why
+        hit = pick_in(docs, region)
         return (hit, None) if hit else (None, "ORIGIN_NOT_FOUND")
+
+    def search_places(self, query: str) -> tuple[list[LocalHit], str | None]:
+        """지역을 가리지 않은 검색 결과 (사람이 고른다)."""
+        docs, why = self._ask_local(lambda k: k.search(query))
+        return ([], why) if why is not None else (read_hits(docs), None)
+
+    def address_at(self, point: Point) -> tuple[str | None, str | None]:
+        return self._ask_local(lambda k: k.address_at(point))
 
     def _real_walk(self, leg: RawLeg, rules: dict) -> None:
         """직선으로 그린 도보 구간(출발점 → 첫 정류장, 갈아타기, 마지막 정류장 → 장소)을
