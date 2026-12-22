@@ -52,13 +52,14 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 - 값을 비워 둬도 되는지 Render 문서에 적혀 있지 않다. 처음 만들 때 빈 칸이 안 되면 그 변수는 지우고 만든 뒤 Environment 탭에서 더한다.
 - `DEMO_DATE` 형식이 틀리면(예: `12/23`) 요청마다 오류가 난다. `2026-12-23`처럼 쓴다.
 
-### 카카오 길찾기 켜기 (B9-2, 태희 님이 할 일)
+### 카카오 길찾기 켜기 (B9-2) — ✅ 12/22 완료
 
 길 안내(`GET /api/v1/trips/{code}/steps/{seq}/route`)는 카카오 대중교통·도보 경로 API를 서버에서 부른다.
 키 값은 Render와 로컬 `.env`에만 넣는다.
 
 1. 카카오 개발자 콘솔 → 팀 앱 → [제품 설정] > [카카오맵] > [사용 설정] 상태 **ON** (12/21 로컬 키로 호출되는 것 확인함).
 2. 앱 키의 **REST API 키**를 Render Environment `KAKAO_REST_API_KEY`에 넣는다 (로컬 `.env`에는 이미 있음).
+   - 12/22 넣음. 배포 서버에서 대전 여행 2번 단계 길 안내가 `available: true`, `provider: KAKAO`로 오는 것 확인.
 3. 확인 (카카오 1건 씀): `.venv\Scripts\python -m scripts.smoke_route`
    - `available: true`, `provider: KAKAO`면 끝. `UPSTREAM_ERROR`면 사용 설정·키를 다시 본다.
 - 한도: 하루 무료 대중교통 1,000건·도보 1,000건 (카카오 쿼터 문서). 서버는 `rules.json kakao_route_daily_cap`까지만 부르고,
@@ -76,7 +77,7 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 | 변수 | 데모 값 | 이유 |
 |---|---|---|
 | `DEMO_DATE` | `2026-12-23` (지금 Render 값 그대로) | 수요일. 데모 코스 D1·D2 장소가 모두 열고 검증을 통과한다. 12/25·12/31·1/1을 피한다 |
-| `DEMO_REGION` | `대전` (지금은 비어 있음 → 태희 님이 Render Environment에 넣기) | 비어 있으면 켜진 지역 중 seed로 골라 공주·부여 코스가 나올 수 있다. 데모 코스는 대전 |
+| `DEMO_REGION` | `대전` (12/22 Render에 넣음. 배포 서버 코스 3개가 모두 대전으로 나오는 것 확인) | 비어 있으면 켜진 지역 중 seed로 골라 공주·부여 코스가 나올 수 있다. 데모 코스는 대전 |
 
 - 데모 코스: `db/seed/example_courses.json`의 `DEMO-D1`(원도심, 월요일에도 엶), `DEMO-D2`(검증 장면용, 이응노미술관 포함).
   장소 값 사본은 `db/seed/demo.sql`, 점검은 `.venv\Scripts\python -m scripts.ingest.demo_check --demo-date 2026-12-23`.
