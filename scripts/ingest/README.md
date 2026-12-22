@@ -22,6 +22,12 @@
 - `db/seed/example_courses.json`에 장소 이름으로 적고 `.venv\Scripts\python -m scripts.ingest.example_courses --apply`로 넣는다.
 - 넣을 때 코스마다 `check` 조건(날짜·출발·귀가·예산)으로 B5 검증 엔진을 돌려 통과하면 `fallback_ready=true`, 결과는 `last_validation`. 이동 시간은 B6 `app.transit`이 필요하다.
 
+## 보강 미션 (노션 밖)
+
+- `data/place_missions_extra.csv`(커밋함)에 적고 `.venv\Scripts\python -m scripts.ingest.missions_extra --apply`로 넣는다 (미리보기는 `--apply` 없이).
+- 노션 퀴즈를 공식 출처로 확인했으면 `replaces`에 기존 글 앞부분을 적어 그 행을 바꾼다. 정답이 장소 이름 안에 있는 퀴즈는 올리지 말고 찾기·기록 미션을 더한다.
+- notion_import는 장소 미션을 지우고 다시 넣으므로, 끝에 이 파일을 자동으로 다시 넣는다.
+
 ## 데모 코스 (B11)
 
 - 데모 코스는 `db/seed/example_courses.json`에서 `"demo"` 키가 있는 `DEMO-D1`·`DEMO-D2`다 (안건 9 기본안 대전).
