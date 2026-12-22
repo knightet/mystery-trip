@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -43,6 +44,7 @@ import com.kakao.vectormap.LatLng
 import com.kakao.vectormap.MapLifeCycleCallback
 import com.kakao.vectormap.MapView
 import com.kakao.vectormap.camera.CameraAnimation
+import com.kakao.vectormap.camera.CameraPosition
 import com.kakao.vectormap.camera.CameraUpdate
 import com.kakao.vectormap.camera.CameraUpdateFactory
 import com.kakao.vectormap.label.LabelLayerOptions
@@ -58,6 +60,7 @@ import com.taetaeso.mysterytrip.location.Position
 import com.taetaeso.mysterytrip.ui.theme.Palette
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import com.taetaeso.mysterytrip.ui.theme.WhereIAm
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
@@ -87,6 +90,7 @@ internal fun KakaoMapView(
     // Whoever looks around on the map is not to be pulled back by a change of its size.
     var lookingAround by remember { mutableStateOf(false) }
     val led = here.takeIf { follow }
+    var turned by remember { mutableDoubleStateOf(0.0) }
 
     val view = remember {
         MapView(context).apply {
@@ -133,11 +137,18 @@ internal fun KakaoMapView(
         if (!lookingAround && led == null) map?.showAll(pins, lines, context)
     }
     LaunchedEffect(map, led, lookingAround, facing) {
-        val shown = map ?: return@LaunchedEffect
         if (led != null && !lookingAround) {
-            shown.moveCamera(CameraUpdateFactory.newCenterPosition(LatLng.from(led.lat, led.lng), ON_FOOT), CameraAnimation.from(GLIDE))
-            // The map turns the other way round from a compass, so the way ahead turns up.
-            shown.moveCamera(CameraUpdateFactory.rotateTo(Math.toRadians(-(facing ?: 0.0))), CameraAnimation.from(GLIDE))
+            // One move for both: a second one would stop the first, and the map would turn without coming along.
+            // The map turns the other way round from a compass, and takes no notice of an angle below zero.
+            val turn = (360 - (facing ?: 0.0)).mod(360.0)
+            val ahead = CameraPosition.Builder()
+                .setPosition(LatLng.from(led.lat, led.lng))
+                .setZoomLevel(ON_FOOT)
+                .setRotationAngle(Math.toRadians(turn))
+            val move = CameraUpdateFactory.newCameraPosition(CameraPosition.from(ahead))
+            // Past north the angle starts over, and a glide would spin the map all the way round.
+            if (abs(turn - turned) > 180) map?.moveCamera(move) else map?.moveCamera(move, CameraAnimation.from(GLIDE))
+            turned = turn
         }
     }
     Box(modifier) {
