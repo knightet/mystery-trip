@@ -149,7 +149,9 @@ class PgTripRepo:
     def load(self, share_code):
         with self._connect() as conn:
             t = conn.execute(
-                "select t.*, g.region from trips t join generations g on g.id = t.generation_id"
+                # 지역은 고른 모자(plans[plan_index])의 지역. 모자마다 지역이 다를 수 있다 (12/22)
+                "select t.*, coalesce(g.plans -> t.plan_index ->> 'region', g.region) as region"
+                " from trips t join generations g on g.id = t.generation_id"
                 " where t.share_code = %s", [share_code]).fetchone()
             if t is None:
                 return None

@@ -262,7 +262,7 @@ def create_trip(deps: TripDeps, generation_id: str, plan_index: int, reveal_mode
     trip = TripRecord(
         share_code="", generation_id=str(generation_id), plan_index=plan_index, reveal_mode=reveal_mode,
         trip_date=date.fromisoformat(str(request["trip_date"])), male_count=int(request["male_count"]),
-        female_count=int(request["female_count"]), region=gen.get("region") or plan.region,
+        female_count=int(request["female_count"]), region=plan.region,  # 모자마다 지역이 다를 수 있다
         status="IN_PROGRESS", current_seq=1, leave_last_place_by=check.leave_last_place_by,
         return_alert_at=check.return_alert_at, steps=steps)
     for _ in range(CODE_TRIES):

@@ -77,12 +77,18 @@
         "to_terminal": "공주종합버스터미널",
         "depart_at": "2026-12-28T10:00:00+09:00",
         "arrive_at": "2026-12-28T11:00:00+09:00",
-        "fare": 6100
+        "fare": 6100,
+        "booking_sites": [
+          {
+            "site_name": "티머니 시외버스 통합예매",
+            "url": "https://txbus.t-money.co.kr/"
+          }
+        ]
       },
       "return_time": "2026-12-28T16:11:00+09:00",
       "leave_last_place_by": "2026-12-28T16:40:00+09:00",
       "return_alert_at": "2026-12-28T16:10:00+09:00",
-      "booking_recommended": false,
+      "booking_recommended": true,
       "risk_flags": [],
       "transit_is_estimate": true
     }

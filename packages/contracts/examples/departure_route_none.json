@@ -1,0 +1,13 @@
+{
+  "available": false,
+  "reason": "TOO_FAR",
+  "provider": "NONE",
+  "attribution": null,
+  "total_minutes": null,
+  "fare": null,
+  "legs": [],
+  "origin_name": "천안종합터미널",
+  "to_terminal": "대전복합터미널",
+  "arrive_by": "2026-12-28T09:45:00+09:00",
+  "leave_by": null
+}

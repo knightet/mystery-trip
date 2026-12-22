@@ -31,6 +31,7 @@ import com.taetaeso.mysterytrip.ui.parts.WaitingScreen
 import com.taetaeso.mysterytrip.ui.parts.isPast
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import com.taetaeso.mysterytrip.ui.trip.RideCard
 import com.taetaeso.mysterytrip.ui.trip.secretsLeft
 
 /** When to leave for home. Opens after the last place, or earlier from the banner. */
@@ -78,11 +79,13 @@ private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard
     ) {
         PlainCard {
             Fact(stringResource(R.string.return_leave_by), trip.leaveLastPlaceBy.inSeoul())
-            course?.returnTime?.let {
+            // The ride has its own card. A trip from before the server sent it still has the time.
+            course?.returnTime?.takeIf { trip.returnBus == null }?.let {
                 HorizontalDivider()
                 Fact(stringResource(R.string.return_ride), it.inSeoul())
             }
         }
+        trip.returnBus?.let { RideCard(it) }
         FailureText(model.failure)
     }
 
