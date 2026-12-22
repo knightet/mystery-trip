@@ -83,9 +83,12 @@ def test_route_for_open_step_hides_alight_stop(client, registry, caplog):  # noq
     route = r.json()
     valid(registry, "StepRoute", route)
     assert route["available"] and route["provider"] == "KAKAO" and route["attribution"] is None
-    assert (route["total_minutes"], route["fare"]) == (35, 1550)  # totalTime 2083초 → 35분, fare.value
-    # 출발점 → 첫 정류장, 마지막 정류장 → 장소는 도보 추정으로 잇는다
+    # 출발점 → 첫 정류장, 마지막 정류장 → 장소는 카카오 도보 경로로 잇는다 (12/22: 직선 대신 실제 길)
     assert [lg["mode"] for lg in route["legs"]] == ["WALK", "BUS", "WALK", "SUBWAY", "WALK"]
+    head, tail = route["legs"][0], route["legs"][-1]
+    assert head["minutes"] == tail["minutes"] == 10 and len(head["path"]) > 2  # kakao_walk.json 578초
+    # 합계는 카카오 totalTime(35분)과 구간 합 중 큰 값, 요금은 fare.value
+    assert route["total_minutes"] == sum(lg["minutes"] for lg in route["legs"]) and route["fare"] == 1550
     bus, sub = route["legs"][1], route["legs"][3]
     assert (bus["line"], bus["board_stop"], bus["stops"]) == ("618", "대전예술의전당", 2)
     assert bus["headway_min"] is None  # 카카오는 배차 간격을 주지 않는다
@@ -99,7 +102,7 @@ def test_route_for_open_step_hides_alight_stop(client, registry, caplog):  # noq
     for word in ("성심당", "중앙로", "landing", "guidance", "도보로 이동", "map.kakao.com", "alight"):
         assert word not in text, word
     # 카카오에는 도착지 이름을 보내지 않고, 출발은 직전 장소 좌표 (사용자 위치 아님)
-    assert fake.names() == ["publictraffic"]
+    assert fake.names() == ["publictraffic", "walk", "walk"]  # 길찾기 1 + 도보 조각 2 (앞·뒤)
     params, headers = fake.calls[0][1], fake.calls[0][2]
     assert "e_name" not in params and "s_name" not in params
     assert (float(params["start_y"]), float(params["start_x"])) == A
@@ -147,7 +150,7 @@ def test_skipped_place_is_not_the_origin(client):  # noqa: F811
     m2 = client.post(f"{base}/steps/2/arrive").json()["step"]["missions"][0]["mission_id"]
     client.post(f"{base}/steps/2/mission", json={"mission_id": m2, "action": "SKIP"})
     client.get(f"{base}/steps/3/route")
-    params = fake.calls[-1][1]
+    params = [p for n, p, _ in fake.calls if n == "publictraffic"][-1]
     trip = client.trips.trips.load(code)
     assert (float(params["start_y"]), float(params["start_x"])) == (trip.step(2).lat, trip.step(2).lng)
 
@@ -181,7 +184,7 @@ def test_no_cache_calls_every_time():
     svc, fake = service()
     first = svc.find(A, B)
     second = svc.find(A, B)
-    assert first is not second and fake.names() == ["publictraffic", "publictraffic"]
+    assert first is not second and fake.names().count("publictraffic") == 2
     assert svc.calls_today("publictraffic") == 2 and not hasattr(svc, "_cache")
 
 
@@ -190,11 +193,13 @@ def test_daily_cap_per_api_and_new_day():
     svc, fake = service(clock=clock, kakao_route_daily_cap=2)
     assert svc.find(A, B).available and svc.find(A, B).available
     r = svc.find(A, B)
-    assert (r.available, r.reason) == (False, "LIMIT") and len(fake.calls) == 2
-    near = (A[0] + 0.004, A[1])  # 도보 한도는 따로 센다
-    assert svc.find(A, near).provider == "KAKAO" and fake.names()[-1] == "walk"
+    assert (r.available, r.reason) == (False, "LIMIT") and fake.names().count("publictraffic") == 2
+    # 도보 한도는 따로 센다: 첫 경로의 도보 조각 2건으로 다 씀 → 둘째 경로부터 도보 조각은 직선 추정
+    assert svc.calls_today("walk") == 2
+    near = (A[0] + 0.004, A[1])
+    assert svc.find(A, near).provider == "ESTIMATE"
     clock.now = NOW + timedelta(days=1)  # KST 날짜가 바뀌면 다시 0부터
-    assert svc.find(A, B).available
+    assert svc.find(A, near).provider == "KAKAO" and svc.find(A, B).available
 
 
 def test_short_distance_uses_kakao_walk():
@@ -288,3 +293,40 @@ def test_terminal_is_origin_for_first_step():
     assert (float(fake.calls[0][1]["start_y"]), float(fake.calls[0][1]["start_x"])) == term
     deps.terminal_points = {}
     assert step_route(deps, "ABCDEFGH", 1)["reason"] == "NO_ORIGIN"
+
+
+
+# ---------------------------------------------------------------- 도보 조각 (12/22: 직선 대신 실제 길)
+def test_walk_pieces_follow_streets():
+    """카카오 대중교통 경로에는 도보 선이 없을 때가 많다. 앞·뒤 도보 조각을 카카오 도보 경로로 바꾼다."""
+    svc, fake = service()
+    r = svc.find(A, B)
+    head, tail = r.legs[0], r.legs[-1]
+    assert head.mode == tail.mode == "WALK" and not head.estimated and not tail.estimated
+    assert head.path[0] == A and tail.path[-1] == B and len(head.path) > 2 and len(tail.path) > 2
+    assert (head.minutes, head.distance_m) == (10, 646)  # 카카오 도보 totalTime·totalDistance
+    walk_calls = [p for n, p, _ in fake.calls if n == "walk"]
+    assert (float(walk_calls[0]["start_y"]), float(walk_calls[0]["start_x"])) == A  # 출발점 → 첫 정류장
+    assert (float(walk_calls[1]["end_y"]), float(walk_calls[1]["end_x"])) == B  # 마지막 정류장 → 장소
+
+
+def test_walk_piece_falls_back_to_straight_line():
+    svc, _ = service(FakeKakao(walk={"status": "START_LINK_NOT_FOUND"}))
+    r = svc.find(A, B)
+    assert r.available and r.legs[0].estimated and len(r.legs[0].path) == 2  # 도보 경로가 안 되면 직선 추정
+
+
+def test_walking_step_without_line_joins_neighbours():
+    """대중교통 경로 안 도보(갈아타기) 구간에 선이 없으면 앞 구간 끝 → 다음 구간 첫 점으로 잇는다.
+    (예전에는 출발점 → 도착점 전체 직선이 그려졌다)"""
+    import copy
+
+    body = copy.deepcopy(TRANSIT)
+    steps = body["routes"][0]["steps"]
+    walking = next(s for s in steps if s["properties"]["type"] == "WALKING")
+    walking.pop("path")
+    svc, fake = service(FakeKakao(transit=body, walk={"status": "START_LINK_NOT_FOUND"}))
+    r = svc.find(A, B)
+    mid = next(i for i, lg in enumerate(r.legs) if lg.mode == "WALK" and 0 < i < len(r.legs) - 1)
+    assert r.legs[mid].path == [r.legs[mid - 1].path[-1], r.legs[mid + 1].path[0]]
+    assert r.legs[mid].path != [A, B]
