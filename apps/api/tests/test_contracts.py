@@ -337,7 +337,8 @@ def test_step_route_has_no_place_or_alight_keys(registry):
 
 def test_rules_route_numbers():
     rules = load_json(CONFIG_DIR / "rules.json")
-    keys = ("kakao_route_daily_cap", "kakao_route_warn_ratio", "route_timeout_sec", "route_walk_only_m")
+    keys = ("kakao_route_daily_cap", "kakao_route_warn_ratio", "route_timeout_sec", "route_walk_only_m",
+            "route_max_bus_names")
     for key in keys:
         assert key in rules and key in rules["_sources"], key
     assert "route_cache_min" not in rules  # 카카오 결과는 메모리에도 두지 않는다
