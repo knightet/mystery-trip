@@ -364,6 +364,11 @@ def main(argv: list[str] | None = None) -> int:
         print("DATABASE_URL이 없습니다. .env에 넣거나 --dry-run으로 돌리세요.", file=sys.stderr)
         return 2
     print("DB 반영:", write_db(records, transit, dsn))
+    # 위에서 지운 미션 중 노션 밖에서 보강한 것(data/place_missions_extra.csv)을 다시 넣는다
+    from scripts.ingest import missions_extra
+
+    if missions_extra.EXTRA.exists():
+        print("보강 미션 다시 넣음:", missions_extra.apply_db(missions_extra.load_rows(), dsn))
     return 0
 
 
