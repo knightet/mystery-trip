@@ -71,6 +71,7 @@ class Place:
     open_all_year: bool | None
     tag_material: str | None = None
     sub_tags: tuple[str, ...] = ()  # 노션 세부 태그 (키워드 태그 템플릿 재료, B9)
+    time_slots: tuple[str, ...] = ()  # 노션 '시간대' (낮·해 질 녘·밤). 낮이 없으면 해 진 뒤에만 (검증 HOURS)
     story: str | None = None
     nearest_stop: str | None = None
     kakao_place_id: str | None = None
@@ -163,7 +164,7 @@ def place_from(p: dict, hours=(), closures=(), missions=()) -> Place:
         lat=float(p["lat"]) if p.get("lat") is not None else None,
         lng=float(p["lng"]) if p.get("lng") is not None else None,
         open_all_year=p.get("open_all_year"), tag_material=p.get("tag_material"), story=p.get("story"),
-        sub_tags=tuple(p.get("sub_tags") or ()),
+        sub_tags=tuple(p.get("sub_tags") or ()), time_slots=tuple(p.get("time_slots") or ()),
         nearest_stop=p.get("nearest_stop"), kakao_place_id=p.get("kakao_place_id"),
         kakao_place_url=p.get("kakao_place_url"),
         hours=tuple(hours_from(h) for h in hours), closures=tuple(closure_from(c) for c in closures),
