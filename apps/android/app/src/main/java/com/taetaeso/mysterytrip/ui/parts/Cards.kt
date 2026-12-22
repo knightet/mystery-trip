@@ -37,9 +37,12 @@ fun PlainCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     }
 }
 
-/** A stop that is still locked. It takes only the order, because that is all the server sends. */
+/**
+ * A stop not reached yet. Mostly the server sends only its order.
+ * @param name only in a trip that shows its places from the start. Then it is no secret
+ */
 @Composable
-fun LockedCard(seq: Int, modifier: Modifier = Modifier) {
+fun LockedCard(seq: Int, modifier: Modifier = Modifier, name: String? = null) {
     val colors = SecretTheme.colors
     Surface(
         modifier = modifier
@@ -54,8 +57,12 @@ fun LockedCard(seq: Int, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(R.drawable.ic_lock), contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.step_locked, seq), style = Lettering.cardTitle)
+            if (name == null) {
+                Icon(painterResource(R.drawable.ic_lock), contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(stringResource(R.string.step_locked, seq), style = Lettering.cardTitle)
+            } else {
+                Text(stringResource(R.string.step_planned, seq, name), style = Lettering.cardTitle)
+            }
         }
     }
 }
