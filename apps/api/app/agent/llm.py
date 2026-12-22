@@ -22,7 +22,18 @@ from app.config import rules
 
 T = TypeVar("T", bound=BaseModel)
 
-ErrorKind = Literal["config", "transport", "json", "schema"]
+ErrorKind = Literal["config", "transport", "json", "schema", "unclear"]
+
+
+@dataclass(frozen=True)
+class LLMImage:
+    """LLM에 같이 보내는 사진 한 장 (메모리에만 있다). repr·로그에는 바이트가 나오지 않는다."""
+
+    data: bytes = field(repr=False)
+    content_type: str
+
+    def __repr__(self) -> str:
+        return f"LLMImage({self.content_type}, {len(self.data)} bytes)"
 
 
 @dataclass(frozen=True)
@@ -48,8 +59,9 @@ class LLMClient(Protocol):
         json_schema: dict[str, Any],
         timeout_sec: float,
         max_output_tokens: int | None,
+        image: LLMImage | None = None,
     ) -> str:
-        """답 원문(JSON 문자열)을 돌려준다. 실패하면 LLMTransportError."""
+        """답 원문(JSON 문자열)을 돌려준다. 실패하면 LLMTransportError. image는 사진 판정에서만 쓴다."""
         ...
 
 
@@ -69,16 +81,18 @@ class FakeLLMClient:
         json_schema: dict[str, Any],
         timeout_sec: float,
         max_output_tokens: int | None,
+        image: LLMImage | None = None,
     ) -> str:
-        self.calls.append(
-            {
-                "system": system,
-                "user": user,
-                "json_schema": json_schema,
-                "timeout_sec": timeout_sec,
-                "max_output_tokens": max_output_tokens,
-            }
-        )
+        call: dict[str, Any] = {
+            "system": system,
+            "user": user,
+            "json_schema": json_schema,
+            "timeout_sec": timeout_sec,
+            "max_output_tokens": max_output_tokens,
+        }
+        if image is not None:  # 이미지가 없을 때의 기록 모양은 그대로
+            call["image"] = image
+        self.calls.append(call)
         if self.responses:
             item = self.responses.pop(0)
             if isinstance(item, Exception):
@@ -138,6 +152,7 @@ def complete_json(
     *,
     client: LLMClient | None = None,
     timeout_sec: float | None = None,
+    image: LLMImage | None = None,
 ) -> T | LLMError:
     """LLM에 묻고 schema(pydantic 모델)로 검사한 값을 돌려준다. 실패는 예외가 아니라 LLMError.
 
@@ -161,8 +176,14 @@ def complete_json(
     last = LLMError(kind="transport", message="호출하지 못했다")
     for attempt in range(1, 1 + 1 + int(rules()["llm_transport_retries"])):
         try:
+            extra = {} if image is None else {"image": image}  # 이미지가 없으면 호출 모양은 예전과 같다
             raw = client.complete(
-                system, user, json_schema=json_schema, timeout_sec=timeout_sec, max_output_tokens=tokens
+                system,
+                user,
+                json_schema=json_schema,
+                timeout_sec=timeout_sec,
+                max_output_tokens=tokens,
+                **extra,
             )
         except LLMTransportError as e:
             last = LLMError(kind="transport", message=str(e), attempts=attempt)
@@ -170,10 +191,14 @@ def complete_json(
         try:
             data = _parse_json(raw)
         except ValueError as e:
+            if image is not None:  # 사진 호출은 모델 답의 글이 오류에 들어가지 않게 종류만 남긴다
+                return LLMError(kind="json", message="JSON이 아니다", attempts=attempt)
             return LLMError(kind="json", message=f"JSON이 아니다: {e}", raw=raw, attempts=attempt)
         try:
             return schema.model_validate(data)
         except ValidationError as e:
+            if image is not None:
+                return LLMError(kind="schema", message="스키마와 다르다", attempts=attempt)
             return LLMError(kind="schema", message=_short(e), raw=raw, attempts=attempt)
     return last
 
