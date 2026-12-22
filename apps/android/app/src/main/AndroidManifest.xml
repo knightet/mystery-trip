@@ -15,6 +15,12 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
+    <!-- To see which map apps are on the phone. -->
+    <queries>
+        <package android:name="com.nhn.android.nmap" />
+        <package android:name="com.google.android.apps.maps" />
+    </queries>
+
     <!-- allowBackup=false: a trip and its photos stay on this phone only. -->
     <application
         android:name=".MysteryTripApp"

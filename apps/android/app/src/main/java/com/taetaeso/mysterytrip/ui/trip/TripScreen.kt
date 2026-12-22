@@ -124,6 +124,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
         // The route names the bus to take, so the others are only of use without one.
         val route = model.routes[heading.seq]
         if (route != null) RouteCard(route) else Buses(heading.busNumbers)
+        MapHandOffCard(heading, route)
         if (heading.lat != null && heading.lng != null) ArrivalWatch(model)
         FailureText(model.failure)
         LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
