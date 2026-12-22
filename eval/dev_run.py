@@ -199,6 +199,8 @@ def make_row(case: dict[str, Any], request: GenerateRequest, run: Any, cands: di
         "replans": sum(1 for t in trace if t["kind"] == "replan"),
         "llm_calls": log.llm_calls,
         "fail_counts": failure_counts(trace),
+        # 통과해서 남은 코스 중 방문 순서를 바꾼 것 (route_order): 바꾸기 전후 순서와 이동 시간(분)
+        "reorders": [t["reorder"] for t in trace if t.get("reorder") and t["passed"]],
         "fail_details": failure_details(trace),
         "final_fail_rules": final_failure_rules(res.failures),
         "reason": log.reason,
