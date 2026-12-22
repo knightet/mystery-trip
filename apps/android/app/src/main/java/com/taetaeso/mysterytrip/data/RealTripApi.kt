@@ -35,8 +35,8 @@ import java.time.Duration
  */
 class RealTripApi(baseUrl: String) : TripApi {
 
-    // The server takes no pictures yet (B9-1).
-    override val takesPhotos = false
+    // The server judges a picture and throws it away (B9-1, A6-1). When it cannot judge, it says to skip.
+    override val takesPhotos = true
 
     private val routes = Retrofit.Builder()
         .baseUrl(baseUrl)
