@@ -20,6 +20,11 @@ DEV = REPO_ROOT / "apps" / "api" / "tests" / "fixtures" / "places_dev.json"
 FOOD = "맛집·카페"
 
 
+@pytest.fixture(autouse=True)
+def no_demo_region(monkeypatch):
+    monkeypatch.delenv("DEMO_REGION", raising=False)  # .env 값이 섞이지 않게
+
+
 @pytest.fixture(scope="module")
 def registry():
     spec = yaml.safe_load((CONTRACTS / "openapi.yaml").read_text(encoding="utf-8"))
@@ -51,6 +56,26 @@ def test_ready_regions_on_others_off():
     assert got == {"대전": True, "공주": True, "세종": False, "부여": False, "청주": False,
                    "논산": False, "금산": False, "옥천": False,
                    "영동": False, "무주": False, "김제": False}
+
+
+def test_demo_region_pins_enabled(monkeypatch):
+    """DEMO_REGION이 있으면 그 지역만 켜져, 배포 서버에 지역 고정이 남았는지 바로 보인다."""
+    v, f = enough()
+    repo = make_repo({"대전": (v, f), "공주": (v, f), "부여": (v - 1, f)})
+    monkeypatch.setenv("DEMO_REGION", "대전")
+    assert [r["name_ko"] for r in list_regions(repo)["regions"] if r["enabled"]] == ["대전"]
+    monkeypatch.setenv("DEMO_REGION", "공주,부여")  # 부여는 데이터 미달이라 빠진다
+    assert [r["name_ko"] for r in list_regions(repo)["regions"] if r["enabled"]] == ["공주"]
+    monkeypatch.setenv("DEMO_REGION", "서울")  # 목록에 없는 이름 → 코스 생성도 안 됨
+    assert not any(r["enabled"] for r in list_regions(repo)["regions"])
+
+
+def test_region_without_coords_is_off():
+    v, f = enough()
+    repo = make_repo({"대전": (v, f), "공주": (v, f)})
+    repo._places = [replace(p, lat=None) if p.region == "공주" else p for p in repo._places]
+    got = {r["name_ko"]: r["enabled"] for r in list_regions(repo)["regions"]}
+    assert got["대전"] and not got["공주"]
 
 
 def test_all_config_regions_listed_in_order_with_contract_keys(registry):
