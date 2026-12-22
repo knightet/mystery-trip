@@ -155,7 +155,8 @@ def test_make_row_for_clean_pass(dev_run, request_normal, region_candidates, mon
     row, _ = _row(dev_run, request_normal, region_candidates)
     assert row["ok"] and row["passed_plans"] == 3 and row["rounds"] == 1 and row["replans"] == 0
     assert row["fail_counts"] == {} and row["messages"] is None and row["within_60s"]
-    assert row["prompt_version"] == "v2" and row["replan_prompt_version"] == "v1"
+    assert row["prompt_version"] == prompt_set().version  # 기본 버전(서버 기본값)
+    assert row["replan_prompt_version"] == prompt_set().replan_version
     assert row["expect_match"] is True  # dev01은 pass
     assert json.dumps(row, ensure_ascii=False)  # json으로 저장할 수 있다
 
