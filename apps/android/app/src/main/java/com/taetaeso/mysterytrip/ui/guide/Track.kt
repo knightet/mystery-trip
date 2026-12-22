@@ -120,6 +120,24 @@ class Track(given: List<RouteLeg>, val streets: Boolean = true) {
         }
     }
 
+    /**
+     * Which way the way goes at [along], in degrees from north, turning east. It looks a little ahead, so that a
+     * line drawn in many short pieces does not make the answer jump about.
+     */
+    fun facingAt(along: Double): Double {
+        if (points.size < 2) return 0.0
+        val from = at(along.coerceIn(0.0, length))
+        val to = at((along + FACING).coerceAtMost(length))
+        // At the very end there is nothing ahead: the last piece still says which way the way came.
+        if (to.along - from.along < 1) {
+            val back = at((along - FACING).coerceAtLeast(0.0))
+            return bearing(back, from)
+        }
+        return bearing(from, to)
+    }
+
+    private fun bearing(from: Point, to: Point) = (Math.toDegrees(atan2(to.x - from.x, to.y - from.y)) + 360) % 360
+
     fun metresLeft(along: Double): Int = (length - along).metres()
 
     fun minutesLeft(along: Double): Int {
@@ -194,6 +212,7 @@ class Track(given: List<RouteLeg>, val streets: Boolean = true) {
         const val APART = 20
         const val CORNER = 45
         const val ABOUT_TURN = 150
+        const val FACING = 30.0
     }
 }
 

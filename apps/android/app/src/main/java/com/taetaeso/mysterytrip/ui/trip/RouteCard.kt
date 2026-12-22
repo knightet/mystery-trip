@@ -62,7 +62,8 @@ fun RouteCard(model: TripViewModel) {
         val title = if (fromHere?.available == true) R.string.route_title_here else R.string.route_title
         Text(stringResource(title), style = Lettering.chip, color = SecretTheme.colors.accent)
         if (route != null) RouteDetails(route.totalMinutes, route.fare, route.legs, route.attribution)
-        MainButton(stringResource(R.string.guide_start), start.ask, Modifier.fillMaxWidth(), enabled = !busy, note = stringResource(R.string.guide_start_note))
+        val startText = if (model.guidedBefore(Goal.PLACE)) R.string.guide_restart else R.string.guide_start
+        MainButton(stringResource(startText), start.ask, Modifier.fillMaxWidth(), enabled = !busy, note = stringResource(R.string.guide_start_note))
         SideButton(
             stringResource(if (fromHere == null) R.string.route_from_here else R.string.route_again),
             here.ask,

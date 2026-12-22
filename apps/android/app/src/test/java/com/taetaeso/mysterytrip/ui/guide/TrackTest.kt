@@ -35,6 +35,15 @@ class TrackTest {
     }
 
     @Test
+    fun `the map faces the way ahead, which turns at the corner`() {
+        val track = Track(listOf(walk(north, corner, 200 to 300)))
+        assertEquals("north first", 0.0, track.facingAt(100.0), 1.0)
+        assertEquals("east after the corner", 90.0, track.facingAt(400.0), 1.0)
+        assertEquals("at the end, the way it came", 90.0, track.facingAt(track.length), 1.0)
+        assertEquals("west and south are whole turns, not below nothing", 225.0, Track(listOf(walk(north, -200 to -200))).facingAt(50.0), 1.0)
+    }
+
+    @Test
     fun `past the corner the next thing comes up`() {
         val track = Track(listOf(walk(north, corner, 200 to 300, 200 to 600)))
         assertEquals(Cue.Turn(Side.LEFT, 150, 1), track.cueFrom(50, 300))

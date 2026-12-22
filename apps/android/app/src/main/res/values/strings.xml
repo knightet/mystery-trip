@@ -168,6 +168,7 @@
     <string name="guide_start">길 안내 시작</string>
     <string name="guide_start_note">내 위치를 따라가며 화면과 음성으로 알려 줘요</string>
     <string name="guide_start_terminal">내 위치에서 길 안내 시작</string>
+    <string name="guide_restart">길 안내 다시 시작</string>
     <string name="guide_stop">안내 끝내기</string>
     <string name="guide_left">왼쪽으로 가세요</string>
     <string name="guide_right">오른쪽으로 가세요</string>

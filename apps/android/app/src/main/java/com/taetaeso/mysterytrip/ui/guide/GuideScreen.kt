@@ -159,7 +159,7 @@ private fun GuideMap(model: TripViewModel, trip: TripPublic, guide: Guide, modif
     ) {
         if (mysteryTripApp().hasMap && !broken) {
             // Shops near the end of the way would give a secret place away.
-            KakaoMapView(pins, lines, shopNames = guide.goal == Goal.TERMINAL, model.here, onBroken = { broken = true }, Modifier.fillMaxSize(), follow = true)
+            KakaoMapView(pins, lines, shopNames = guide.goal == Goal.TERMINAL, model.here, onBroken = { broken = true }, Modifier.fillMaxSize(), follow = true, facing = guide.facing)
         } else {
             Text(
                 stringResource(R.string.map_failed),
