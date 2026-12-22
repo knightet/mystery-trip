@@ -155,6 +155,9 @@
     <string name="place_finish">To the end of the trip</string>
     <string name="mission_optional">Missions are up to you</string>
     <string name="mission_skip">Skip the mission and go on</string>
+    <string name="mission_skip_title">Skip the missions?</string>
+    <string name="mission_skip_text">The next place\'s tags open. The missions left here cannot be done later</string>
+    <string name="mission_skip_yes">Skip</string>
     <string name="mission_photo">Photo mission</string>
     <string name="mission_find">Find it</string>
     <string name="mission_quiz">Quiz</string>
