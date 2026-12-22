@@ -99,6 +99,21 @@ class TripViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
+    fun `only the places behind can be looked back at`() = runTest {
+        val model = depart()
+        assertEquals(emptyList<Int>(), model.trip!!.behind.map { it.seq })
+
+        model.arrive()
+        model.sealOpened()
+        model.skipStep()
+        assertEquals(listOf(1), model.trip!!.behind.map { it.seq })
+        assertEquals(2, model.trip!!.heading!!.seq)
+
+        model.skipStep()
+        assertEquals(listOf(1, 2), model.trip!!.behind.map { it.seq })
+    }
+
+    @Test
     fun `from the first tags to the end of the trip`() = runTest {
         val model = depart()
         repeat(3) { index ->

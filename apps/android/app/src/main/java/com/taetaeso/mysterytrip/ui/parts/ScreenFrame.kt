@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.ui.theme.Lettering
@@ -58,30 +59,53 @@ fun ScreenFrame(
     ) {
         top()
         if (title != null) TopBar(title, onBack)
-        Column(
+        FrameBody(
+            headline,
+            note,
             Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp)
-                .padding(top = if (title == null) 24.dp else 8.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column {
-                Text(headline, Modifier.semantics { heading() }, style = Lettering.headline, color = colors.text)
-                if (note != null) Text(note, style = Lettering.note, color = colors.textSoft)
-            }
-            content()
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            content = buttons,
+                .fillMaxWidth(),
+            topGap = if (title == null) 24.dp else 8.dp,
+            content = content,
         )
+        FrameButtons(buttons)
     }
 }
+
+/** The part of [ScreenFrame] that scrolls: headline, note and content. For a screen that lays out the rest itself. */
+@Composable
+fun FrameBody(
+    headline: String,
+    note: String?,
+    modifier: Modifier = Modifier,
+    topGap: Dp = 24.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = SecretTheme.colors
+    Column(
+        modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp)
+            .padding(top = topGap, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column {
+            Text(headline, Modifier.semantics { heading() }, style = Lettering.headline, color = colors.text)
+            if (note != null) Text(note, style = Lettering.note, color = colors.textSoft)
+        }
+        content()
+    }
+}
+
+/** The buttons at the bottom of [ScreenFrame]. */
+@Composable
+fun FrameButtons(buttons: @Composable RowScope.() -> Unit) = Row(
+    Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 18.dp, vertical = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    content = buttons,
+)
 
 @Composable
 private fun TopBar(title: String, onBack: (() -> Unit)?) {

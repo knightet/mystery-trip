@@ -83,6 +83,9 @@ class TripViewModel(
 
     val takesPhotos: Boolean get() = api.takesPhotos
 
+    /** What the traveller wrote at each place, by order. Kept on the phone only. */
+    val notes: Map<Int, String> get() = diary.notes
+
     /** The place is close by, but it is up to the traveller to open it. */
     val nearby: Boolean get() = reached != null && reached == trip?.heading?.seq
 
@@ -253,6 +256,10 @@ class TripViewModel(
 /** The secret place the traveller is heading to. */
 val TripPublic.heading: TripStep.Open?
     get() = steps.filterIsInstance<TripStep.Open>().firstOrNull()
+
+/** The places that can be looked back at, first one first. Never one still ahead. */
+val TripPublic.behind: List<TripStep.Revealed>
+    get() = steps.filterIsInstance<TripStep.Revealed>().filter { it.seq < (heading?.seq ?: Int.MAX_VALUE) }
 
 /** How many stops are behind the traveller, visited or not. */
 val TripPublic.finishedSteps: Int
