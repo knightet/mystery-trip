@@ -3,6 +3,7 @@ package com.taetaeso.mysterytrip.ui.map
 import com.taetaeso.mysterytrip.data.Contracts
 import com.taetaeso.mysterytrip.data.model.ArriveResponse
 import com.taetaeso.mysterytrip.data.model.ContractJson
+import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.TripSummary
@@ -53,6 +54,34 @@ class PinsTest {
         val way = Way(36.0, 127.0, 36.1, 127.0)
         assertTrue(way.dashes(listOf(start, far)).size < way.dashes(listOf(start)).size)
         assertTrue("two places at one spot", Way(36.0, 127.0, 36.0, 127.0).dashes(listOf(start)).isEmpty())
+    }
+
+    @Test
+    fun `the way ahead follows the route, and the direction is only shown without one`() {
+        val route = ContractJson.decodeFromString<StepRoute>(Contracts.example("step_route"))
+        val here = arrived.copy(seq = 1, lat = 36.3277, lng = 127.4273)
+        val ahead = trip.steps.filterIsInstance<TripStep.Open>().single().copy(seq = 2, lat = 36.367, lng = 127.386)
+        val now = trip.copy(steps = listOf(here, ahead))
+
+        val lines = now.lines(mapOf(2 to route))
+        assertEquals(listOf(true, false, true), lines.ahead.map { it.onFoot })
+        assertEquals(Spot(36.32771, 127.42733), lines.ahead.first().spots.first())
+        assertNull(lines.dotted)
+        assertEquals("the end of the route gets no pin", listOf(1), now.pins.map { it.seq })
+
+        assertEquals(Lines(dotted = now.way), now.lines(emptyMap()))
+        assertEquals("an estimate is no route", Lines(dotted = now.way), now.lines(mapOf(2 to route.copy(provider = "ESTIMATE"))))
+    }
+
+    @Test
+    fun `the way walked keeps to the route where it is known`() {
+        fun at(seq: Int, visited: Boolean = true) = Pin(seq, "", 36.0 + seq, 127.0, visited)
+        val route = ContractJson.decodeFromString<StepRoute>(Contracts.example("step_route"))
+        val points = route.legs.flatMap { it.path }.map { (lat, lng) -> Spot(lat, lng) }
+
+        val walked = listOf(at(1), at(2), at(3, visited = false), at(4)).walked(mapOf(2 to route))
+        assertEquals(listOf(Spot(37.0, 127.0)) + points + Spot(38.0, 127.0) + Spot(40.0, 127.0), walked)
+        assertTrue("one place is no way", listOf(at(1)).walked().isEmpty())
     }
 
     @Test

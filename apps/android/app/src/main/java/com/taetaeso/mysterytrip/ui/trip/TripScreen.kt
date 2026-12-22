@@ -24,8 +24,8 @@ import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.map.PlaceMap
+import com.taetaeso.mysterytrip.ui.map.lines
 import com.taetaeso.mysterytrip.ui.map.pins
-import com.taetaeso.mysterytrip.ui.map.way
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.KeywordTags
 import com.taetaeso.mysterytrip.ui.parts.LastRideBanner
@@ -104,7 +104,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     ScreenFrame(
         headline = stringResource(R.string.trip_heading, heading.seq),
         note = stringResource(R.string.trip_planned_arrival, heading.plannedArriveAt.inSeoul()),
-        top = { PlaceMap(trip.pins, way = trip.way, shopNames = false) },
+        top = { PlaceMap(trip.pins, lines = trip.lines(model.routes), shopNames = false) },
         buttons = {
             SideButton(stringResource(R.string.trip_skip), { asking = true }, enabled = idle)
             MainButton(stringResource(R.string.trip_arrived), model::arrive, Modifier.weight(1f), enabled = idle)
@@ -112,7 +112,9 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     ) {
         StepBar(total = trip.steps.size, finished = trip.finishedSteps)
         KeywordTags(heading.tags)
-        Buses(heading.busNumbers)
+        // The route names the bus to take, so the others are only of use without one.
+        val route = model.routes[heading.seq]
+        if (route != null) RouteCard(route) else Buses(heading.busNumbers)
         if (heading.lat != null && heading.lng != null) ArrivalWatch(model)
         FailureText(model.failure)
         LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)

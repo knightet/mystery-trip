@@ -12,6 +12,7 @@ import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.RegionsResponse
 import com.taetaeso.mysterytrip.data.model.RevealMode
+import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -57,6 +58,8 @@ class ContractExamplesTest {
             "mission_request_skip" to parse<MissionRequest>("mission_request_skip"),
             "mission_response" to parse<MissionResponse>("mission_response"),
             "mission_response_skip" to parse<MissionResponse>("mission_response_skip"),
+            "step_route" to parse<StepRoute>("step_route"),
+            "step_route_none" to parse<StepRoute>("step_route_none"),
             "trip_summary" to parse<TripSummary>("trip_summary"),
             "error" to parse<ApiError>("error"),
         )
