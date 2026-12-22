@@ -36,7 +36,10 @@ def repo():
     """fixture는 이용료 칸이 비어 있는 곳이 많다 (실제 DB는 무료 = 0). 여기서는 빈칸을 0으로 본다."""
     base = FakePlaceRepo.from_json(FIX)
     places = [replace(p, fee_adult=0) if p.fee_adult is None else p for p in base.places(verified_only=False)]
-    return FakePlaceRepo(places, base.holidays(), base.transit_routes())
+    # fixture에는 세종 오는 편이 없다 (실제 DB에는 있다). 없으면 도착 가능 판정이 세종을 뺀다
+    back = [replace(r, direction="오는 편", from_terminal=r.to_terminal, to_terminal=r.from_terminal)
+            for r in base.transit_routes("세종")]
+    return FakePlaceRepo(places, base.holidays(), [*base.transit_routes(), *back])
 
 
 @pytest.fixture(scope="module")

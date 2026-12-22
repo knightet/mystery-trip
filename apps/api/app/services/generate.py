@@ -1,6 +1,7 @@
 """POST /courses/generate 흐름 (B7).
 
-build_tools → 파이프라인 run_generation(request, tools, deadline_sec=남은 시간) (generate_timeout_sec 안에)
+도착 가능 판정(app/reachability.py: 못 가는 지역은 빼고, 가기 힘든 지역은 장소 수를 줄인다)
+→ build_tools → 파이프라인 run_generation(request, tools, deadline_sec=남은 시간) (generate_timeout_sec 안에)
 → 통과한 코스를 서버가 한 번 더 검증
 → 모자라면 예시 코스(fallback_ready) 중 그날 통과하는 것으로 채움 (fallback=true)
 모자 3개의 지역은 card_regions가 정한다 (모두 같음 / 2개 같고 1개 다름 / 모두 다름, 12/22 기본안 변경).
@@ -26,7 +27,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Protocol
 
 from agent_io import GenerateRequest, PlanDraft, PlanResult, PlanStop
@@ -35,6 +36,7 @@ from app import config
 from app.candidates import NoRegionAvailable, card_regions, region_order
 from app.clock import KST
 from app.errors import ApiError
+from app.reachability import Reach, judge
 from app.repo.examples import ExampleRepo
 from app.services.cards import serialize_card
 from app.services.tools import CourseTools, _as_repo, build_tools, snapshot
@@ -174,32 +176,32 @@ def _round_trip_from_hub(request: GenerateRequest) -> bool:
     return request.start_region == request.end_region == HUB
 
 
-def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list[str]) -> list[str]:
-    """출발·도착 위치에서 하루에 다녀올 수 있는 지역만 (순서는 그대로).
+def _fitted(request: GenerateRequest, reach: Reach) -> GenerateRequest:
+    """그 지역에 맞춘 조건. 가기 힘든 지역이면 장소 수가 적은 강도로 바꾼다. 날짜·시간·예산은 그대로다."""
+    return request.model_copy(update={"intensity": reach.intensity})
 
-    대전 밖에서 떠나면 갈아타느라 시간·차비가 더 든다. 될 수 없는 지역을 AI에 맡겨 시간을 쓰지 않게
-    차편, 남는 시간(장소 수 × 가장 짧게 머무는 시간), 차비를 먼저 보고, 규칙 조합기로 코스 3개가 나오는
-    지역만 남긴다 (0.1초쯤). 그런 지역이 없으면 앞의 조건만 맞는 지역을 그대로 준다."""
+
+def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list[str]) -> dict[str, Reach]:
+    """그날 다녀올 수 있는 지역과 판정 (순서는 그대로). 판정 절차는 app/reachability.py.
+
+    대전 밖에서 떠나거나 위치를 골랐으면 갈아타느라 시간·차비가 더 든다. 될 수 없는 지역을 AI에 맡겨
+    시간을 쓰지 않게, 그중 규칙 조합기로 코스 3개가 나오는 지역만 남긴다 (0.1초쯤). 그런 지역이 없으면
+    판정만 통과한 지역을 그대로 준다."""
     from app.services.stub_planner import stub_generate_courses
 
-    row = next(r for r in config.load("intensity.json")["intensities"] if r["code"] == request.intensity)
-    need = timedelta(minutes=row["place_count"] * row["stay_min_low"])
-    out, sure = [], []
+    out, sure = {}, {}
     for region in regions:
         rides = plan_rides(snap.transit_routes, request.start_region, region, request.end_region)
-        if not rides.complete:
-            continue
-        fare = sum(r.fare or 0 for r in [*rides.going, *rides.returning])
         tools = build_tools(snap, request, region=region, travel=deps.travel)
-        start, end = _window(tools.data)
-        if rides.outbound:
-            start += timedelta(minutes=rides.outbound.minutes or 0)
-        if rides.inbound:
-            end -= timedelta(minutes=rides.inbound.minutes or 0)
-        if end - start >= need and fare <= request.budget_per_person:
-            out.append(region)
-            if stub_generate_courses(request, tools).ok:
-                sure.append(region)
+        reach = judge(tools.data, rides.complete)
+        log.info("도착 판정: %s %s %s", region, reach.grade, reach.reason_ko)
+        if not reach.ok:
+            continue
+        out[region] = reach
+        if not _round_trip_from_hub(request):
+            fitted = _fitted(request, reach)
+            if stub_generate_courses(fitted, replace(tools, request=fitted)).ok:
+                sure[region] = reach
     return sure or out
 
 
@@ -298,17 +300,18 @@ def _for_ai(request: GenerateRequest, tools: CourseTools) -> tuple[GenerateReque
 
 
 def _without_ai(deps: GenerateDeps, request: GenerateRequest, snap, regions: list[str],
-                need: int) -> _Attempt | None:
+                need: int, reach: dict[str, Reach]) -> _Attempt | None:
     """시간이 다 됐을 때: 예시 코스와 임시 조합기로 채운다 (검증 통과한 것만). 못 채우면 None."""
     from app.services.stub_planner import stub_generate_courses
 
     for region in regions:
         out = _Attempt(region=region, fallback=True)
-        out.tools = build_tools(snap, request, region=region, travel=deps.travel)
+        fitted = _fitted(request, reach[region])
+        out.tools = build_tools(snap, fitted, region=region, travel=deps.travel)
         got: set = set()
         _pick(out.tools, _examples(deps, region), out.picked, got, limit=need)
         if len(out.picked) < need:
-            _pick(out.tools, stub_generate_courses(request, out.tools).plans, out.picked, got, limit=need)
+            _pick(out.tools, stub_generate_courses(fitted, out.tools).plans, out.picked, got, limit=need)
         if len(out.picked) == need:
             return out
     return None
@@ -370,11 +373,11 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         regions = region_order(snap, request.seed, rules)
     except NoRegionAvailable as e:
         raise fail("NO_COURSE", str(e)) from e
-    if not _round_trip_from_hub(request):
-        regions = _reachable(deps, request, snap, regions)
-        if not regions:
-            way = f"{request.start_region} → {request.end_region}"
-            raise fail("NO_COURSE", f"{way}: 다녀올 수 있는 지역이 없다")
+    reach = _reachable(deps, request, snap, regions)
+    regions = list(reach)
+    if not regions:
+        way = f"{request.start_region} → {request.end_region}"
+        raise fail("NO_COURSE", f"{way}: 다녀올 수 있는 지역이 없다")
     pattern, slots = card_regions(regions, request.seed, CARD_COUNT)
     log.info("모자 지역: %s %s", pattern, slots)
 
@@ -394,8 +397,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
             break
         pool = ThreadPoolExecutor(max_workers=len(pending))
         try:
-            futs = {g: pool.submit(_try_region, deps, request, snap, current[g], want[g], left,
-                                   rules["max_retries"]) for g in pending}
+            futs = {g: pool.submit(_try_region, deps, _fitted(request, reach[current[g]]), snap, current[g],
+                                   want[g], left, rules["max_retries"]) for g in pending}
             outs = {g: futs[g].result() for g in pending}
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
@@ -428,7 +431,7 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         for g in want:
             if g in done:
                 continue
-            o = _without_ai(deps, request, snap, [current[g], *spare], want[g])
+            o = _without_ai(deps, request, snap, [current[g], *spare], want[g], reach)
             if o is None:
                 break
             if o.region in spare:
@@ -452,7 +455,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     ordered = [(*queues[g].pop(0), done[g][1]) for g in slots]
     places = {p.id: p for p in snap.places(verified_only=False)}
     cards = [serialize_card(i, plan, check, request.reveal_mode, places, t.data.outbound, t.data.inbound,
-                            request.lang, first=t.data.first, last=t.data.last)
+                            request.lang, first=t.data.first, last=t.data.last,
+                            risk_flags=reach[t.region].risk_flags)
              for i, (plan, check, t) in enumerate(ordered)]
     row.update(plans=_dump(p for p, _, _ in ordered), checks=_dump(c for _, c, _ in ordered),
                attempts=attempts, fallback=fallback, duration_ms=int((time.monotonic() - t0) * 1000))

@@ -519,7 +519,7 @@ components:
       default: ko
     RegionName:
       type: string
-      enum: [대전, 공주, 세종, 부여, 청주, 논산, 금산, 옥천, 영동, 무주, 김제]
+      enum: [대전, 공주, 세종, 부여, 청주, 논산, 금산, 옥천, 영동, 무주, 김제, 보령, 예산, 정읍, 남원, 밀양, 제천, 안동, 통영]
       description: config/regions.json name_ko
     CategoryName:
       type: string
