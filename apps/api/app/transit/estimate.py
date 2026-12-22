@@ -1,6 +1,7 @@
 """좌표 거리 추정 (B6 기본값). 직선거리 × detour_factor, walk_max_km까지 도보, 넘으면 시내버스.
 
-시내버스 = 거리 ÷ 평균 속도 + 대기(transfer_buffer_min). 숫자는 모두 rules.json.
+시내버스 = 거리 ÷ 평균 속도 + 대기(transfer_buffer_min) + 정류장까지 걷기(bus_walk_min).
+숫자는 모두 rules.json.
 결과는 provider='estimate', is_estimate=True.
 """
 
@@ -48,7 +49,7 @@ def estimate_leg(from_id: str, to_id: str, a: Point, b: Point, depart_at: dateti
         minutes = math.ceil(dist / est["walk_m_per_min"])
         return _leg(from_id, to_id, WALK, minutes, round(dist), 0, depart_at)
     ride = math.ceil(dist / 1000 / est["bus_km_per_h"] * 60)
-    minutes = ride + rules["transfer_buffer_min"]
+    minutes = ride + rules["transfer_buffer_min"] + est["bus_walk_min"]
     return _leg(from_id, to_id, CITY_BUS, minutes, round(dist), est["city_bus_fare"], depart_at)
 
 

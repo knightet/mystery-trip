@@ -88,6 +88,7 @@ def test_bus_estimate_over_walk_max():
     assert leg.fare == r["estimate"]["city_bus_fare"]
     assert (
         leg.minutes == math.ceil(dist / 1000 / r["estimate"]["bus_km_per_h"] * 60) + r["transfer_buffer_min"]
+        + r["estimate"]["bus_walk_min"]
     )
     assert leg.distance_m == round(dist)
 

@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import random
 import re
@@ -20,6 +21,7 @@ from app.repo.places import Place, PlaceRepo
 from app.validator.engine import night_only, sunset_at
 
 FOOD = "맛집·카페"
+log = logging.getLogger(__name__)
 
 
 class NoRegionAvailable(Exception):
@@ -33,7 +35,14 @@ class CandidateResult:
     excluded: list[dict] = field(default_factory=list)  # {place_id, name, reason} — 로그·디버그용
 
 
+def usable(place: Place) -> bool:
+    """좌표·머무는 시간이 있는 장소. 없으면 list_candidates가 늘 빼므로 지역 기준 수에도 세지 않는다."""
+    return place.lat is not None and place.lng is not None and place.stay_min is not None
+
+
 def region_ready(places: list[Place], rules: dict) -> bool:
+    """좌표·머무는 시간이 있는 검증완료 장소 수와 그중 맛집·카페 수가 rules.json 기준 이상."""
+    places = [p for p in places if usable(p)]
     food = [p for p in places if FOOD in p.categories]
     return len(places) >= rules["region_min_verified"] and len(food) >= rules["region_min_food"]
 
@@ -51,19 +60,36 @@ def demo_regions() -> list[str]:
     return out
 
 
-def region_order(repo: PlaceRepo, seed: int | None, rules: dict) -> list[str]:
-    """코스를 찾아볼 지역 순서. DEMO_REGION이 있으면 그 지역(들)만, 없으면 켜진 지역 전체.
-    seed로 하나를 먼저(choose_region과 같은 지역), 나머지는 seed로 섞어 뒤에 둔다.
-    모자 3개에 지역을 나눠 주는 것은 card_regions, 모자라면 뒤 지역으로 바꿔 해 보는 것은 generate가 한다."""
+def ready_regions(repo: PlaceRepo, rules: dict) -> list[str]:
+    """지금 코스를 만들 지역 (가나다순, DEMO_REGION이 있으면 그 지역(들) 안에서 적은 순서).
+
+    데이터가 모자란 지역(region_ready 미달)은 뺀다. DEMO_REGION 지역도 마찬가지로 빼되,
+    DEMO_REGION 지역이 모두 모자라면 데모를 위해 그대로 쓴다 (로그에 경고).
+    DEMO_REGION은 데모 녹화 때만 넣고 평소에는 비워 둔다 (docs/deploy.md). 걸려 있으면 매번 로그에 남긴다.
+    """
     regions = config.enabled_regions()
     demo = demo_regions()
     if demo:
         unknown = [r for r in demo if r not in regions]
         if unknown:
             raise NoRegionAvailable(f"DEMO_REGION={','.join(unknown)}은(는) config/regions.json에 없다")
-        ready = demo
-    else:
-        ready = sorted(r for r in regions if region_ready(repo.places(region=r), rules))
+        ready = [r for r in demo if region_ready(repo.places(region=r), rules)]
+        if not ready:
+            log.warning("DEMO_REGION=%s 지역 모두 데이터 기준 미달 — 데모라서 그대로 쓴다", ",".join(demo))
+            ready = demo
+        elif len(ready) < len(demo):
+            log.warning("DEMO_REGION 중 데이터 기준 미달이라 뺀 지역: %s",
+                        ",".join(r for r in demo if r not in ready))
+        log.info("DEMO_REGION=%s — 이 지역 안에서만 고른다 (평소에는 비워 둔다)", ",".join(demo))
+        return ready
+    return sorted(r for r in regions if region_ready(repo.places(region=r), rules))
+
+
+def region_order(repo: PlaceRepo, seed: int | None, rules: dict) -> list[str]:
+    """코스를 찾아볼 지역 순서 (ready_regions 안에서).
+    seed로 하나를 먼저(choose_region과 같은 지역), 나머지는 seed로 섞어 뒤에 둔다.
+    모자 3개에 지역을 나눠 주는 것은 card_regions, 모자라면 뒤 지역으로 바꿔 해 보는 것은 generate가 한다."""
+    ready = ready_regions(repo, rules)
     if not ready:
         raise NoRegionAvailable(
             f"검증완료 {rules['region_min_verified']}곳·맛집 {rules['region_min_food']}곳 "

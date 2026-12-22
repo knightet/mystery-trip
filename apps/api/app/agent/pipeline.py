@@ -1,6 +1,6 @@
 """코스 만들기 흐름 (A2) + 실패한 코스만 다시 고르기 (A4): 후보 → LLM 조합 → 검증 → 실패 이유로 재조합.
 
-- 1라운드는 compose_plans로 3안을 받는다. 그 뒤 라운드는 통과 못 한 안마다
+- 1라운드는 compose_plans로 필요한 수(plan_count, 기본 3)만큼 받는다. 그 뒤 라운드는 통과 못 한 안마다
   replan_plan(course_replan.v1)으로 그 코스만 고친다. 통과한 코스(kept)는 다시 고르지 않는다.
   아직 한 안도 못 받은 자리만 compose_plans로 새로 받는다.
 
@@ -181,6 +181,14 @@ def render_trace(trace: list[dict[str, Any]]) -> str:
     return "\n".join(out)
 
 
+def _resolve_plan_count(plan_count: int | None) -> int:
+    if plan_count is None:
+        return PLAN_COUNT
+    if isinstance(plan_count, bool) or not 1 <= plan_count <= PLAN_COUNT:
+        raise ValueError(f"plan_count는 1~{PLAN_COUNT}이어야 한다 (받은 값 {plan_count!r})")
+    return plan_count
+
+
 def run_generation(
     request: GenerateRequest,
     tools: AgentTools,
@@ -190,12 +198,16 @@ def run_generation(
     examples: list[ExampleCourse] | None = None,
     exclude_example_codes: frozenset[str] = frozenset(),
     prompt_version: str | None = None,
+    plan_count: int | None = None,
 ) -> GenerationRun:
     """prompt_version: 코스 고르기 프롬프트 버전. None이면 prompt.DEFAULT_PROMPT_VERSION (서버 기본값).
+    plan_count: 만들 코스 수(1~PLAN_COUNT). None이면 PLAN_COUNT. 벗어나면 ValueError.
+    여러 스레드에서 동시에 불러도 된다 (함수 안 값은 모두 지역 변수, 모듈 공유 값은 읽기 전용).
     examples: 서버가 읽어 준 예시 코스(place_id 기준).
     None이면 db/seed/example_courses.json을 이름으로 맞춘다.
     exclude_example_codes: eval 홀드아웃에 든 예시 코스 code (few-shot에 쓰지 않는다).
     """
+    want = _resolve_plan_count(plan_count)
     pset = prompt_set(prompt_version)  # 모르는 버전이면 여기서 바로 ValueError
     cfg = rules()
     max_rounds = int(cfg["max_retries"])
@@ -217,13 +229,13 @@ def run_generation(
         rounds: int,
         reason: tuple[str, str] | None,
     ) -> GenerationRun:
-        ok = len(kept) == PLAN_COUNT
+        ok = len(kept) == want
         if ok:
             reason = None
         plans = [p for p, _ in kept]
         checks = [c for _, c in kept]
         copy_log: dict[str, Any] = {}
-        if ok:  # 3개가 다 통과한 뒤에만 카드 글을 붙인다. 실패해도 코스는 그대로 (템플릿 글)
+        if ok:  # 필요한 수가 다 통과한 뒤에만 카드 글을 붙인다. 실패해도 코스는 그대로 (템플릿 글)
             copy = make_card_copies(
                 request, plans, candidates, client=client, deadline=deadline, seed=seed
             )
@@ -271,7 +283,8 @@ def run_generation(
     rounds = 0
     reason: tuple[str, str] | None = None
     names = {c.place_id: c.name for c in candidates}
-    themes = plan_themes(candidates, seed, PLAN_COUNT, place_count)
+    # 분위기는 3개 기준으로 정하고 앞에서 want개만 쓴다 (같은 seed면 3개일 때의 앞 분위기와 같다)
+    themes = plan_themes(candidates, seed, PLAN_COUNT, place_count)[:want]
     taken_themes: set[int] = set()  # 통과한 코스가 맡은 분위기 번호 (코스의 실제 카테고리 구성으로 정한다)
     pool = examples if examples is not None else load_seed_examples(candidates)
     shot = render_example(
@@ -301,13 +314,13 @@ def run_generation(
         state["trace"].append(entry)
         log.info("generation trace: %s", json.dumps(entry, ensure_ascii=False))
 
-    while rounds < max_rounds and len(kept) < PLAN_COUNT:
+    while rounds < max_rounds and len(kept) < want:
         if rounds and deadline - time.monotonic() <= longest_round:
             reason = (TIMEOUT, "생성 제한 시간이 다 되어 더 다시 고르지 않았다")
             break
         rounds += 1
         round_start = time.monotonic()
-        need = PLAN_COUNT - len(kept)
+        need = want - len(kept)
         prev_problems, problems = problems, []
         to_fix, pending = pending[:need], []
         # 라운드 시작 때 비어 있는 분위기
@@ -333,7 +346,7 @@ def run_generation(
         if reason:
             break
 
-        fresh = need - len(to_fix)  # 2) 아직 받지 못한 자리만 새로 조합한다 (1라운드는 3개 전부)
+        fresh = need - len(to_fix)  # 2) 아직 받지 못한 자리만 새로 조합한다 (1라운드는 필요한 수 전부)
         if fresh > 0:
             notes = _build_notes(fresh, [p for p, _ in kept], prev_problems) if rounds > 1 else None
             extra = {
@@ -358,7 +371,7 @@ def run_generation(
 
         round_failures: list[ValidationResult] = []
         for plan, origin in drafts:  # 3) 검증
-            if len(kept) >= PLAN_COUNT:
+            if len(kept) >= want:
                 break
             kind = "replan" if origin else "compose"
             src = origin[0].title if origin else None
@@ -393,7 +406,7 @@ def run_generation(
             failures = round_failures
         longest_round = max(longest_round, time.monotonic() - round_start)
 
-    if len(kept) < PLAN_COUNT and reason is None:
+    if len(kept) < want and reason is None:
         msg = f"{rounds}번 다시 골랐지만 통과한 코스가 {len(kept)}개뿐이다 (장소 풀이 작거나 조건이 빡빡함)"
         if problems:  # 마지막 라운드에 검증 실패 말고 겹침·검증기 예외·형식 오류가 있었으면 이유를 남긴다
             msg += " / 마지막 라운드: " + " ".join(p.removeprefix("- ") for p in problems)
@@ -408,8 +421,15 @@ def generate_courses(
     client: LLMClient | None = None,
     examples: list[ExampleCourse] | None = None,
     exclude_example_codes: frozenset[str] = frozenset(),
+    plan_count: int | None = None,
 ) -> PlanResult:
-    """서버 B7이 부르는 진입점. 기록 칸(seed 포함)이 필요하면 run_generation()을 쓴다."""
+    """서버 B7이 부르는 진입점. 기록 칸(seed 포함)이 필요하면 run_generation()을 쓴다.
+    plan_count: 만들 코스 수(1~PLAN_COUNT). None이면 PLAN_COUNT."""
     return run_generation(
-        request, tools, client=client, examples=examples, exclude_example_codes=exclude_example_codes
+        request,
+        tools,
+        client=client,
+        examples=examples,
+        exclude_example_codes=exclude_example_codes,
+        plan_count=plan_count,
     ).result
