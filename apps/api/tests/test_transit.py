@@ -132,7 +132,8 @@ def test_repo_terminal_file_has_official_points():
     from app.transit.loader import TERMINALS_CSV
 
     pts = load_terminal_points()
-    assert {"terminal:공주종합버스터미널", "terminal:청주시외버스터미널"} <= set(pts)
+    names = ("공주종합버스터미널", "청주시외버스터미널", "부여시외버스터미널")
+    assert {f"terminal:{n}" for n in names} <= set(pts)
     for lat, lng in pts.values():
         assert 35.5 < lat < 37.5 and 126 < lng < 128.5  # 충청권, [위도, 경도]
     with TERMINALS_CSV.open(encoding="utf-8-sig", newline="") as f:
