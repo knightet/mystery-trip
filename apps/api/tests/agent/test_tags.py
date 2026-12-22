@@ -9,6 +9,7 @@ from agent_io import MissionMaterial, StepMaterial
 from app.agent import tags as tags_mod
 from app.agent.llm import FakeLLMClient, LLMTransportError
 from app.agent.tags import answer_forms, make_tags_missions, quiz_allowed
+from app.config import rules
 from app.repo.places import MissionRow, Place
 from app.services.step_content import build_step_content
 
@@ -61,7 +62,7 @@ def test_region_and_station_shapes_are_banned_without_forbidden():
     bad = (1, ["공주 여행", "서대전역 근처"], [("기록", "한 줄")])
     client = FakeLLMClient(responses=[reply(bad)] * 3)
     assert run([step()], client) == []  # 3번 모두 걸리면 그 단계는 뺀다
-    assert len(client.calls) == 1 + tags_mod.TAGS_LIMIT_DEFAULTS["tags_regen_max"]
+    assert len(client.calls) == 1 + int(rules()["tags_regen_max"])
 
 
 def test_tag_forbidden_prompt_lists_new_regions_ko_and_en():
@@ -261,8 +262,8 @@ class SlowClient:
 
 
 def test_finishes_inside_deadline_even_with_slow_llm(monkeypatch):
-    monkeypatch.setitem(tags_mod.TAGS_LIMIT_DEFAULTS, "tags_deadline_margin_sec", 0.3)
-    monkeypatch.setitem(tags_mod.TAGS_LIMIT_DEFAULTS, "tags_min_call_sec", 0.1)
+    monkeypatch.setitem(rules(), "tags_deadline_margin_sec", 0.3)
+    monkeypatch.setitem(rules(), "tags_min_call_sec", 0.1)
     total = 2.0
     client = SlowClient(delay=10)
     t0 = time.monotonic()
@@ -310,9 +311,9 @@ def test_tag_longer_than_limit_is_requested_again(lang, ok_tag, long_tag):
     assert f"{len(long_tag)}자" in client.calls[1]["user"]
 
 
-def test_tag_length_limit_is_in_defaults_and_prompt():
-    defaults = tags_mod.TAGS_LIMIT_DEFAULTS
-    assert defaults["tag_len_ko"] == 12 and defaults["tag_len_en"] == 28
+def test_tag_length_limit_is_in_rules_and_prompt():
+    assert set(tags_mod.TAGS_LIMIT_KEYS) <= set(rules())
+    assert rules()["tag_len_ko"] == 12 and rules()["tag_len_en"] == 28
     ko, en = FakeLLMClient(responses=[reply(GOOD)]), FakeLLMClient(responses=[reply(GOOD)])
     run([step()], ko)
     run([step()], en, lang="en")

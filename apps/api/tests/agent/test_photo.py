@@ -118,8 +118,8 @@ def test_no_time_left_does_not_call():
 
 def test_slow_provider_gives_up_inside_deadline(monkeypatch):
     """제공자가 마감까지 안 오면 마감 안에 LLMError (실제 OpenAIClient의 전체 마감 사용)."""
-    monkeypatch.setitem(photo_mod.PHOTO_LIMIT_DEFAULTS, "photo_deadline_margin_sec", 0.5)
-    monkeypatch.setitem(photo_mod.PHOTO_LIMIT_DEFAULTS, "photo_min_call_sec", 0.1)
+    monkeypatch.setitem(rules(), "photo_deadline_margin_sec", 0.5)
+    monkeypatch.setitem(rules(), "photo_min_call_sec", 0.1)
 
     class Slow:
         responses = NS(create=lambda **kw: time.sleep(2))
@@ -329,3 +329,8 @@ def test_live_photo_ok_and_ng(capsys):
             print(f"\nLIVE {name}: {shown} seconds={sec:.2f}")
     assert isinstance(results["ok"][0], PhotoVerdict) and results["ok"][0].passed is True
     assert isinstance(results["ng"][0], PhotoVerdict) and results["ng"][0].passed is False
+
+
+def test_photo_limits_come_from_rules_json():
+    assert set(photo_mod.PHOTO_LIMIT_KEYS) <= set(rules())
+    assert photo_mod.photo_limits() == {"photo_deadline_margin_sec": 3.0, "photo_min_call_sec": 2.0}
