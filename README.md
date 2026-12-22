@@ -112,6 +112,7 @@ cd apps/api
 | GET | `/trips/{code}` | Trip state. Locked steps are hidden |
 | POST | `/trips/{code}/steps/{seq}/arrive` | Arrive by button or GPS. The location is checked, never stored |
 | POST | `/trips/{code}/steps/{seq}/mission` | Answer, complete or skip a mission. Photo missions accept a jpg or png up to 5 MB, which is judged and then thrown away |
+| GET | `/trips/{code}/steps/{seq}/route` | Directions to the open step (Kakao transit and walking routes, fetched per request). There is no name for where it ends and nothing is stored |
 | POST | `/trips/{code}/advance` | Skip ahead to the next stop |
 | GET | `/trips/{code}/summary` | The whole course, after the trip or once it is time to head home |
 
@@ -127,9 +128,10 @@ Values go in a local `.env` (never committed) or in the Render dashboard. [`.env
 | `DATABASE_URL` | Server and data scripts (Supabase session pooler) |
 | `LLM_API_KEY`, `LLM_MODEL`, `LLM_MAX_OUTPUT_TOKENS` | Course generator. The model name lives only here, never in code |
 | `TMAP_APP_KEY` | Travel times for demo legs |
+| `KAKAO_REST_API_KEY` | Directions for the open step, and the Kakao place id lookup in `scripts/ingest` |
 | `DEMO_DATE`, `DEMO_REGION` | Fix the date and region for demos ([docs/deploy.md](docs/deploy.md)) |
 | `ADMIN_TOKEN` | Reserved for admin endpoints |
-| `TOUR_API_KEY`, `TOUR_API_SEARCH_URL`, `KAKAO_REST_API_KEY`, `ODSAY_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Local data import scripts only (`scripts/ingest`) |
+| `TOUR_API_KEY`, `TOUR_API_SEARCH_URL`, `ODSAY_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Local data import scripts only (`scripts/ingest`) |
 
 The app holds only one key, the Kakao native app key. Deployment steps are in [docs/deploy.md](docs/deploy.md).
 
@@ -150,6 +152,9 @@ The app holds only one key, the Kakao native app key. Deployment steps are in [d
 | TourAPI, Korea Tourism Organization (한국관광공사), via data.go.kr | Coordinates (`mapx`/`mapy`) and place overviews | Credited as "TourAPI (한국관광공사)" under KOGL Type 1 (공공누리 제1유형, attribution) |
 | Kakao Local API | Only `kakao_place_id` and `place_url` are stored | Names, coordinates and directions from Kakao are never stored. The map is shown live in the app |
 | TMAP public transit (SK open API) | Travel times for demo legs | Cached for less than 24 hours. Every other leg uses a distance estimate |
+| Kakao Mobility directions (transit and walking) | Directions for the open step only | Called on the server for each request and never stored. The destination name is never sent, and the last stop to get off at is never shown |
+| MOLIT nationwide bus stop locations (국토교통부_전국 버스정류장 위치정보, data.go.kr 15067528) | Terminal and station coordinates for Gongju, Cheongju and Ganggyeong (`data/terminals.csv`) | Public data. Stop number and collection date are in each row |
+| OpenStreetMap | Terminal and station coordinates for Buyeo, Geumsan and Okcheon, entered by the team where the MOLIT file has no matching stop (`data/terminals.csv`) | © OpenStreetMap contributors, ODbL |
 | Public holidays | Entered by hand (`db/seed/holidays.sql`) | |
 
 ## Prepared before the contest vs. built during it
