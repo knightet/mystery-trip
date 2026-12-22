@@ -16,7 +16,7 @@ data class Stretch(val spots: List<Spot>, val onFoot: Boolean)
  * What the map shows besides the pins.
  *
  * @param walked where the traveller has been
- * @param ahead the route to the next place. It just ends there: no name, no mark
+ * @param ahead the route to the next place. It just ends there: a mark is up to the pins
  * @param dotted only the direction of the next place, for when there is no route
  */
 data class Lines(
