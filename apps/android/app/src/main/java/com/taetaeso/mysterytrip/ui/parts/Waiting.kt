@@ -1,8 +1,10 @@
 package com.taetaeso.mysterytrip.ui.parts
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,12 +66,24 @@ fun WaitingScreen(failure: Failure?, onRetry: () -> Unit, onGone: () -> Unit) {
 @Composable
 fun FailureText(failure: Failure?) {
     if (failure == null) return
-    Text(
-        failure.message(),
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = Lettering.note,
-        color = SecretTheme.colors.warning,
-    )
+    Column {
+        Text(
+            failure.message(),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = Lettering.note,
+            color = SecretTheme.colors.warning,
+        )
+        FailureNumber(failure)
+    }
+}
+
+/** What the server calls this question in its log, so that whoever asks for help can be helped. Nothing if it did not say. */
+@Composable
+fun FailureNumber(failure: Failure) {
+    val number = failure.error?.requestId ?: return
+    SelectionContainer {
+        Text(stringResource(R.string.failure_number, number), style = Lettering.chip, color = SecretTheme.colors.textSoft)
+    }
 }
 
 /** Whether that time has come. Changes by itself while the screen is open. */

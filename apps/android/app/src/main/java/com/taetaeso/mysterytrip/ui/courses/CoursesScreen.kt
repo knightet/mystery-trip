@@ -27,7 +27,6 @@ import com.taetaeso.mysterytrip.ui.courses.CoursesViewModel.Work
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
 import com.taetaeso.mysterytrip.ui.parts.SideButton
-import com.taetaeso.mysterytrip.ui.parts.message
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
@@ -91,7 +90,7 @@ private fun HatChoice(model: CoursesViewModel, offer: GenerateResponse, catalog:
             offer.cards[index],
             catalog,
             leaving = model.work == Work.LEAVING,
-            failure = model.failure?.let { it.message() },
+            failure = model.failure,
             onClose = { if (model.hide()) scope.launch { table.close() } },
             onLeave = model::leave,
         )

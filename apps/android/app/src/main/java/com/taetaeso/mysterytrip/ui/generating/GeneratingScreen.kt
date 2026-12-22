@@ -18,6 +18,7 @@ import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.ShufflingHats
 import com.taetaeso.mysterytrip.ui.generating.GeneratingViewModel.Stage
 import com.taetaeso.mysterytrip.ui.generating.GeneratingViewModel.State
+import com.taetaeso.mysterytrip.ui.parts.FailureNumber
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
 import com.taetaeso.mysterytrip.ui.parts.SideButton
@@ -48,7 +49,10 @@ fun GeneratingScreen(onDone: () -> Unit, onGiveUp: () -> Unit) {
                 SideButton(stringResource(R.string.generating_change), onGiveUp)
                 MainButton(stringResource(R.string.try_again), model::generate, Modifier.weight(1f))
             },
-        ) { Text(state.failure.message(), style = Lettering.body) }
+        ) {
+            Text(state.failure.message(), style = Lettering.body)
+            FailureNumber(state.failure)
+        }
         return
     }
 
