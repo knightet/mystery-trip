@@ -3,7 +3,8 @@
 build_tools → 파이프라인 run_generation(request, tools, deadline_sec=남은 시간) (generate_timeout_sec 안에)
 → 통과한 코스를 서버가 한 번 더 검증
 → 모자라면 예시 코스(fallback_ready) 중 그날 통과하는 것으로 채움 (fallback=true)
-→ 그래도 3개가 안 되면 다음 지역으로 다시 (DEMO_REGION이 없을 때만, 시간 안에서)
+모자 3개의 지역은 card_regions가 정한다 (모두 같음 / 2개 같고 1개 다름 / 모두 다름, 12/22 기본안 변경).
+→ 같은 지역 묶음마다 위를 한 번씩. 묶음이 모자라면 아직 안 쓴 다음 지역으로 그 묶음을 다시 (시간 안에서)
 → serialize_card → generations 기록.
 예시 코스 대체는 여기서만 한다 (파이프라인 A4는 하지 않는다, contract_draft 4-6).
 AI 파이프라인(generate_courses)은 같은 모듈의 run_generation()으로 부른다.
@@ -28,7 +29,7 @@ from typing import Any, Protocol
 from agent_io import GenerateRequest, PlanDraft, PlanResult, PlanStop, ValidationResult
 
 from app import config
-from app.candidates import NoRegionAvailable, region_order
+from app.candidates import NoRegionAvailable, card_regions, region_order
 from app.clock import KST
 from app.errors import ApiError
 from app.repo.examples import ExampleRepo
@@ -176,10 +177,11 @@ def _record_log(row: dict, glog: Any) -> None:
                  getattr(glog, "reason_ko", None) or "", getattr(glog, "llm_calls", None), notes)
 
 
-def _pick(tools: CourseTools, plans: list[PlanDraft], picked: list, seen: set) -> None:
-    """서버가 한 번 더 검증해 통과한 것만, 같은 장소 묶음은 한 번만."""
+def _pick(tools: CourseTools, plans: list[PlanDraft], picked: list, seen: set,
+          limit: int = CARD_COUNT) -> None:
+    """서버가 한 번 더 검증해 통과한 것만, 같은 장소 묶음은 한 번만 (limit개까지)."""
     for plan in plans:
-        if len(picked) >= CARD_COUNT:
+        if len(picked) >= limit:
             return
         key = frozenset(s.place_id for s in plan.stops)
         if plan.region != tools.region or key in seen:
@@ -218,46 +220,73 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         regions = region_order(snap, request.seed, rules)
     except NoRegionAvailable as e:
         raise fail("NO_COURSE", str(e)) from e
+    pattern, slots = card_regions(regions, request.seed, CARD_COUNT)
+    log.info("모자 지역: %s %s", pattern, slots)
 
-    # 첫 지역에서 3개가 안 나오면 다음 지역을 이어서 해 본다 (작은 지역은 '빡세게'에서 자주 모자란다)
-    for i, region in enumerate(regions):
-        tools = build_tools(snap, request, region=region, travel=deps.travel)
-        row.update(region=tools.region, candidates=[c.place_id for c in tools.candidates.candidates])
-        try:
-            result, glog = _run_pipeline(deps, request, tools, timeout - (time.monotonic() - t0))
-        except FutureTimeout as e:
-            if i == 0:
-                raise fail("GENERATION_TIMEOUT", f"{timeout}s", sec=int(timeout)) from e
-            break  # 다음 지역을 해 보다 시간이 다 됐다 → 아래에서 NO_COURSE
-
-        picked: list[tuple[PlanDraft, ValidationResult]] = []
-        seen: set = set()
-        _record_log(row, glog)
-        _pick(tools, result.plans, picked, seen)
-        fallback = False
-        if len(picked) < CARD_COUNT:
-            before = len(picked)
-            examples = [
-                PlanDraft(region=ex.region, title=ex.title,
-                          stops=[PlanStop(place_id=s["place_id"], stay_min=s["stay_min"]) for s in ex.stops])
-                for ex in deps.examples.ready(tools.region)
-            ]
-            _pick(tools, examples, picked, seen)
-            fallback = len(picked) > before
-        if len(picked) >= CARD_COUNT or time.monotonic() - t0 >= timeout:
+    # 같은 지역끼리 묶어 지역마다 파이프라인을 한 번 부른다. 한 지역에서 필요한 수를 못 채우면
+    # 아직 안 쓴 다음 지역으로 그 묶음을 통째로 바꿔 해 본다 (모자 지역 경우가 유지된다)
+    want = {r: slots.count(r) for r in dict.fromkeys(slots)}
+    spare = [r for r in regions if r not in want]
+    done: dict[str, tuple[list, CourseTools]] = {}  # 묶음 원래 지역 → (통과 코스, tools)
+    seen: set = set()
+    attempts, fallback, short, timed_out = 1, False, "", False
+    for group, n in want.items():
+        region = group
+        while True:
+            left = timeout - (time.monotonic() - t0)
+            if left <= 0:
+                timed_out = True
+                break
+            tools = build_tools(snap, request, region=region, travel=deps.travel)
+            row.setdefault("candidates", []).extend(c.place_id for c in tools.candidates.candidates)
+            try:
+                result, glog = _run_pipeline(deps, request, tools, left)
+            except FutureTimeout as e:
+                if not done:
+                    raise fail("GENERATION_TIMEOUT", f"{timeout}s", sec=int(timeout)) from e
+                timed_out = True
+                break
+            _record_log(row, glog)
+            attempts = max(attempts, min(max(result.attempts, 1), rules["max_retries"]))
+            picked: list[tuple[PlanDraft, ValidationResult]] = []
+            got = set(seen)
+            _pick(tools, result.plans, picked, got, limit=n)
+            if len(picked) < n:
+                examples = [
+                    PlanDraft(region=ex.region, title=ex.title,
+                              stops=[PlanStop(place_id=s["place_id"], stay_min=s["stay_min"])
+                                     for s in ex.stops])
+                    for ex in deps.examples.ready(tools.region)
+                ]
+                before = len(picked)
+                _pick(tools, examples, picked, got, limit=n)
+                if len(picked) == n and len(picked) > before:
+                    fallback = True
+            if len(picked) == n:
+                done[group] = (picked, tools)
+                seen = got
+                break
+            short = f"{tools.region} 통과 {len(picked)}/{n}개 (파이프라인 ok={result.ok})"
+            if not spare:
+                break
+            region = spare.pop(0)
+        if group not in done:
             break
-    if len(picked) < CARD_COUNT:
-        row.update(plans=_dump(p for p, _ in picked), checks=_dump(c for _, c in picked),
-                   attempts=min(max(result.attempts, 1), rules["max_retries"]), fallback=fallback)
-        raise fail("NO_COURSE", f"{tools.region} 통과 {len(picked)}개 (파이프라인 ok={result.ok})")
+    row["region"] = ",".join(dict.fromkeys(t.region for _, t in done.values())) or regions[0]
+    if len(done) < len(want):
+        plans = [p for picked, _ in done.values() for p, _ in picked]
+        checks = [c for picked, _ in done.values() for _, c in picked]
+        row.update(plans=_dump(plans), checks=_dump(checks), attempts=attempts, fallback=fallback)
+        raise fail("NO_COURSE", short or f"시간 초과 {timeout}s (timed_out={timed_out})")
 
-    places = {p.id: p for p in tools.repo.places(verified_only=False)}
-    out, inb = tools.data.outbound, tools.data.inbound
-    cards = [serialize_card(i, plan, check, request.reveal_mode, places, out, inb)
-             for i, (plan, check) in enumerate(picked)]
-    attempts = min(max(result.attempts, 1), rules["max_retries"])
-    row.update(plans=_dump(p for p, _ in picked), checks=_dump(c for _, c in picked), attempts=attempts,
-               fallback=fallback, duration_ms=int((time.monotonic() - t0) * 1000))
+    # 모자 순서(slots)대로 카드를 놓는다. 묶음이 다른 지역으로 바뀌었으면 바뀐 지역으로
+    queues = {g: list(picked) for g, (picked, _) in done.items()}
+    ordered = [(*queues[g].pop(0), done[g][1]) for g in slots]
+    places = {p.id: p for p in snap.places(verified_only=False)}
+    cards = [serialize_card(i, plan, check, request.reveal_mode, places, t.data.outbound, t.data.inbound)
+             for i, (plan, check, t) in enumerate(ordered)]
+    row.update(plans=_dump(p for p, _, _ in ordered), checks=_dump(c for _, c, _ in ordered),
+               attempts=attempts, fallback=fallback, duration_ms=int((time.monotonic() - t0) * 1000))
     gid = deps.store.save(row)
     return {"generation_id": gid, "reveal_mode": request.reveal_mode, "cards": cards,
             "attempts": attempts, "fallback": fallback}

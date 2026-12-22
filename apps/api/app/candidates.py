@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import random
+import re
 from dataclasses import dataclass, field
 
 from agent_io import Candidate, GenerateRequest, OpenWindow
@@ -35,17 +36,32 @@ def region_ready(places: list[Place], rules: dict) -> bool:
     return len(places) >= rules["region_min_verified"] and len(food) >= rules["region_min_food"]
 
 
+def demo_regions() -> list[str]:
+    """DEMO_REGION 값 → 지역 목록. '대전' 하나 또는 '대전,부여,공주'처럼 여럿.
+
+    쉼표·가운뎃점·띄어쓰기로 나눈다.
+    """
+    raw = os.getenv("DEMO_REGION", "")
+    out: list[str] = []
+    for name in re.split(r"[,·\s]+", raw.strip()):
+        if name and name not in out:
+            out.append(name)
+    return out
+
+
 def region_order(repo: PlaceRepo, seed: int | None, rules: dict) -> list[str]:
-    """코스를 찾아볼 지역 순서. DEMO_REGION이 있으면 그 지역 하나뿐.
-    없으면 켜진 지역 중 seed로 하나를 먼저(choose_region과 같은 지역), 나머지는 seed로 섞어 뒤에 둔다.
-    첫 지역에서 코스 3개가 안 나오면 서버가 다음 지역을 이어서 해 본다."""
-    demo = os.getenv("DEMO_REGION", "").strip()
+    """코스를 찾아볼 지역 순서. DEMO_REGION이 있으면 그 지역(들)만, 없으면 켜진 지역 전체.
+    seed로 하나를 먼저(choose_region과 같은 지역), 나머지는 seed로 섞어 뒤에 둔다.
+    모자 3개에 지역을 나눠 주는 것은 card_regions, 모자라면 뒤 지역으로 바꿔 해 보는 것은 generate가 한다."""
     regions = config.enabled_regions()
+    demo = demo_regions()
     if demo:
-        if demo not in regions:
-            raise NoRegionAvailable(f"DEMO_REGION={demo}은(는) config/regions.json에 없다")
-        return [demo]
-    ready = sorted(r for r in regions if region_ready(repo.places(region=r), rules))
+        unknown = [r for r in demo if r not in regions]
+        if unknown:
+            raise NoRegionAvailable(f"DEMO_REGION={','.join(unknown)}은(는) config/regions.json에 없다")
+        ready = demo
+    else:
+        ready = sorted(r for r in regions if region_ready(repo.places(region=r), rules))
     if not ready:
         raise NoRegionAvailable(
             f"검증완료 {rules['region_min_verified']}곳·맛집 {rules['region_min_food']}곳 "
@@ -55,6 +71,36 @@ def region_order(repo: PlaceRepo, seed: int | None, rules: dict) -> list[str]:
     rest = [r for r in ready if r != first]
     rng.shuffle(rest)
     return [first, *rest]
+
+
+# 모자 지역: 모두 같음 / 2개 같고 1개 다름 / 모두 다름
+SAME, ONE_OFF, ALL_DIFF = "SAME", "ONE_OFF", "ALL_DIFF"
+
+
+def card_regions(regions: list[str], seed: int | None, count: int = 3) -> tuple[str, list[str]]:
+    """모자 count개의 지역 (12/22 이태희 요청, decisions.md '지역 고르기' 기본안 변경 — 3명 합의 대기).
+
+    세 경우 중 하나를 seed로 같은 확률로 고른다: 모두 같음 / 2개 같고 1개 다름 / 모두 다름.
+    지역이 모자라면 될 수 있는 경우 안에서만 고른다 (1곳이면 모두 같음, 2곳이면 모두 다름은 빠짐).
+    regions는 region_order 결과(앞 지역부터 쓴다). 모자 순서는 seed로 섞어 다른 지역이 늘 끝에 오지 않게 한다.
+    """
+    if not regions:
+        raise NoRegionAvailable("지역 없음")
+    patterns = [SAME]
+    if len(regions) >= 2:
+        patterns.append(ONE_OFF)
+    if len(regions) >= count:
+        patterns.append(ALL_DIFF)
+    rng = random.Random(f"card_regions:{seed}")
+    pattern = rng.choice(patterns)
+    if pattern == SAME:
+        slots = [regions[0]] * count
+    elif pattern == ONE_OFF:
+        slots = [regions[0]] * (count - 1) + [regions[1]]
+    else:
+        slots = list(regions[:count])
+    rng.shuffle(slots)
+    return pattern, slots
 
 
 def choose_region(repo: PlaceRepo, seed: int | None, rules: dict) -> str:

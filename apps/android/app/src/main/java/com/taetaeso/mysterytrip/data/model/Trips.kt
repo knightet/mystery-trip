@@ -40,6 +40,23 @@ data class TripPublic(
     val stamps: Int,
     @SerialName("leave_last_place_by") val leaveLastPlaceBy: ServerTime,
     @SerialName("return_alert_at") val returnAlertAt: ServerTime,
+    /** The ride out of Daejeon that starts the trip. None for a trip inside Daejeon. */
+    @SerialName("outbound_bus") val outboundBus: OutboundBus? = null,
+    /** The ride back to Daejeon. None for a trip inside Daejeon. */
+    @SerialName("return_bus") val returnBus: ReturnBus? = null,
+)
+
+/**
+ * The ride home: the one the trip is planned around. Leaving the last place by [TripPublic.leaveLastPlaceBy] still makes it.
+ * @param fare for one, when the server knows it
+ */
+@Serializable
+data class ReturnBus(
+    val mode: String,
+    @SerialName("from_terminal") val fromTerminal: String,
+    @SerialName("to_terminal") val toTerminal: String,
+    @SerialName("planned_depart_at") val plannedDepartAt: ServerTime,
+    val fare: Int?,
 )
 
 /**

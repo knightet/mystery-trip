@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import base64
 import copy
 import time
 from collections.abc import Callable
@@ -17,7 +18,7 @@ from typing import Any
 
 import openai
 
-from app.agent.llm import LLMTransportError
+from app.agent.llm import LLMImage, LLMTransportError
 
 DEFAULT_REASONING_EFFORT = "low"
 SCHEMA_NAME = "response"
@@ -80,6 +81,20 @@ def to_strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
     return walk(copy.deepcopy(schema))
 
 
+def _input_with_image(user: str, image: LLMImage) -> list[dict[str, Any]]:
+    """사진은 base64 data URL로 보낸다 (파일 업로드 API는 쓰지 않는다). 이 값은 어디에도 기록하지 않는다."""
+    url = f"data:{image.content_type};base64,{base64.b64encode(image.data).decode('ascii')}"
+    return [
+        {
+            "role": "user",
+            "content": [
+                {"type": "input_text", "text": user},
+                {"type": "input_image", "image_url": url},
+            ],
+        }
+    ]
+
+
 def _find_refusal(response: Any) -> bool:
     for item in getattr(response, "output", None) or []:
         if getattr(item, "type", None) != "message":
@@ -135,6 +150,7 @@ class OpenAIClient:
         json_schema: dict[str, Any],
         timeout_sec: float,
         max_output_tokens: int | None,
+        image: LLMImage | None = None,
     ) -> str:
         try:
             strict = to_strict_schema(json_schema)
@@ -144,7 +160,7 @@ class OpenAIClient:
         kwargs: dict[str, Any] = {
             "model": self._model,
             "instructions": system,
-            "input": user,
+            "input": user if image is None else _input_with_image(user, image),
             "reasoning": {"effort": self._effort},
             "text": {
                 "format": {"type": "json_schema", "name": SCHEMA_NAME, "schema": strict, "strict": True}

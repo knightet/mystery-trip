@@ -220,4 +220,9 @@
     <string name="booking_bustago">버스타고</string>
     <string name="booking_local">시내버스·BRT·도시철도</string>
     <string name="booking_local_body">예매하지 않아요. 교통카드를 찍고 타요</string>
+    <string name="ride_first">먼저 이 차를 타요</string>
+    <string name="ride_home">타고 갈 차</string>
+    <string name="ride_leaves">%1$s %2$s 출발</string>
+    <string name="ride_to">%1$s행</string>
+    <string name="ride_arrives">%1$s 도착 예정</string>
 </resources>
