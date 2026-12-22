@@ -1,0 +1,470 @@
+"""코스 카드 제목·한 줄 소개 (prompts/card_text.v1.md).
+
+- 검증을 통과한 코스 3개가 다 모인 뒤 LLM을 한 번 불러 3장의 글을 같이 만든다.
+- 코드 검사(LLM이 아니라 코드): JSON 형식·cards 길이·index, 금지어(장소 이름·별칭·지역·정류장·역), 길이.
+  실패하면 이유를 붙여 최대 copy_max_retries번 다시 부르고, 그래도 안 되거나 시간이 없으면 템플릿 글.
+- 카드 글이 실패해도 코스 생성은 실패하지 않는다 (make_card_copies는 예외를 밖으로 내지 않는다).
+- 계약 CourseCard에는 summary 칸이 없다. title은 PlanDraft.title에, summary는 GenerationLog에만 남긴다.
+- LLM에 보내는 코스 정보에는 장소 이름·place_id·지역을 넣지 않는다.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import logging
+import random
+import re
+import time
+from dataclasses import dataclass, field
+from typing import Literal
+
+from agent_io import Candidate, GenerateRequest, PlanDraft
+from pydantic import BaseModel, ConfigDict
+
+from app.agent.llm import LLMClient, LLMError, complete_json
+from app.agent.prompt import APP_NAME, fill, load_templates, party_type, unresolved_names
+from app.config import load, rules
+from app.paths import DATA_DIR
+
+log = logging.getLogger(__name__)
+
+COPY_PROMPT_FILE = "card_text.v1.md"
+COPY_PROMPT_VERSION = "v1"
+
+# 글자 수·재시도 횟수 키는 rules.json에 아직 없다 (키 추가는 다른 담당자에게 요청).
+# 키가 생기면 rules.json 값이 우선한다. 값을 모으는 곳은 여기 한 곳.
+COPY_LIMIT_DEFAULTS = {
+    "title_max_chars": 20,
+    "summary_max_chars": 45,
+    "title_max_words": 6,
+    "summary_max_words": 18,
+    "copy_max_retries": 2,
+    "copy_deadline_margin_sec": 5,  # 마감 앞에 남겨 둘 여유 (서버가 결과를 버리지 않게)
+    "copy_min_call_sec": 3,  # 호출 한 번에 줄 수 있는 최소 시간. 이보다 적으면 부르지 않는다
+}
+
+# 카드 글·태그에 쓰면 안 되는 지역 이름. regions.json의 name_ko/name_en을 먼저 읽고,
+# 거기 아직 없는 지역(곧 추가될 지역 포함)은 보충 목록으로만 더한다 (중복은 뺀다).
+# 모든 공개 방식에서 쓰지 않는다. tags.py도 이 이름을 가져다 쓴다.
+_EXTRA_REGIONS = (  # (한글, 영어 로마자)
+    ("논산", "Nonsan"), ("금산", "Geumsan"), ("옥천", "Okcheon"),
+    ("영동", "Yeongdong"), ("무주", "Muju"), ("김제", "Gimje"),
+    ("천안", "Cheonan"), ("아산", "Asan"), ("보령", "Boryeong"),
+)  # fmt: skip
+
+
+def _region_names() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    ko: list[str] = []
+    en: list[str] = []
+    for r in load("regions.json")["regions"]:
+        ko.append(r["name_ko"])
+        if r.get("name_en"):
+            en.append(r["name_en"])
+    for k, e in _EXTRA_REGIONS:
+        ko.append(k)
+        en.append(e)
+    return tuple(dict.fromkeys(ko)), tuple(dict.fromkeys(en))
+
+
+REGION_NAMES_KO, REGION_NAMES_EN = _region_names()
+
+TEMPLATE_KO_SUMMARY = "어디로 갈지는 도착해서 알게 돼요"
+TEMPLATE_EN_SUMMARY = "You'll find out where you are when you arrive"
+TEMPLATE_KO_TITLE = "{focus} 미스터리 코스"
+TEMPLATE_EN_TITLE = "{focus} Mystery Trip"
+
+# 낱말로 쪼갤 때 뺄 흔한 시설·행위 말 (이름이 아니라 일반 명사라 글에 써도 된다)
+GENERIC_WORDS = frozenset(
+    {"전망대", "박물관", "미술관", "전시관", "천문대", "공원", "본점", "본관", "등산", "산책"}
+)
+
+_SPLIT = re.compile(r"[()（）\[\]·・,，/]")
+_NON_WORD = re.compile(r"[\W_]+")
+# '역'으로 끝나지만 정류장이 아닌 일반 낱말 (○○지역 같은 합성어도 여기 걸려 통과한다)
+NOT_STATION_WORDS = ("지역", "구역", "영역", "광역", "번역", "통역", "해역", "수역")
+# 끝에 한글이 이어지면(역사·정류장 앞 등) 낱말의 일부라 건너뛰되, 조사가 붙은 꼴(서울역에서)은 잡는다
+_STATION_KO = re.compile(r"[가-힣]{2,}(?:역|터미널|정류장)(?:(?![가-힣])|(?=[은는이가을를에의으로와과도서]))")
+_STATION_EN = re.compile(r"\b[A-Za-z]+(?: [A-Za-z]+)? (?:Station|Terminal|Bus Stop)\b", re.IGNORECASE)
+_HANGUL = re.compile(r"[가-힣]")
+_SEASONS = {12: "겨울", 1: "겨울", 2: "겨울", 3: "봄", 4: "봄", 5: "봄",
+            6: "여름", 7: "여름", 8: "여름", 9: "가을", 10: "가을", 11: "가을"}  # fmt: skip
+_WEEKDAYS = "월화수목금토일"
+
+
+def copy_limits() -> dict[str, int]:
+    r = rules()
+    return {k: int(r.get(k, v)) for k, v in COPY_LIMIT_DEFAULTS.items()}
+
+
+# ---------- 금지어 ----------
+
+
+def _norm(text: str) -> str:
+    return _NON_WORD.sub("", text).lower()
+
+
+def _variants(token: str) -> set[str]:
+    """이름 조각의 별칭 꼴: '본관·본점' 뒷말을 뺀 꼴, '옛 ' 앞말을 뺀 꼴, '…청사'의 '사'를 뺀 꼴."""
+    out = {token}
+    cur = token.strip()
+    for tail in ("본관", "본점"):
+        if cur.endswith(tail):
+            cur = cur[: -len(tail)].strip()
+            out.add(cur)
+    if cur.startswith("옛 "):
+        cur = cur[2:].strip()
+        out.add(cur)
+    if cur.endswith("청사"):
+        out.add(cur[:-1])
+    return out
+
+
+def name_tokens(name: str) -> set[str]:
+    """장소 이름을 괄호·가운뎃점 기준으로 쪼갠 조각과 별칭 꼴 (공백 뺀 소문자, 2글자 이상).
+
+    조각 안의 낱말(3글자 이상, 흔한 시설 말 제외)도 따로 넣는다: '보문산 등산' → '보문산'.
+    """
+    out: set[str] = set()
+    for part in _SPLIT.split(name):
+        part = part.strip()
+        if not part:
+            continue
+        words = [w for w in part.split() if len(w) >= 3 and w not in GENERIC_WORDS]
+        for piece in (part, *words):
+            for v in _variants(piece):
+                out.add(_norm(v))
+    out.add(_norm(name))
+    return {t for t in out if len(t) >= 2}
+
+
+def terminal_names() -> list[str]:
+    """data/terminals.csv의 터미널(정류장) 이름. 파일이 없으면 빈 목록."""
+    path = DATA_DIR / "terminals.csv"
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return [n for row in csv.DictReader(f) if (n := (row.get("name") or "").strip())]
+
+
+@dataclass(frozen=True)
+class Banned:
+    """금지어 모음. 모두 공백을 뺀 소문자. 장소 이름 조각은 places에 따로 둔다."""
+
+    places: frozenset[str]
+    regions: frozenset[str]
+    stations: frozenset[str]
+
+    @property
+    def all(self) -> frozenset[str]:
+        return self.places | self.regions | self.stations
+
+
+def build_banned(candidates: list[Candidate]) -> Banned:
+    places: set[str] = set()
+    for c in candidates:
+        places |= name_tokens(c.name)
+    regions = {_norm(n) for n in REGION_NAMES_KO} | {_norm(n) for n in REGION_NAMES_EN}
+    for r in load("regions.json")["regions"]:
+        regions |= {_norm(r["name_ko"]), _norm(r.get("name_en") or "")}
+    regions |= {_norm(c.region) for c in candidates}
+    stations: set[str] = set()
+    for name in terminal_names():
+        stations |= name_tokens(name)
+    return Banned(
+        places=frozenset(places),
+        regions=frozenset(t for t in regions if len(t) >= 2),
+        stations=frozenset(stations),
+    )
+
+
+def find_banned(text: str, banned: Banned) -> list[str]:
+    """text에 든 금지어(공백 뺀 꼴)와 '○○역·터미널·정류장' 꼴 낱말."""
+    flat = _norm(text)
+    hits = sorted(t for t in banned.all if t in flat)
+    for m in _STATION_KO.finditer(text):
+        if not m.group(0).endswith(NOT_STATION_WORDS):
+            hits.append(m.group(0))
+    for m in _STATION_EN.finditer(text):
+        hits.append(m.group(0))
+    return list(dict.fromkeys(hits))
+
+
+# ---------- LLM에 보낼 코스 정보 ----------
+
+
+def _focus(stops: list[Candidate], limit: int = 2) -> list[str]:
+    """stops의 카테고리에서 많이 나온 순(같으면 먼저 나온 순) 위로 limit개."""
+    counts: dict[str, int] = {}
+    for c in stops:
+        for cat in c.categories:
+            counts[cat] = counts.get(cat, 0) + 1
+    return sorted(counts, key=lambda k: -counts[k])[:limit]  # sorted는 안정 정렬
+
+
+def _clean_material(text: str | None, banned: Banned) -> str | None:
+    """태그 재료를 ' | ' 조각으로 나눠, 금지어가 든 조각은 지우고 나머지만 보낸다."""
+    if not text:
+        return None
+    kept = [s.strip() for s in text.split("|") if s.strip() and not find_banned(s, banned)]
+    return " | ".join(kept) or None
+
+
+def plans_for_copy(
+    plans: list[PlanDraft],
+    candidates: list[Candidate],
+    banned: Banned,
+    *,
+    reveal_mode: str,
+    seed: int,
+) -> list[dict]:
+    by_id = {c.place_id: c for c in candidates}
+    out: list[dict] = []
+    for i, plan in enumerate(plans):
+        picks = [by_id[s.place_id] for s in plan.stops if s.place_id in by_id]
+        stops = [
+            {
+                "categories": c.categories,
+                "hidden_level": c.hidden_level,
+                "indoor": c.indoor,
+                **({"tag_material": m} if (m := _clean_material(c.tag_material, banned)) else {}),
+            }
+            for c in picks
+        ]
+        if reveal_mode == "RANDOM":  # 순서가 새어 나가지 않게 섞는다 (같은 seed면 같은 순서)
+            random.Random(seed * 1000 + i).shuffle(stops)
+        row: dict = {"index": i, "focus": _focus(picks), "stops": stops}
+        if plan.title and not find_banned(plan.title, banned):
+            row["draft_title"] = plan.title
+        out.append(row)
+    return out
+
+
+# ---------- LLM 답 검사 ----------
+
+
+class CardItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    index: int
+    title: str
+    summary: str
+
+
+class CardTextOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    cards: list[CardItem]
+
+
+def _too_long(text: str, lang: str, max_chars: int, max_words: int) -> bool:
+    if lang == "en":
+        return len(text.split()) > max_words
+    return len(text) > max_chars
+
+
+def check_cards(out: CardTextOutput, count: int, lang: str, banned: Banned) -> list[str]:
+    """코드 검사: cards 길이·index, 금지어, 길이, 언어. 문제 한 줄씩 (없으면 빈 목록)."""
+    lim = copy_limits()
+    problems: list[str] = []
+    if len(out.cards) != count:
+        problems.append(f"cards 길이가 {len(out.cards)}이다 ({count}이어야 한다)")
+    if sorted(c.index for c in out.cards) != list(range(count)):
+        problems.append(f"index가 0부터 {count - 1}까지 한 번씩이 아니다")
+    for c in out.cards:
+        for label, text, mc, mw in (
+            ("title", c.title, lim["title_max_chars"], lim["title_max_words"]),
+            ("summary", c.summary, lim["summary_max_chars"], lim["summary_max_words"]),
+        ):
+            where = f"index {c.index}의 {label}"
+            if not text.strip():
+                problems.append(f"{where}가 비어 있다")
+                continue
+            hits = find_banned(text, banned)
+            if hits:
+                problems.append(f"{where}에 쓰면 안 되는 이름이 있다: {', '.join(hits)} (지우고 다른 말로)")
+            if _too_long(text, lang, mc, mw):
+                limit = f"{mw}단어" if lang == "en" else f"{mc}자"
+                problems.append(f"{where}가 너무 길다 ({limit} 안쪽이어야 한다)")
+            if lang == "en" and _HANGUL.search(text):
+                problems.append(f"{where}에 한글이 섞여 있다 (영어로만)")
+    return problems
+
+
+# ---------- 템플릿 ----------
+
+
+def _focus_label(plan: PlanDraft, by_id: dict[str, Candidate], lang: str) -> str:
+    picks = [by_id[s.place_id] for s in plan.stops if s.place_id in by_id]
+    focus = _focus(picks, 1)
+    if not focus:
+        return "" if lang == "ko" else "A"
+    if lang == "ko":
+        return focus[0]
+    en = {c["name_ko"]: c["name_en"] for c in load("categories.json")["categories"]}
+    return en.get(focus[0], "A")
+
+
+def _number_duplicates(cards: list[CardItem], lang: str) -> list[CardItem]:
+    """제목이 같은 카드끼리는 뒤에 1, 2, 3...을 붙여 구분한다 (순서는 코스 순서)."""
+    seen: dict[str, int] = {}
+    total: dict[str, int] = {}
+    for c in cards:
+        total[c.title] = total.get(c.title, 0) + 1
+    out: list[CardItem] = []
+    for c in cards:
+        if total[c.title] > 1:
+            seen[c.title] = seen.get(c.title, 0) + 1
+            c = c.model_copy(update={"title": f"{c.title} {seen[c.title]}"})
+        out.append(c)
+    return out
+
+
+def template_copies(
+    plans: list[PlanDraft], candidates: list[Candidate], lang: str
+) -> list[CardItem]:
+    by_id = {c.place_id: c for c in candidates}
+    out: list[CardItem] = []
+    for i, plan in enumerate(plans):
+        label = _focus_label(plan, by_id, lang)
+        if lang == "en":
+            title, summary = TEMPLATE_EN_TITLE.format(focus=label), TEMPLATE_EN_SUMMARY
+        else:
+            title, summary = TEMPLATE_KO_TITLE.format(focus=label).strip(), TEMPLATE_KO_SUMMARY
+        out.append(CardItem(index=i, title=title, summary=summary))
+    return _number_duplicates(out, lang)
+
+
+# ---------- 만들기 ----------
+
+
+@dataclass
+class CardCopyResult:
+    cards: list[CardItem]
+    source: Literal["llm", "template"]
+    calls: int = 0  # LLM 호출 수 (재요청 포함)
+    problems: list[str] = field(default_factory=list)  # 마지막 실패 이유 (템플릿으로 끝났을 때)
+    unresolved: list[str] = field(default_factory=list)
+
+
+def _season(request: GenerateRequest) -> str:
+    return _SEASONS[request.trip_date.month]
+
+
+def _values(
+    request: GenerateRequest, plans_json: str, plan_count: int
+) -> dict[str, str]:
+    lim = copy_limits()
+    return {
+        "app_name": APP_NAME,
+        "plan_count": str(plan_count),
+        "lang": request.lang,
+        "title_max_chars": str(lim["title_max_chars"]),
+        "title_max_words": str(lim["title_max_words"]),
+        "summary_max_chars": str(lim["summary_max_chars"]),
+        "summary_max_words": str(lim["summary_max_words"]),
+        "reveal_mode": request.reveal_mode,
+        "party_male": str(request.male_count),
+        "party_female": str(request.female_count),
+        "party_type": party_type(request.male_count, request.female_count),
+        "season": _season(request),
+        "weekday": _WEEKDAYS[request.trip_date.weekday()],
+        "plans_for_copy_json": plans_json,
+    }
+
+
+def make_card_copies(
+    request: GenerateRequest,
+    plans: list[PlanDraft],
+    candidates: list[Candidate],
+    *,
+    client: LLMClient | None = None,
+    deadline: float | None = None,
+    seed: int = 0,
+) -> CardCopyResult:
+    """plans(검증 통과한 코스)마다 제목·소개를 만든다. 실패하면 템플릿. 예외는 밖으로 내지 않는다.
+
+    deadline: time.monotonic() 기준 마감. 다음 호출이 끝날 여유가 없으면 부르지 않는다.
+    """
+    lang = request.lang
+    try:
+        return _make(request, plans, candidates, client, deadline, seed)
+    except Exception as e:  # 카드 글 때문에 코스 생성이 실패하면 안 된다
+        log.warning("카드 글 만들기 오류, 템플릿을 쓴다: %s", e)
+        return CardCopyResult(
+            cards=template_copies(plans, candidates, lang), source="template", problems=[str(e)]
+        )
+
+
+def _make(
+    request: GenerateRequest,
+    plans: list[PlanDraft],
+    candidates: list[Candidate],
+    client: LLMClient | None,
+    deadline: float | None,
+    seed: int,
+) -> CardCopyResult:
+    lang = request.lang
+    count = len(plans)
+    banned = build_banned(candidates)
+    plans_json = json.dumps(
+        plans_for_copy(plans, candidates, banned, reveal_mode=request.reveal_mode, seed=seed),
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    system_tpl, user_tpl = load_templates(COPY_PROMPT_FILE)
+    values = _values(request, plans_json, count)
+    system, base_user = fill(system_tpl, values), fill(user_tpl, values)
+    unresolved = unresolved_names(system, base_user)
+
+    def fallback(problems: list[str], calls: int) -> CardCopyResult:
+        return CardCopyResult(
+            cards=template_copies(plans, candidates, lang),
+            source="template",
+            calls=calls,
+            problems=problems,
+            unresolved=unresolved,
+        )
+
+    if unresolved:  # 채우지 못한 자리가 있으면 지어내지 않고 템플릿으로
+        return fallback([f"프롬프트 자리를 채우지 못했다: {', '.join(unresolved)}"], 0)
+
+    lim = copy_limits()
+    max_calls = 1 + lim["copy_max_retries"]
+    per_request = 1 + int(rules()["llm_transport_retries"])  # complete_json 한 번이 부르는 최대 횟수
+    user = base_user
+    problems: list[str] = []
+    calls = 0
+    while calls < max_calls:
+        timeout: float | None = None
+        if deadline is not None:
+            # 남은 시간에서 여유분을 빼고, 앞으로 부를 수 있는 모든 호출(재요청·네트워크 재시도)에 나눠 준다.
+            # 호출마다 이 값을 넘지 않으니 모두 합쳐도 마감 안이다. 일찍 끝나면 다음 호출이 더 받는다.
+            budget = deadline - time.monotonic() - lim["copy_deadline_margin_sec"]
+            timeout = budget / ((max_calls - calls) * per_request)
+            if timeout < lim["copy_min_call_sec"]:
+                return fallback(problems or ["시간이 부족해 카드 글을 만들지 않았다"], calls)
+        out = complete_json(system, user, CardTextOutput, client=client, timeout_sec=timeout)
+        calls += 1
+        if isinstance(out, LLMError):
+            problems = [out.message]
+            if out.kind in ("config", "transport"):  # 다시 물어도 소용없다
+                return fallback(problems, calls)
+        else:
+            problems = check_cards(out, count, lang, banned)
+            if not problems:
+                ordered = sorted(out.cards, key=lambda c: c.index)
+                return CardCopyResult(cards=ordered, source="llm", calls=calls, unresolved=unresolved)
+        lines = "\n".join(f"- {p}" for p in problems)
+        user = f"{base_user}\n\n[이전 답의 문제 — 고쳐서 JSON만 다시 답하라]\n{lines}"
+    return fallback(problems, calls)
+
+
+def apply_titles(plans: list[PlanDraft], cards: list[CardItem]) -> list[PlanDraft]:
+    """카드 title을 PlanDraft.title에 넣은 새 목록 (원본은 그대로)."""
+    by_index = {c.index: c for c in cards}
+    return [
+        p.model_copy(update={"title": by_index[i].title}) if i in by_index else p
+        for i, p in enumerate(plans)
+    ]
+

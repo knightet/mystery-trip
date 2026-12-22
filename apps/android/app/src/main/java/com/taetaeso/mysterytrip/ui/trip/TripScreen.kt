@@ -103,7 +103,10 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
 
     ScreenFrame(
         headline = stringResource(R.string.trip_heading, heading.seq),
-        note = stringResource(R.string.trip_planned_arrival, heading.plannedArriveAt.inSeoul()),
+        note = listOfNotNull(
+            heading.name?.let { stringResource(R.string.trip_heading_name, it) },
+            stringResource(R.string.trip_planned_arrival, heading.plannedArriveAt.inSeoul()),
+        ).joinToString("\n"),
         top = { PlaceMap(trip.pins, lines = trip.lines(model.routes), shopNames = false) },
         buttons = {
             SideButton(stringResource(R.string.trip_skip), { asking = true }, enabled = idle)
@@ -127,7 +130,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
                         Text(step.name, Modifier.padding(start = 12.dp), style = Lettering.cardTitle)
                     }
                 }
-                is TripStep.Locked -> LockedCard(step.seq)
+                is TripStep.Locked -> LockedCard(step.seq, name = step.name)
                 is TripStep.Open -> Unit // that is what the rest of the screen is about
             }
         }

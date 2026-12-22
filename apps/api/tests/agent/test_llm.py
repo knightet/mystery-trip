@@ -9,6 +9,14 @@ class Pong(BaseModel):
     n: int
 
 
+def test_given_timeout_is_used_else_rules_default():
+    c = FakeLLMClient(responses=['{"n": 1}', '{"n": 2}'])
+    complete_json("s", "u", Pong, client=c, timeout_sec=7.5)
+    complete_json("s", "u", Pong, client=c)
+    assert c.calls[0]["timeout_sec"] == 7.5
+    assert c.calls[1]["timeout_sec"] == float(rules()["generate_timeout_sec"])
+
+
 def test_valid_answer():
     c = FakeLLMClient(responses=['{"n": 3}'])
     assert complete_json("s", "u", Pong, client=c) == Pong(n=3)
@@ -63,7 +71,7 @@ def test_transport_error_retried_then_error_value():
     assert len(c.calls) == 2  # 처음 1번 + 재시도 1번
 
 
-def test_real_provider_not_connected_is_error_value(monkeypatch):
+def test_real_model_without_key_is_config_error(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "something")
     out = complete_json("s", "u", Pong)
     assert isinstance(out, LLMError) and out.kind == "config"

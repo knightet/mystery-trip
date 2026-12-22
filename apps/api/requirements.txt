@@ -10,3 +10,4 @@ pytest
 ruff
 jsonschema>=4.18
 pyyaml
+openai
