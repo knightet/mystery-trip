@@ -24,7 +24,7 @@ might not pick on their own. Every course is built for buses and trains, so peop
 | API contract (source of truth) | [`packages/contracts/openapi.yaml`](packages/contracts/openapi.yaml) |
 | Architecture diagram | [below](#architecture) |
 | Android APK | **TODO** (C) |
-| Screenshots | **TODO** (C) |
+| Screenshots | [below](#app-screens-and-flow) |
 | Demo video | **TODO** (C) |
 
 The server runs on Render's free plan. It goes to sleep after 15 minutes without requests, so the first request after
@@ -42,7 +42,32 @@ that can take about a minute.
    "I'm here" or by GPS (within 100 m, which comes from `rules.json`). Then the name and a mission appear. Every
    mission can be skipped. The full course opens at the end, or once it is time to head home.
 
-App screens and flow: **TODO** (C)
+### App screens and flow
+
+The Android app is in Korean and English, and the language can be switched on the first screen. These screens come from
+Partial reveal trips made by the live server: 1 to 7 from Yeongdong, 8 from Okcheon.
+
+| 1. Your trip | 2. Three hats | 3. The course | 4. On the way |
+|---|---|---|---|
+| <img src="docs/screenshots/1-form.png" width="200" alt="Form with budget, date, hours, pace and how much to reveal"> | <img src="docs/screenshots/2-hats.png" width="200" alt="Three hats, one for each course"> | <img src="docs/screenshots/3-course.png" width="200" alt="Course card with region, kinds of places, time, cost and rides"> | <img src="docs/screenshots/4-on-the-way.png" width="200" alt="Map, keyword tags and the way to the second place"> |
+| Set the people, budget, date, hours and pace. Choose how much to reveal. | Each hat holds one checked course. Not happy with them? Draw again. | See the region, the time, the cost and the rides, but not the place names. | The next place is only a few keyword tags and a route on the map. |
+
+| 5. Guidance | 6. Arrived | 7. The way home | 8. Trip complete |
+|---|---|---|---|
+| <img src="docs/screenshots/5-guidance.png" width="200" alt="Map turned towards the way ahead, with the next turn on top"> | <img src="docs/screenshots/6-arrived.png" width="200" alt="The name of the place and an optional photo mission"> | <img src="docs/screenshots/7-way-home.png" width="200" alt="When to leave the last place and the ride home"> | <img src="docs/screenshots/8-complete.png" width="200" alt="All places of the day on a map, with a badge"> |
+| Turn-by-turn directions on screen and aloud. The map turns so that the way ahead points up. | The name opens, with missions you can do or skip. | When to leave the last place, and which ride takes you home. | Every place of the day, your stamps and a badge for the region. |
+
+Good to know:
+
+- **How much to reveal.** Full reveal shows every place name from the start. Partial reveal shows the region and the kinds of
+  places. All random shows only the region.
+- **Nothing leaks early.** The server does not send the name of a hidden place before you arrive, so the app cannot show it.
+  The trip map also hides shop names, so they cannot give the place away.
+- **Arriving.** A place opens by itself when you get close, if you turn location on. You can also just tap "I'm here".
+- **Looking back.** Swipe right on the way to the next place to see the places you have already visited.
+- **The last ride.** The app keeps an eye on the time and tells you when to head home.
+- **Privacy.** Your location is only used to find the way and to notice that you have arrived. A mission photo is only
+  used to check the mission. Neither is stored.
 
 ## Architecture
 
