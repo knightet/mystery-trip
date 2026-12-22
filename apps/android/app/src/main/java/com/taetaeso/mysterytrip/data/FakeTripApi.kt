@@ -3,6 +3,8 @@ package com.taetaeso.mysterytrip.data
 import com.taetaeso.mysterytrip.data.model.ApiError
 import com.taetaeso.mysterytrip.data.model.ArriveRequest
 import com.taetaeso.mysterytrip.data.model.ArriveResponse
+import com.taetaeso.mysterytrip.data.model.DepartureRoute
+import com.taetaeso.mysterytrip.data.model.DepartureRouteRequest
 import com.taetaeso.mysterytrip.data.model.ContractJson
 import com.taetaeso.mysterytrip.data.model.GenerateRequest
 import com.taetaeso.mysterytrip.data.model.GenerateResponse
@@ -69,6 +71,12 @@ class FakeTripApi(
     }
 
     override suspend fun getTrip(code: String): TripPublic = lock.withLock { find(code) }
+
+    /** Anything typed with 서울 in it is out of Daejeon. */
+    override suspend fun getDepartureRoute(code: String, request: DepartureRouteRequest): DepartureRoute = lock.withLock {
+        find(code)
+        example(if (request.query?.contains("서울") == true) "departure_route_none" else "departure_route")
+    }
 
     /** The examples hold a route to the second step only. */
     override suspend fun getStepRoute(code: String, seq: Int): StepRoute = lock.withLock {

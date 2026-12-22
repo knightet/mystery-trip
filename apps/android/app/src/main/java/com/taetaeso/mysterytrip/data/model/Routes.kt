@@ -26,6 +26,24 @@ data class StepRoute(
 }
 
 /**
+ * Where the traveller starts: what they typed (at most [MAX_QUERY] letters), or where the phone is. Only one of
+ * the two is sent. The server finds the way and forgets it.
+ */
+@Serializable
+data class DepartureRouteRequest(
+    val query: String? = null,
+    val lat: Double? = null,
+    val lng: Double? = null,
+) {
+    companion object {
+        const val MAX_QUERY = 60
+
+        fun typed(words: String) = DepartureRouteRequest(query = words.trim().take(MAX_QUERY))
+        fun here(lat: Double, lng: Double) = DepartureRouteRequest(lat = lat, lng = lng)
+    }
+}
+
+/**
  * From where the traveller starts in Daejeon to the first ride out ([toTerminal]), or to the first place of a trip
  * inside Daejeon, which it does not name. Shown once and never stored, like [StepRoute].
  *

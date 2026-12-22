@@ -230,4 +230,20 @@
     <string name="book_ahead_sites">기차·시외버스는 자리가 다 팔릴 수 있어요. 공식 예매처에서 사 둘 수 있어요</string>
     <string name="book_ahead_counter">기차·시외버스는 자리가 다 팔릴 수 있어요. 터미널·역 매표소에서 미리 사 두세요</string>
     <string name="book_ahead_home">돌아오는 표도 함께 사 두면 좋아요</string>
+    <string name="departure_title">어디서 출발해요?</string>
+    <string name="departure_note">대전 안 출발지만 안내해요. 적은 곳과 위치는 길을 찾는 데만 쓰고 저장하지 않아요</string>
+    <string name="departure_hint">장소 이름이나 주소 (예: 충남대학교)</string>
+    <string name="departure_find">길 찾기</string>
+    <string name="departure_here">현재 위치로</string>
+    <string name="departure_locating">현재 위치를 찾고 있어요</string>
+    <string name="departure_finding">길을 찾고 있어요</string>
+    <string name="departure_from_here">출발: 현재 위치</string>
+    <string name="departure_lost">현재 위치를 찾지 못했어요. 장소 이름으로 적어 주세요</string>
+    <string name="departure_from">출발: %1$s</string>
+    <string name="departure_leave_by">늦어도 %1$s에 출발하세요</string>
+    <string name="departure_arrive_at">%1$s에 %2$s까지 도착해요</string>
+    <string name="departure_arrive_first">1번째 장소에 %1$s까지 도착해요</string>
+    <string name="departure_not_found">그곳을 찾지 못했어요. 대전 안 장소 이름이나 주소로 다시 적어 주세요</string>
+    <string name="departure_too_far">대전 안에서 출발할 때만 길을 알려 드려요</string>
+    <string name="departure_unavailable">지금은 길 안내를 받을 수 없어요. 첫 차 시각에 맞춰 출발해 주세요</string>
 </resources>

@@ -119,6 +119,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
         if (trip.finishedSteps == 0) {
             trip.outboundBus?.let { RideCard(it) }
             model.course?.bookAhead()?.let { BookAhead(it) }
+            DepartureCard(model)
         }
         // The route names the bus to take, so the others are only of use without one.
         val route = model.routes[heading.seq]
