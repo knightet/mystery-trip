@@ -74,6 +74,7 @@ data class CardCost(
     @SerialName("is_estimate") val isEstimate: Boolean,
 )
 
+/** @param bookingSites official places to buy this ticket ahead. Empty: buy it at the counter */
 @Serializable
 data class OutboundBus(
     val mode: String,
@@ -82,4 +83,12 @@ data class OutboundBus(
     @SerialName("depart_at") val departAt: ServerTime,
     @SerialName("arrive_at") val arriveAt: ServerTime,
     val fare: Int,
+    @SerialName("booking_sites") val bookingSites: List<BookingSite> = emptyList(),
+)
+
+/** An official ticket site. Its address is always https. */
+@Serializable
+data class BookingSite(
+    @SerialName("site_name") val siteName: String,
+    val url: String,
 )
