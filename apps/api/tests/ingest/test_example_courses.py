@@ -60,3 +60,16 @@ def test_resolve_stops_reports_missing_wrong_region_and_unverified():
     assert len(problems) == 3
     assert sum("장소 풀에 없음" in p for p in problems) == 2
     assert any("검증완료 아님" in p for p in problems)
+
+
+def test_v1_seed_file_is_well_formed():
+    # v1 지역(regions.json에 아직 없음) 예시 코스는 따로 둔다.
+    # code가 v0와 겹치지 않고, v0 지역이 섞이지 않는다.
+    v1 = ex.load_courses(REPO / "db" / "seed" / "example_courses_v1.json")
+    v0_codes = {c["code"] for c in ex.load_courses()}
+    assert v1 and not ({c["code"] for c in v1} & v0_codes)
+    for c in v1:
+        assert c["region"] in {"논산", "금산", "옥천"} and c["region"] not in config.enabled_regions()
+        assert c["stops"] and all(s["stay_min"] > 0 for s in c["stops"])
+        req = ex.check_request(c)
+        assert req.depart_after < req.return_by and req.male_count + req.female_count == c["party_size"]

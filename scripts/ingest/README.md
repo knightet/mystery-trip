@@ -22,8 +22,27 @@
 - `db/seed/example_courses.json`에 장소 이름으로 적고 `.venv\Scripts\python -m scripts.ingest.example_courses --apply`로 넣는다.
 - 넣을 때 코스마다 `check` 조건(날짜·출발·귀가·예산)으로 B5 검증 엔진을 돌려 통과하면 `fallback_ready=true`, 결과는 `last_validation`. 이동 시간은 B6 `app.transit`이 필요하다.
 
+## 보강 미션 (노션 밖)
+
+- `data/place_missions_extra.csv`(커밋함)에 적고 `.venv\Scripts\python -m scripts.ingest.missions_extra --apply`로 넣는다 (미리보기는 `--apply` 없이).
+- 노션 퀴즈를 공식 출처로 확인했으면 `replaces`에 기존 글 앞부분을 적어 그 행을 바꾼다. 정답이 장소 이름 안에 있는 퀴즈는 올리지 말고 찾기·기록 미션을 더한다.
+- notion_import는 장소 미션을 지우고 다시 넣으므로, 끝에 이 파일을 자동으로 다시 넣는다.
+
 ## 데모 코스 (B11)
 
 - 데모 코스는 `db/seed/example_courses.json`에서 `"demo"` 키가 있는 `DEMO-D1`·`DEMO-D2`다 (안건 9 기본안 대전).
 - `.venv\Scripts\python -m scripts.ingest.demo_check [--on 날짜] [--demo-date 날짜] [--all-stops]`: 확인일 7일 이내, 12/25·12/31·1/1·월요일·데모 날짜에 여는지, 검증 통과, 하차 정류장·미션 글 메모 표 (DB 읽기만, out/demo_check.md).
 - `.venv\Scripts\python -m scripts.ingest.demo_seed --write`: 데모 장소 값을 `db/seed/demo.sql`로 다시 만든다 (DB 읽기만). demo.sql은 Supabase SQL editor에서 돌리면 데모 장소가 사본대로 돌아온다.
+
+## v1 지역 넣기 (논산·금산·옥천)
+
+regions.json([contract])에 들어가기 전에도 DB에 미리 넣을 수 있다. 앱에는 regions.json 머지 + rules.json 기준(검증완료 수·맛집 수)을 넘을 때 켜진다.
+
+1. `db/migrations/0002_v1_regions.sql` 적용 (`[db]` PR, 이태희 + 1명 승인. `scripts.db_setup`이 번호순으로 돈다).
+2. 노션 v1 내보내기(`data/raw/notion_places_v1.json`·`notion_themes_v1.json`·`notion_transit_v1.json`, 커밋 금지)를 넣는다.
+   `.venv\Scripts\python -m scripts.ingest.notion_import --extra-regions 논산,금산,옥천 --places data/raw/notion_places_v1.json --themes data/raw/notion_themes_v1.json --transit data/raw/notion_transit_v1.json`
+3. 공식 재확인: `data/raw/tourapi_recheck_v1.csv`(name,region,contentid,promote,hours_match,reason)를 적고
+   `.venv\Scripts\python -m scripts.ingest.tourapi_recheck` (미리보기) → `--apply`. 좌표·출처를 TourAPI 공식 값으로 바꾸고, promote=1 맛집·카페를 검증완료로 올린다.
+4. 이야기 칸: `.venv\Scripts\python -m scripts.ingest.tourapi_overview --apply` (story가 빈 곳만).
+5. 예시 코스: `.venv\Scripts\python -m scripts.ingest.example_courses --seed db/seed/example_courses_v1.json --apply`.
+6. 점검: `.venv\Scripts\python -m scripts.db_setup --check` (coverage_by_region).

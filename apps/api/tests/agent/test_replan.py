@@ -9,7 +9,7 @@ from app.agent.pipeline import render_trace, run_generation
 from app.agent.prompt import load_templates, unresolved_names
 from app.agent.replan import REPLAN_PROMPT_FILE, dropped_place_ids, replan_plan
 from app.config import rules
-from tests.agent.conftest import answer, disjoint_plans, replan_answer
+from tests.agent.conftest import answer, disjoint_plans, plan_calls, replan_answer
 from tests.agent.fake_tools import FakeTools
 
 REGION = "공주"
@@ -33,7 +33,7 @@ def test_failed_plan_only_is_replanned_and_passed_plans_stay(request_monday, reg
     client = FakeLLMClient(responses=[answer(first), replan_answer(redo, ["월요일 휴관이라 교체"])])
     run = run_generation(request_monday, t, client=client)
     r = run.result
-    assert r.ok and r.attempts == 2 and len(client.calls) == 2  # 다시 고르기는 안 하나만
+    assert r.ok and r.attempts == 2 and len(plan_calls(client)) == 2  # 다시 고르기는 안 하나만
     got = [[s.place_id for s in p.stops] for p in r.plans]
     assert got[:2] == [_ids(first[1]), _ids(first[2])]  # 통과한 코스는 그대로, 순서도 그대로
     assert got[2] == _ids(redo)

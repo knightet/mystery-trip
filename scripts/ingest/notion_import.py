@@ -321,9 +321,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--places", type=Path, default=RAW / "notion_places_v0.json")
     ap.add_argument("--themes", type=Path, default=RAW / "notion_themes_v0.json")
     ap.add_argument("--transit", type=Path, default=RAW / "notion_transit_v0.json")
+    ap.add_argument("--extra-regions", default="",
+                    help="regions.json에 아직 없는 v1 지역도 넣는다 (쉼표로, 예: 논산,금산,옥천). "
+                         "DB에는 0002 마이그레이션이 있어야 하고, 앱에 켜지는 건 regions.json [contract] 머지 후")
     args = ap.parse_args(argv)
 
     regions = load_config_names("regions.json")
+    extra = [r.strip() for r in args.extra_regions.split(",") if r.strip() and r.strip() not in regions]
+    if extra:
+        print(f"regions.json 밖 지역도 넣음: {', '.join(extra)} (앱에는 아직 안 보임)")
+        regions = regions + extra
     categories = load_config_names("categories.json")
     if args.region and args.region not in regions:
         print(f"모르는 지역: {args.region} (config/regions.json: {', '.join(regions)})", file=sys.stderr)
@@ -357,6 +364,11 @@ def main(argv: list[str] | None = None) -> int:
         print("DATABASE_URL이 없습니다. .env에 넣거나 --dry-run으로 돌리세요.", file=sys.stderr)
         return 2
     print("DB 반영:", write_db(records, transit, dsn))
+    # 위에서 지운 미션 중 노션 밖에서 보강한 것(data/place_missions_extra.csv)을 다시 넣는다
+    from scripts.ingest import missions_extra
+
+    if missions_extra.EXTRA.exists():
+        print("보강 미션 다시 넣음:", missions_extra.apply_db(missions_extra.load_rows(), dsn))
     return 0
 
 

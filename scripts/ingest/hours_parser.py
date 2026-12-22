@@ -291,6 +291,11 @@ def _closure_from_text(text: str, rules: list[dict]) -> None:
         rules.append(rule_row(rule_type="month_days",
                               month_days=list(range(int(m.group(1)), int(m.group(2)) + 1))))
     t = re.sub(r"(?:매달|매월)\s*\d{1,2}~\d{1,2}일", " ", t)
+    # "매월 10·20·30일" (금산인삼약초시장처럼 날짜를 나열한 휴장일)
+    for m in re.finditer(r"(?:매달|매월)\s*(\d{1,2}(?:\s*[·,]\s*\d{1,2})*)일", t):
+        rules.append(rule_row(rule_type="month_days",
+                              month_days=[int(d) for d in re.split(r"\s*[·,]\s*", m.group(1))]))
+    t = re.sub(r"(?:매달|매월)\s*\d{1,2}(?:\s*[·,]\s*\d{1,2})*일", " ", t)
 
     for m in re.finditer(r"(\d{4})년\s*(\d{1,2})월\s*휴[관무]\s*([\d·]+)일", t):
         y, mo = int(m.group(1)), int(m.group(2))
