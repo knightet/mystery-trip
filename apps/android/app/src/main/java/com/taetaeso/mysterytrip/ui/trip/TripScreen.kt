@@ -153,7 +153,8 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
         StepBar(
             total = trip.steps.size,
             finished = trip.finishedSteps,
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp),
+            // The gap below stays put, so what scrolls up under the bar is cut off a little away from it.
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = UNDER_BAR),
             filled = pager.filled(past, ahead = trip.finishedSteps + 0.5f),
         )
         HorizontalPager(
@@ -196,8 +197,11 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
 /** The key of the page about the way ahead. Places have positive numbers. */
 private const val AHEAD = -1
 
-/** Between the step bar and the headline of each page below it. */
-internal val BELOW_BAR = 16.dp
+/** Free space under the step bar, which the pages below do not scroll into. */
+private val UNDER_BAR = 12.dp
+
+/** Between that space and the headline of each page below the step bar, at the top of the page. */
+internal val BELOW_BAR = 6.dp
 
 /** How much of the step bar to fill where the pages stand now: each past place fills it up to itself. */
 private fun PagerState.filled(past: List<TripStep.Revealed>, ahead: Float): Float {
