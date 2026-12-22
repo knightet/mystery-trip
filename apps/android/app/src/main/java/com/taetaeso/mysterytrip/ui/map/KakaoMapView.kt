@@ -51,6 +51,7 @@ import com.kakao.vectormap.label.LabelLayerOptions
 import com.kakao.vectormap.label.LabelOptions
 import com.kakao.vectormap.label.LabelStyle
 import com.kakao.vectormap.label.LabelStyles
+import com.kakao.vectormap.label.LabelTextBuilder
 import com.kakao.vectormap.route.RouteLineOptions
 import com.kakao.vectormap.route.RouteLineSegment
 import com.kakao.vectormap.route.RouteLineStyle
@@ -200,6 +201,7 @@ private fun MapButton(@DrawableRes icon: Int, name: String, onClick: () -> Unit)
 private const val CLOSE = 15
 private const val ON_FOOT = 17
 private const val PIN_DP = 30
+private const val NAME_DP = 13
 private const val ME_DP = 20
 private const val ME = "me"
 private const val BUTTON_DP = 48
@@ -242,10 +244,20 @@ private fun KakaoMap.show(pins: List<Pin>, lines: Lines, context: Context, color
     labelManager?.layer?.run {
         removeAll()
         pins.forEach { pin ->
-            val picture = drawPin(pin.seq, if (pin.visited) colors.secret else colors.textOff, context, (PIN_DP * density).toInt())
+            val (back, digit) = when {
+                pin.ahead -> colors.accent to colors.onAccent
+                pin.visited -> colors.secret to Color.White
+                else -> colors.textOff to Color.White
+            }
+            val picture = drawPin(pin.seq, back, digit, context, (PIN_DP * density).toInt())
             // The picture already has the size of this screen.
             val style = LabelStyle.from(picture).setApplyDpScale(false).setAnchorPoint(0.5f, 0.5f)
-            addLabel(LabelOptions.from(pin.position()).setStyles(LabelStyles.from(style)).setClickable(false))
+            val label = LabelOptions.from(pin.position()).setClickable(false)
+            if (pin.ahead) {
+                style.setTextStyles((NAME_DP * density).toInt(), Color.Black.toArgb(), (EDGE_DP * density).toInt(), Color.White.toArgb())
+                label.setTexts(LabelTextBuilder().setTexts(pin.name))
+            }
+            addLabel(label.setStyles(LabelStyles.from(style)))
         }
     }
 }
@@ -285,7 +297,7 @@ private fun KakaoMap.showAll(pins: List<Pin>, lines: Lines, context: Context) {
 }
 
 /** A round marker with the order of the place in it. */
-private fun drawPin(seq: Int, color: Color, context: Context, size: Int): Bitmap = createBitmap(size, size).also { picture ->
+private fun drawPin(seq: Int, color: Color, digit: Color, context: Context, size: Int): Bitmap = createBitmap(size, size).also { picture ->
     val canvas = Canvas(picture)
     val middle = size / 2f
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -293,7 +305,7 @@ private fun drawPin(seq: Int, color: Color, context: Context, size: Int): Bitmap
     canvas.drawCircle(middle, middle, middle, paint)
     paint.color = color.toArgb()
     canvas.drawCircle(middle, middle, middle * 0.87f, paint)
-    paint.color = Color.White.toArgb()
+    paint.color = digit.toArgb()
     paint.textAlign = Paint.Align.CENTER
     paint.textSize = size * 0.5f
     paint.typeface = ResourcesCompat.getFont(context, R.font.pretendard_bold)
