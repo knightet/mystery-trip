@@ -21,6 +21,10 @@ info:
       (TripStepOpen.bus_numbers). 정류장 이름·거리·주소는 주지 않는다. decisions.md 안건 3 결정 칸은 3명 합의 후.
     - 열린 단계 길 안내(B9-2 ①): 12/21 팀 요청으로 카카오 대중교통·도보 경로 API를 서버가 대신 불러
       이름을 뺀 경로만 준다 (GET /trips/{code}/steps/{seq}/route). bus_numbers와 좌표(②)는 그대로 둔다.
+    - 돌아가는 길 터미널 안내: TripPublic.return_bus (12/21 에뮬레이터 실사용 점검 후 추가).
+      어느 터미널에서 몇 시 차를 타면 되는지 앱이 보여 줄 수 있게, 카드의 return_time을 여행에도 같이 준다.
+    - 여행 첫 차 안내: TripPublic.outbound_bus (12/21 에뮬레이터 실사용 점검 후 추가).
+      여행을 시작하면 앱이 맨 먼저 대전 쪽 터미널과 탈 차를 보여 준다. 그 뒤 단계별 길 안내는 GET .../route (B9-2 ①).
   license:
     name: Proprietary
     url: https://example.invalid/mystery-trip/license
@@ -564,6 +568,32 @@ components:
           format: uri
           pattern: '^https://'
           examples: ['https://txbus.t-money.co.kr/']
+    ReturnBus:
+      type: object
+      additionalProperties: false
+      description: |
+        돌아가는 차 (지역 터미널 → 대전). 카드의 return_time과 같은 차다.
+        planned_depart_at은 '일정대로 다니면 타게 되는 차'이고, 늦어도 떠날 시각은 TripPublic.leave_last_place_by(마지막 장소 기준)다.
+        planned_depart_at이 leave_last_place_by보다 이른 것은 정상이다 (일정이 일찍 끝나면 여유가 생김).
+      required: [mode, from_terminal, to_terminal, planned_depart_at, fare]
+      properties:
+        mode:
+          type: string
+          examples: [시외버스]
+        from_terminal:
+          type: string
+          description: 타는 곳 (지역 쪽 터미널·역)
+          examples: [부여시외버스터미널]
+        to_terminal:
+          type: string
+          description: 내리는 곳 (대전 쪽 터미널·역)
+          examples: [대전서남부터미널]
+        planned_depart_at:
+          $ref: '#/components/schemas/DateTimeKst'
+        fare:
+          type: [integer, 'null']
+          minimum: 0
+          description: 1인 요금. 모르면 null
     CourseCardBase:
       type: object
       description: 세 공개 방식 공통 칸. 장소 관련 칸은 CourseCardFull / Partial / Random에서만.
@@ -969,6 +999,20 @@ components:
           $ref: '#/components/schemas/DateTimeKst'
         return_alert_at:
           $ref: '#/components/schemas/DateTimeKst'
+        outbound_bus:
+          description: |
+            여행 첫 이동: 대전 쪽 터미널·역에서 탈 차 (카드의 outbound_bus와 같은 차). 여행을 시작하면 앱이 맨 먼저 보여 준다.
+            대전 시내 여행이거나 지역 교통 정보가 없으면 null. 키가 없어도 null과 같은 뜻이다 (이 칸을 넣기 전 서버 응답과 호환).
+          oneOf:
+            - $ref: '#/components/schemas/OutboundBus'
+            - type: 'null'
+        return_bus:
+          description: |
+            돌아가는 차. 대전 시내 여행이거나 지역 귀가 교통 정보가 없으면 null.
+            키가 없어도 null과 같은 뜻이다 (이 칸을 넣기 전 서버 응답과 호환). 앱은 그때 터미널 안내를 보여 주지 않는다.
+          oneOf:
+            - $ref: '#/components/schemas/ReturnBus'
+            - type: 'null'
       # B9-3: PARTIAL·RANDOM이면 잠긴·열린 단계에 name 키가 없어야 한다
       if:
         properties:

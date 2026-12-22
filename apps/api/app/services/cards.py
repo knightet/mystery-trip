@@ -51,6 +51,44 @@ def needs_booking(mode: str | None, cfg: dict | None = None) -> bool:
     return mode in cfg["booking_modes"]
 
 
+def _with_booking(bus: dict | None, cfg: dict) -> dict | None:
+    """카드의 첫 차에 공식 예매처를 붙인다 (계약 #79 OutboundBus.booking_sites)."""
+    if bus is None:
+        return None
+    return {**bus, "booking_sites": booking_sites(bus["from_terminal"], bus["mode"], cfg)}
+
+
+def outbound_bus(check: ValidationResult, outbound: TransitRoute | None) -> dict | None:
+    """계약 OutboundBus (대전 → 지역 첫 차). 카드 outbound_bus·여행 outbound_bus가 함께 쓴다."""
+    if outbound is None:
+        return None
+    a, b = terminal_key(outbound.from_terminal), terminal_key(outbound.to_terminal)
+    leg = next((t for t in check.timeline if t.kind == "MOVE" and t.from_id == a and t.to_id == b), None)
+    if leg is None:
+        return None
+    return {"mode": leg.mode or outbound.mode, "from_terminal": outbound.from_terminal,
+            "to_terminal": outbound.to_terminal, "depart_at": _iso(leg.start_at),
+            "arrive_at": _iso(leg.end_at), "fare": outbound.fare or 0}
+
+
+def return_leg(check: ValidationResult, inbound: TransitRoute | None):
+    """귀가 교통 구간 (지역 터미널 → 대전). 카드 return_time·여행 return_bus가 함께 쓴다."""
+    if inbound is None:
+        return None
+    moves = [t for t in check.timeline if t.kind == "MOVE"]
+    return next((t for t in reversed(moves) if t.from_id == terminal_key(inbound.from_terminal)
+                 and t.to_id == terminal_key(inbound.to_terminal)), None)
+
+
+def return_bus(check: ValidationResult, inbound: TransitRoute | None) -> dict | None:
+    """계약 ReturnBus. 대전 시내·귀가 교통 정보 없음·귀가 구간 없음이면 None."""
+    leg = return_leg(check, inbound)
+    if leg is None:
+        return None
+    return {"mode": leg.mode or inbound.mode, "from_terminal": inbound.from_terminal,
+            "to_terminal": inbound.to_terminal, "planned_depart_at": _iso(leg.start_at), "fare": inbound.fare}
+
+
 def serialize_card(
     index: int,
     plan: PlanDraft,
@@ -77,14 +115,8 @@ def serialize_card(
     booking = config.load("booking.json")
     tl = check.timeline
     moves = [t for t in tl if t.kind == "MOVE"]
-    out_leg = None
-    if outbound is not None:
-        out_leg = next((t for t in moves if t.from_id == terminal_key(outbound.from_terminal)
-                        and t.to_id == terminal_key(outbound.to_terminal)), None)
-    ret_leg = None
-    if inbound is not None:
-        ret_leg = next((t for t in reversed(moves) if t.from_id == terminal_key(inbound.from_terminal)
-                        and t.to_id == terminal_key(inbound.to_terminal)), None)
+    ret_leg = return_leg(check, inbound)
+    out_bus = _with_booking(outbound_bus(check, outbound), booking)
     card.update({
         "cost": {
             "transit": check.cost.transit,
@@ -95,19 +127,11 @@ def serialize_card(
         "duration_min": int((tl[-1].end_at - tl[0].start_at).total_seconds() // 60) if tl else 0,
         # 대전 시내 코스는 출발역 데이터가 없어 '대전 시내'로 둔다 (제안)
         "depart_terminal": outbound.from_terminal if outbound else f"{plan.region} 시내",
-        "outbound_bus": None if out_leg is None else {
-            "mode": out_leg.mode or outbound.mode,
-            "from_terminal": outbound.from_terminal,
-            "to_terminal": outbound.to_terminal,
-            "depart_at": _iso(out_leg.start_at),
-            "arrive_at": _iso(out_leg.end_at),
-            "fare": outbound.fare or 0,
-            "booking_sites": booking_sites(outbound.from_terminal, out_leg.mode or outbound.mode, booking),
-        },
+        "outbound_bus": out_bus,
         "return_time": _iso(ret_leg.start_at) if ret_leg is not None else None,
         "leave_last_place_by": _iso(check.leave_last_place_by),
         "return_alert_at": _iso(check.return_alert_at),
-        "booking_recommended": out_leg is not None and needs_booking(out_leg.mode or outbound.mode, booking),
+        "booking_recommended": out_bus is not None and needs_booking(out_bus["mode"], booking),
         "risk_flags": [],  # 12/20 결정 대기
         "transit_is_estimate": any(t.is_estimate for t in moves),
     })
