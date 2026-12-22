@@ -15,6 +15,7 @@ import com.taetaeso.mysterytrip.MainActivity
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.ServerTime
 import com.taetaeso.mysterytrip.data.model.inSeoul
+import com.taetaeso.mysterytrip.inChosenLanguage
 
 /** Shows the notification. It never names a place: anyone may see it on the lock screen. */
 class ReturnAlarmReceiver : BroadcastReceiver() {
@@ -27,10 +28,11 @@ class ReturnAlarmReceiver : BroadcastReceiver() {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
 
+        val words = context.inChosenLanguage()
         val manager = NotificationManagerCompat.from(context)
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_HIGH)
-                .setName(context.getString(R.string.alert_channel))
+                .setName(words.getString(R.string.alert_channel))
                 .build(),
         )
         val open = PendingIntent.getActivity(
@@ -43,8 +45,8 @@ class ReturnAlarmReceiver : BroadcastReceiver() {
             NOTIFICATION,
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_clock)
-                .setContentTitle(context.getString(R.string.last_ride_now))
-                .setContentText(context.getString(R.string.last_ride_leave_by, leaveBy.inSeoul()))
+                .setContentTitle(words.getString(R.string.last_ride_now))
+                .setContentText(words.getString(R.string.last_ride_leave_by, leaveBy.inSeoul()))
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(open)

@@ -225,6 +225,7 @@ seed (db/seed/holidays.sql, B1 범위 2026-12-01 ~ 2027-01-31):
 | transit_routes | last_departure | time | null | 막차 |
 | transit_routes | last_departure_next_day | boolean | not null | default false. 자정 넘는 막차 (예: 오송역 B2 24:35 → 00:35 + true) |
 | transit_routes | daily_count | int | null | 하루 횟수 |
+| transit_routes | departures | jsonb | null | 실제 시각표 (0004). `[{"at":"09:28","min":32,"fare":2900,"kind":"무궁화","days":"토"}]`. days가 없으면 매일, min·fare가 없으면 이 행의 값. null이면 시각표를 모르는 노선. 값은 `db/seed/transit_timetable.json`에서 넣는다 |
 | transit_routes | headway_note | text | null | 노션 '배차 간격' 원문 |
 | transit_routes | booking_recommended | boolean | not null | default false. 노션 '예매 필요' |
 | transit_routes | booking_note | text | null | 예매처, 승차권에 목적지가 찍히는지 등 |

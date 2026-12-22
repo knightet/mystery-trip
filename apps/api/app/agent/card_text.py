@@ -32,17 +32,16 @@ log = logging.getLogger(__name__)
 COPY_PROMPT_FILE = "card_text.v1.md"
 COPY_PROMPT_VERSION = "v1"
 
-# 글자 수·재시도 횟수 키는 rules.json에 아직 없다 (키 추가는 다른 담당자에게 요청).
-# 키가 생기면 rules.json 값이 우선한다. 값을 모으는 곳은 여기 한 곳.
-COPY_LIMIT_DEFAULTS = {
-    "title_max_chars": 20,
-    "summary_max_chars": 45,
-    "title_max_words": 6,
-    "summary_max_words": 18,
-    "copy_max_retries": 2,
-    "copy_deadline_margin_sec": 5,  # 마감 앞에 남겨 둘 여유 (서버가 결과를 버리지 않게)
-    "copy_min_call_sec": 3,  # 호출 한 번에 줄 수 있는 최소 시간. 이보다 적으면 부르지 않는다
-}
+# 글자 수·재시도 횟수·마감 여유 숫자는 rules.json에만 있다. 여기에는 읽을 키 이름만 둔다.
+COPY_LIMIT_KEYS = (
+    "title_max_chars",
+    "summary_max_chars",
+    "title_max_words",
+    "summary_max_words",
+    "copy_max_retries",
+    "copy_deadline_margin_sec",  # 마감 앞에 남겨 둘 여유 (서버가 결과를 버리지 않게)
+    "copy_min_call_sec",  # 호출 한 번에 줄 수 있는 최소 시간. 이보다 적으면 부르지 않는다
+)
 
 # 카드 글·태그에 쓰면 안 되는 지역 이름. regions.json의 name_ko/name_en을 먼저 읽고,
 # 거기 아직 없는 지역(곧 추가될 지역 포함)은 보충 목록으로만 더한다 (중복은 뺀다).
@@ -94,7 +93,7 @@ _WEEKDAYS = "월화수목금토일"
 
 def copy_limits() -> dict[str, int]:
     r = rules()
-    return {k: int(r.get(k, v)) for k, v in COPY_LIMIT_DEFAULTS.items()}
+    return {k: int(r[k]) for k in COPY_LIMIT_KEYS}
 
 
 # ---------- 금지어 ----------

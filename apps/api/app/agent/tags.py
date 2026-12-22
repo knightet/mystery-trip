@@ -50,18 +50,17 @@ log = logging.getLogger(__name__)
 PROMPT_FILE = "tags_missions.v2.md"
 PROMPT_VERSION = "v2"
 
-# rules.json에 아직 없는 숫자는 여기 한 곳에 모은다 (키 추가는 다른 담당자에게 요청).
-# 같은 이름의 키가 rules.json에 생기면 그 값이 우선한다.
-TAGS_LIMIT_DEFAULTS = {
-    "tag_count": 3,  # 장소마다 3개 안팎
-    "tag_max": 5,  # 이보다 많으면 다시 요청
-    "tag_min": 2,  # 이보다 적으면 다시 요청 (재료와 이야기가 둘 다 비면 1개도 받는다)
-    "tag_len_ko": 12,  # 태그 한 개의 최대 글자 수 (ko). 넘으면 그 단계만 다시 요청
-    "tag_len_en": 28,  # 같은 값 (en)
-    "tags_regen_max": 2,  # 문제 있는 단계를 다시 요청하는 횟수 (스킬: 최대 2회)
-    "tags_deadline_margin_sec": 4,  # tags_timeout_sec 앞에 남겨 둘 여유 (서버가 결과를 버리지 않게)
-    "tags_min_call_sec": 3,  # 호출 한 번에 줄 수 있는 최소 시간. 이보다 적으면 다시 부르지 않는다
-}
+# 숫자는 rules.json에만 있다. 여기에는 읽을 키 이름만 둔다.
+TAGS_LIMIT_KEYS = (
+    "tag_count",  # 장소마다 목표 개수
+    "tag_max",  # 이보다 많으면 다시 요청
+    "tag_min",  # 이보다 적으면 다시 요청 (재료와 이야기가 둘 다 비면 1개도 받는다)
+    "tag_len_ko",  # 태그 한 개의 최대 글자 수 (ko). 넘으면 그 단계만 다시 요청
+    "tag_len_en",  # 같은 값 (en)
+    "tags_regen_max",  # 문제 있는 단계를 다시 요청하는 횟수
+    "tags_deadline_margin_sec",  # tags_timeout_sec 앞에 남겨 둘 여유 (서버가 결과를 버리지 않게)
+    "tags_min_call_sec",  # 호출 한 번에 줄 수 있는 최소 시간. 이보다 적으면 다시 부르지 않는다
+)
 
 GAME_TYPE = "게임"
 QUIZ_TYPE = "퀴즈"
@@ -87,7 +86,7 @@ GAME_TEMPLATES = [
 
 def tags_limits() -> dict[str, float]:
     r = rules()
-    return {k: float(r.get(k, v)) for k, v in TAGS_LIMIT_DEFAULTS.items()}
+    return {k: float(r[k]) for k in TAGS_LIMIT_KEYS}
 
 
 # ---------- LLM 답 모양 (agent_io 계약이 아니라 이 프롬프트의 출력 형식) ----------

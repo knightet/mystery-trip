@@ -52,6 +52,7 @@
     <string name="language_code">en</string>
 
     <!-- Home -->
+    <string name="home_language">Language of the app</string>
     <string name="home_headline">A day out to who knows where</string>
     <string name="home_note">Mystery day trips from Daejeon</string>
     <string name="home_start">Start a journey</string>
@@ -163,6 +164,9 @@
     <string name="place_finish">To the end of the trip</string>
     <string name="mission_optional">Missions are up to you</string>
     <string name="mission_skip">Skip the mission and go on</string>
+    <string name="mission_skip_title">Skip the missions?</string>
+    <string name="mission_skip_text">The next place\'s tags open. The missions left here cannot be done later</string>
+    <string name="mission_skip_yes">Skip</string>
     <string name="mission_photo">Photo mission</string>
     <string name="mission_find">Find it</string>
     <string name="mission_quiz">Quiz</string>
@@ -235,4 +239,20 @@
     <string name="book_ahead_sites">Trains and intercity buses can sell out. You can buy the ticket on an official site</string>
     <string name="book_ahead_counter">Trains and intercity buses can sell out. Buy the ticket at the terminal or station counter early</string>
     <string name="book_ahead_home">Getting the ticket home too is a good idea</string>
+    <string name="departure_title">Where do you start from?</string>
+    <string name="departure_note">Only starting points in Daejeon. The place and your location are used to find the way and not kept</string>
+    <string name="departure_hint">Place name or address (e.g. Chungnam National University)</string>
+    <string name="departure_find">Find the way</string>
+    <string name="departure_here">From where I am</string>
+    <string name="departure_locating">Finding where you are</string>
+    <string name="departure_finding">Finding the way</string>
+    <string name="departure_from_here">From: where you are</string>
+    <string name="departure_lost">Could not find where you are. Type a place name instead</string>
+    <string name="departure_from">From: %1$s</string>
+    <string name="departure_leave_by">Leave by %1$s</string>
+    <string name="departure_arrive_at">Reach %1$s by %2$s</string>
+    <string name="departure_arrive_first">Reach the first place by %1$s</string>
+    <string name="departure_not_found">Could not find that place. Try a place name or address in Daejeon</string>
+    <string name="departure_too_far">The way is shown only from places in Daejeon</string>
+    <string name="departure_unavailable">No directions right now. Leave in time for the first ride</string>
 </resources>

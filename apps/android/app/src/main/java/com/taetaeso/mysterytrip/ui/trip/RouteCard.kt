@@ -26,14 +26,20 @@ import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 fun RouteCard(route: StepRoute) {
     PlainCard {
         Text(stringResource(R.string.route_title), style = Lettering.chip, color = SecretTheme.colors.accent)
-        val facts = listOfNotNull(
-            route.totalMinutes?.let { stringResource(R.string.about, duration(it)) },
-            route.fare?.takeIf { it > 0 }?.let { stringResource(R.string.per_person, won(it)) },
-        )
-        if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = Lettering.cardTitle)
-        route.legs.forEach { Leg(it) }
-        route.attribution?.let { Text(it, style = Lettering.note, color = SecretTheme.colors.textSoft) }
+        RouteDetails(route.totalMinutes, route.fare, route.legs, route.attribution)
     }
+}
+
+/** How long, how much, and each part of the way, for a card that has its own title. */
+@Composable
+fun RouteDetails(totalMinutes: Int?, fare: Int?, legs: List<RouteLeg>, attribution: String?) {
+    val facts = listOfNotNull(
+        totalMinutes?.let { stringResource(R.string.about, duration(it)) },
+        fare?.takeIf { it > 0 }?.let { stringResource(R.string.per_person, won(it)) },
+    )
+    if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = Lettering.cardTitle)
+    legs.forEach { Leg(it) }
+    attribution?.let { Text(it, style = Lettering.note, color = SecretTheme.colors.textSoft) }
 }
 
 @Composable

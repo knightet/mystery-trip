@@ -26,6 +26,7 @@ from agent_io import (
 from app.clock import KST
 from app.opening import HolidayCalendar, Window, day_status
 from app.repo.places import Holiday, Place, TransitRoute
+from app.timetable import runs_on
 
 TravelFn = Callable[[str, str, datetime], TravelLeg]
 
@@ -254,24 +255,26 @@ class _Run:
         out = self.data.outbound
         if out is not None:  # 대전 → 지역 시외 이동
             depart = now
-            if out.first_departure and depart < _at(self.day, out.first_departure):
+            runs = runs_on(out, self.day)
+            ride = next((r for r in runs if r.depart >= now), None)  # 시각표가 있으면 실제로 탈 수 있는 첫 차
+            last = runs[-1].depart.time() if runs else out.last_departure
+            next_day = out.last_departure_next_day and not runs
+            if ride is not None:
+                depart = ride.depart
+            elif not runs and out.first_departure and depart < _at(self.day, out.first_departure):
                 depart = _at(self.day, out.first_departure)
-            if (
-                out.last_departure
-                and not out.last_departure_next_day
-                and depart > _at(self.day, out.last_departure)
-            ):
+            if last and not next_day and depart > _at(self.day, last):
                 self.fail(
                     "TRAVEL",
                     None,
                     f"출발 가능 시각 {_hm(now)}이 {out.from_terminal} 막차 "
-                    f"{out.last_departure:%H:%M}보다 늦다, 출발 시각을 앞당기기",
+                    f"{last:%H:%M}보다 늦다, 출발 시각을 앞당기기",
                     "START_EARLIER",
                 )
             minutes = out.minutes or 0
             if out.minutes is None:
                 self.estimate = True
-            arrive = depart + timedelta(minutes=minutes)
+            arrive = ride.arrive if ride is not None else depart + timedelta(minutes=minutes)
             self.timeline.append(
                 TimelineItem(
                     kind="MOVE",
@@ -283,8 +286,9 @@ class _Run:
                     is_estimate=out.minutes is None,
                 )
             )
-            self.transit += out.fare or 0
-            self.estimate |= out.fare_is_estimate or out.fare is None
+            fare = ride.fare if ride is not None else out.fare
+            self.transit += fare or 0
+            self.estimate |= out.fare_is_estimate or fare is None
             now = arrive + timedelta(minutes=rules["transfer_buffer_min"])  # 환승 여유
             here = terminal_key(out.to_terminal)
 
@@ -319,6 +323,14 @@ class _Run:
             ride_td = timedelta(minutes=ride or 0)
             deadline = return_by - ride_td  # 이때까지 터미널에서 타야 귀가 시각 안에 도착
             why = f"귀가 시각 {_hm(return_by)}에 맞추려면 {_hm(deadline)}까지 타야 하는데"
+            # 시각표가 있으면 귀가 시각 안에 닿는 마지막 차의 transfer_buffer_min 전까지는 터미널에 와야 한다
+            board = timedelta(minutes=rules["transfer_buffer_min"])
+            runs = runs_on(inb, self.day, ride)
+            in_time = [r for r in runs if r.arrive <= return_by]
+            if in_time:
+                deadline = in_time[-1].depart - board
+                why = (f"귀가 시각 {_hm(return_by)} 안에 닿는 마지막 차 {_hm(in_time[-1].depart)}의 "
+                       f"{rules['transfer_buffer_min']}분 전({_hm(deadline)})을")
             if inb.last_departure:
                 last_bus = _at(
                     self.day + timedelta(days=1 if inb.last_departure_next_day else 0), inb.last_departure
@@ -334,20 +346,22 @@ class _Run:
                 if got is not None:
                     to_term = got - now
                     at_terminal = got
+            bus = next((r for r in in_time or runs if r.depart >= at_terminal + board), None)
+            fare = bus.fare if bus is not None else inb.fare
             self.timeline.append(
                 TimelineItem(
                     kind="MOVE",
                     from_id=term,
                     to_id=terminal_key(inb.to_terminal),
                     mode=inb.mode,
-                    start_at=at_terminal,
-                    end_at=at_terminal + ride_td,
+                    start_at=bus.depart if bus is not None else at_terminal,
+                    end_at=bus.arrive if bus is not None else at_terminal + ride_td,
                     is_estimate=inb.minutes is None,
                 )
             )
-            self.transit += inb.fare or 0
-            self.estimate |= inb.fare_is_estimate or inb.fare is None
-            if at_terminal > deadline:
+            self.transit += fare or 0
+            self.estimate |= inb.fare_is_estimate or fare is None
+            if at_terminal > deadline or (runs and not in_time):
                 self.fail(
                     "RETURN",
                     None,
