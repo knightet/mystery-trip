@@ -47,6 +47,7 @@
     <string name="language_code">ko</string>
 
     <!-- Home -->
+    <string name="home_language">화면 언어</string>
     <string name="home_headline">목적지를 모르고 떠나는 하루</string>
     <string name="home_note">대전에서 출발하는 당일치기 미스터리 여행</string>
     <string name="home_start">여정 시작</string>

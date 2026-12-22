@@ -44,6 +44,7 @@
     <string name="language_code">en</string>
 
     <!-- Home -->
+    <string name="home_language">Language of the app</string>
     <string name="home_headline">A day out to who knows where</string>
     <string name="home_note">Mystery day trips from Daejeon</string>
     <string name="home_start">Start a journey</string>
