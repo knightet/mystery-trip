@@ -108,6 +108,7 @@ fun CourseDialog(
                         FactChip(stringResource(R.string.course_outbound, it.departAt.inSeoul(), it.fromTerminal, it.mode))
                     }
                     card.returnTime?.let { FactChip(stringResource(R.string.course_return, it.inSeoul())) }
+                    if (card.bookingRecommended) FactChip(stringResource(R.string.course_book_ahead))
                 }
                 Text(stringResource(R.string.course_cost_note), style = Lettering.note, color = colors.textSoft)
                 if (failure != null) Text(failure, style = Lettering.note, color = colors.warning)

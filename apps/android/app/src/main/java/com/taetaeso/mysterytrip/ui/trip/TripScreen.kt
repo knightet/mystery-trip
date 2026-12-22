@@ -116,7 +116,10 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
         StepBar(total = trip.steps.size, finished = trip.finishedSteps)
         KeywordTags(heading.tags)
         // Out of Daejeon first; the way to the first place starts where that ride ends.
-        if (trip.finishedSteps == 0) trip.outboundBus?.let { RideCard(it) }
+        if (trip.finishedSteps == 0) {
+            trip.outboundBus?.let { RideCard(it) }
+            model.course?.bookAhead()?.let { BookAhead(it) }
+        }
         // The route names the bus to take, so the others are only of use without one.
         val route = model.routes[heading.seq]
         if (route != null) RouteCard(route) else Buses(heading.busNumbers)
