@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from agent_io import PlanDraft, RevealMode, ValidationResult
 
@@ -132,6 +132,7 @@ def serialize_card(
     lang: str = "ko",
     first: TransitRoute | None = None,
     last: TransitRoute | None = None,
+    risk_flags: Sequence[str] = (),
 ) -> dict:
     """계약 CourseCard (openapi). check는 이 plan의 통과한 ValidationResult.
     first·last는 대전에서 갈아탈 때만 있다 (validator/rides.py). 카드의 첫 차는 맨 먼저 타는 차다.
@@ -177,7 +178,7 @@ def serialize_card(
         "leave_last_place_by": _iso(check.leave_last_place_by),
         "return_alert_at": _iso(check.return_alert_at),
         "booking_recommended": any(needs_booking(r["mode"], booking) for r in outbound_rides),
-        "risk_flags": [],  # 12/20 결정 대기
+        "risk_flags": list(risk_flags),  # 도착 가능 판정 (app/reachability.py)
         "transit_is_estimate": any(t.is_estimate for t in moves),
     })
     return card

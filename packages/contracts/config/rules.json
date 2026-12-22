@@ -59,7 +59,9 @@
     "photo_min_call_sec": "사진 판정 LLM 호출 한 번에 줄 수 있는 최소 시간(초). A 제안, 근거 문서 없음 (이보다 적으면 다시 부르지 않음)",
     "course_call_timeout_sec": "12/22 추가 (이태희 제안). 코스 고르기·다시 고르기 LLM 호출 한 번의 제한(초). 전체 제한(generate_timeout_sec)과 같으면 호출 하나가 멈췄을 때 다시 부를 시간이 없다. 두 번(llm_transport_retries 1) 불러도 여유를 뺀 60초 안",
     "course_deadline_margin_sec": "12/22 추가 (이태희 제안). 코스 LLM 호출이 전체 제한 앞에 남겨 둘 여유(초). 서버가 시간 초과로 이미 통과한 코스를 버리지 않게. copy_deadline_margin_sec와 같은 값",
-    "course_min_call_sec": "12/22 추가 (이태희 제안). 코스 LLM 호출 한 번에 줄 수 있는 최소 시간(초). 남은 시간이 이보다 적으면 다시 부르지 않음. copy_min_call_sec와 같은 값"
+    "course_min_call_sec": "12/22 추가 (이태희 제안). 코스 LLM 호출 한 번에 줄 수 있는 최소 시간(초). 남은 시간이 이보다 적으면 다시 부르지 않음. copy_min_call_sec와 같은 값",
+    "reach_move_min": "도착 가능 판정 제안 (12/22, 이태희). 터미널↔장소·장소↔장소 이동 한 번에 드는 시간(분)의 어림값. 12/22 지역 17곳에서 만든 코스의 실제 이동은 평균·가운데값 33분이고, 30이면 되는 지역을 잘못 빼는 일이 204건 중 5건이었다. 현지 시간이 장소 수 x 머무는 시간(그 지역 가운데값) + (장소 수 + 1) x 이 값보다 짧으면 장소를 줄인다",
+    "reach_move_min_low": "도착 가능 판정 제안 (12/22, 이태희). 가장 가벼운 강도도 이 값으로 계산해 안 되면 그 지역을 뺀다. 12/22 측정에서 이동이 가장 짧은 지역(남원)의 평균 18분. 갈 수 있는 지역을 빼지 않으려고 reach_move_min보다 느슨하게 둔다"
   },
   "return_buffer_min": 30,
   "winter_months": [11, 12, 1, 2],
@@ -121,5 +123,7 @@
   "photo_min_call_sec": 2,
   "course_call_timeout_sec": 25,
   "course_deadline_margin_sec": 5,
-  "course_min_call_sec": 3
+  "course_min_call_sec": 3,
+  "reach_move_min": 30,
+  "reach_move_min_low": 18
 }
