@@ -214,6 +214,22 @@ def step_route(code: str, seq: Seq, deps: TripDepsDep) -> dict:
     return trips.step_route(deps, code, seq)
 
 
+class HereBody(BaseModel):
+    """휴대폰 현재 위치 (계약 StepRouteRequest). 저장하지 않는다."""
+
+    model_config = ConfigDict(extra="forbid")
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+
+
+@router.post("/trips/{code}/steps/{seq}/route")
+def step_route_from_here(code: str, seq: Seq, body: HereBody, deps: TripDepsDep) -> dict:
+    """현재 위치 → 열린 단계 길 안내 (12/22). 위치는 길을 찾는 데만 쓰고 버린다."""
+    from app.services import trips
+
+    return trips.step_route(deps, code, seq, here=(body.lat, body.lng))
+
+
 class DepartureBody(BaseModel):
     """출발지: query 하나, 또는 lat·lng 둘 (계약 DepartureRouteRequest). 저장하지 않는다."""
 
