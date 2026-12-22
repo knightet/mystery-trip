@@ -75,6 +75,30 @@
 | sunset_default | "17:30" | 없는 달에 쓰는 값. 1월 값과 같은 17:30, 임소영 확정 12/21 |
 | intensity.json stay_min_low/high | HARD 45/60, NORMAL 60/75, RELAXED 75/105 | 장소당 머무는 시간(분) |
 
+## 12/22 추가 (카드 글·태그·사진 규칙 숫자, 코드에 있던 값을 옮김)
+
+출처: 임소영(A) 코드의 기본값을 값 변경 없이 옮김. 스킬에 있는 두 값 말고는 근거 문서가 없는 A 제안이다.
+
+| 키 | 값 | 비고 |
+| --- | --- | --- |
+| title_max_chars | 20 | 카드 제목 최대 글자 수 |
+| summary_max_chars | 45 | 카드 한 줄 소개 최대 글자 수 |
+| title_max_words | 6 | 카드 제목 최대 낱말 수 |
+| summary_max_words | 18 | 카드 한 줄 소개 최대 낱말 수 |
+| copy_max_retries | 2 | 카드 글 검사 실패 시 다시 부르는 횟수 |
+| copy_deadline_margin_sec | 5 | 카드 글 마감 앞 여유(초) |
+| copy_min_call_sec | 3 | 카드 글 호출 최소 시간(초) |
+| tag_count | 3 | 장소마다 태그 목표 개수 (tags-missions 스킬 '3개 안팎') |
+| tag_max | 5 | 태그 최대 개수 |
+| tag_min | 2 | 태그 최소 개수 |
+| tag_len_ko | 12 | 태그 최대 글자 수(ko) |
+| tag_len_en | 28 | 태그 최대 글자 수(en) |
+| tags_regen_max | 2 | 태그 다시 요청 횟수 (tags-missions 스킬 '최대 2회') |
+| tags_deadline_margin_sec | 4 | tags_timeout_sec 앞 여유(초) |
+| tags_min_call_sec | 3 | 태그 호출 최소 시간(초) |
+| photo_deadline_margin_sec | 3 | photo_judge_timeout_sec 앞 여유(초) |
+| photo_min_call_sec | 2 | 사진 판정 호출 최소 시간(초) |
+
 - plan_count는 넣지 않는다. 프롬프트는 서버의 CARD_COUNT로 채운다.
 
 - 일정 강도별 장소 수는 config/intensity.json, 요금은 config/fares.json(또는 seed)에 둔다.

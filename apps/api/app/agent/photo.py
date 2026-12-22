@@ -9,7 +9,7 @@
   passed=False·None이 있는 값이나 dict는 돌려주지 않는다 (서버가 실패로 채점한다). 예외도 밖으로 내지 않는다.
 - 사진은 이 함수 안에서만 쓴다. 파일·로그·DB에 남기지 않고, 오류 문장·repr·LLMError.raw에도 넣지 않는다.
 - 시간: 재시도까지 합쳐 rules.json photo_judge_timeout_sec보다 photo_deadline_margin_sec초 일찍 끝난다
-  (여유 값은 PHOTO_LIMIT_DEFAULTS 한 곳).
+  (여유 값은 rules.json photo_deadline_margin_sec).
 """
 
 from __future__ import annotations
@@ -39,17 +39,16 @@ PROMPT_VERSION = "v1"
 CONTENT_TYPES = ("image/jpeg", "image/png")
 LANGS = ("ko", "en")
 
-# rules.json에 아직 없는 숫자는 여기 한 곳에 모은다 (키 추가는 다른 담당자에게 요청).
-# 같은 이름의 키가 rules.json에 생기면 그 값이 우선한다.
-PHOTO_LIMIT_DEFAULTS = {
-    "photo_deadline_margin_sec": 3,  # photo_judge_timeout_sec 앞에 남겨 둘 여유 (서버가 결과를 버리지 않게)
-    "photo_min_call_sec": 2,  # 호출 한 번에 줄 수 있는 최소 시간. 이보다 적으면 다시 부르지 않는다
-}
+# 숫자는 rules.json에만 있다. 여기에는 읽을 키 이름만 둔다.
+PHOTO_LIMIT_KEYS = (
+    "photo_deadline_margin_sec",  # photo_judge_timeout_sec 앞에 남겨 둘 여유 (서버가 결과를 버리지 않게)
+    "photo_min_call_sec",  # 호출 한 번에 줄 수 있는 최소 시간. 이보다 적으면 다시 부르지 않는다
+)
 
 
 def photo_limits() -> dict[str, float]:
     r = rules()
-    return {k: float(r.get(k, v)) for k, v in PHOTO_LIMIT_DEFAULTS.items()}
+    return {k: float(r[k]) for k in PHOTO_LIMIT_KEYS}
 
 
 @dataclass(frozen=True)
