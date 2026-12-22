@@ -133,7 +133,11 @@ def test_repo_terminal_file_has_official_points():
     from app.transit.loader import TERMINALS_CSV
 
     pts = load_terminal_points()
-    names = ("공주종합버스터미널", "청주시외버스터미널", "부여시외버스터미널")
+    # 시각표에 있는 '가는 편' 도착지 모두. 빠지면 첫 장소 길 안내가 NO_ORIGIN이 된다
+    seed = REPO_ROOT / "db" / "seed" / "transit_timetable.json"
+    routes = json.loads(seed.read_text(encoding="utf-8"))
+    names = {r["to_terminal"] for r in routes if r["direction"] == "가는 편"}
+    assert len(names) >= 9
     assert {f"terminal:{n}" for n in names} <= set(pts)
     for lat, lng in pts.values():
         assert 35.5 < lat < 37.5 and 126 < lng < 128.5  # 충청권, [위도, 경도]
