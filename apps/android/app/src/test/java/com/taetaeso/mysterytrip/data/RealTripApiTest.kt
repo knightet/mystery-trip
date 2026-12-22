@@ -128,6 +128,7 @@ class RealTripApiTest {
     fun `what the server says went wrong is passed on`() {
         val failure = failure(404, """{"code":"TRIP_NOT_FOUND","message_ko":"없어요","message_en":"gone","request_id":"req_1"}""")!!
         assertEquals("없어요", failure.error!!.messageKo)
+        assertEquals("to ask for help with", "req_1", failure.error.requestId)
         assertTrue(failure.tripGone)
     }
 

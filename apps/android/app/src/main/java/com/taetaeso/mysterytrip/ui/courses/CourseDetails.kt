@@ -24,9 +24,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.Catalog
+import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.model.CourseCard
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.ui.parts.FactChip
+import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.duration
@@ -63,7 +65,7 @@ fun CourseDialog(
     card: CourseCard,
     catalog: Catalog,
     leaving: Boolean,
-    failure: String?,
+    failure: Failure?,
     onClose: () -> Unit,
     onLeave: () -> Unit,
 ) {
@@ -113,7 +115,7 @@ fun CourseDialog(
                     if (card.bookingRecommended) FactChip(stringResource(R.string.course_book_ahead))
                 }
                 Text(stringResource(R.string.course_cost_note), style = Lettering.note, color = colors.textSoft)
-                if (failure != null) Text(failure, style = Lettering.note, color = colors.warning)
+                FailureText(failure)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SideButton(stringResource(R.string.course_close), onClose, Modifier.weight(1f), enabled = !leaving)
                     MainButton(stringResource(R.string.courses_next), onLeave, Modifier.weight(1f), enabled = !leaving)
