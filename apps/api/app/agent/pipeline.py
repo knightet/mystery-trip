@@ -207,6 +207,7 @@ def _replan_all(
     client: LLMClient | None,
     notes: str | None,
     prompt_version: str | None,
+    concurrent: bool = False,
 ) -> list[ReplanResult]:
     """떨어진 코스들을 한꺼번에 다시 고른다. 결과는 to_fix 순서 그대로다.
 
@@ -214,6 +215,8 @@ def _replan_all(
     같은 지역 3개가 두 번 떨어질 때 LLM 답을 7번 차례로 기다려 60초를 넘겼다 (동시에 부르면 3번).
     client를 받으면(테스트·점검) 여러 스레드에서 써도 되는지 알 수 없어 차례로 부르고, 네트워크·설정
     오류가 나면 거기서 멈춘다. client가 없으면(서버) 호출마다 새 클라이언트를 만들어 겹치지 않는다.
+    concurrent=True면 client를 받아도 동시에 부른다 (eval이 서버와 같은 조건으로 잴 때만. 그 client는
+    여러 스레드에서 불러도 되는 것이어야 한다).
     """
 
     def one(item: tuple[PlanDraft, ValidationResult]) -> ReplanResult:
@@ -222,7 +225,7 @@ def _replan_all(
             client=client, notes=notes, prompt_version=prompt_version,
         )
 
-    if client is None and len(to_fix) > 1:
+    if (client is None or concurrent) and len(to_fix) > 1:
         with ThreadPoolExecutor(max_workers=len(to_fix)) as pool:
             return list(pool.map(one, to_fix))
     out: list[ReplanResult] = []
@@ -243,6 +246,7 @@ def run_generation(
     exclude_example_codes: frozenset[str] = frozenset(),
     prompt_version: str | None = None,
     plan_count: int | None = None,
+    concurrent_replan: bool = False,
 ) -> GenerationRun:
     """prompt_version: 코스 고르기 프롬프트 버전. None이면 prompt.DEFAULT_PROMPT_VERSION (서버 기본값).
     plan_count: 만들 코스 수(1~PLAN_COUNT). None이면 PLAN_COUNT. 벗어나면 ValueError.
@@ -250,6 +254,8 @@ def run_generation(
     examples: 서버가 읽어 준 예시 코스(place_id 기준).
     None이면 db/seed/example_courses.json을 이름으로 맞춘다.
     exclude_example_codes: eval 홀드아웃에 든 예시 코스 code (few-shot에 쓰지 않는다).
+    concurrent_replan: True면 client를 넘겨도 떨어진 코스를 동시에 다시 고른다 (eval이 서버와 같은 조건으로
+    잴 때. client는 여러 스레드에서 써도 돼야 한다). 서버(client 없음)와 기본값(False)의 동작은 그대로다.
     """
     want = _resolve_plan_count(plan_count)
     pset = prompt_set(prompt_version)  # 모르는 버전이면 여기서 바로 ValueError
@@ -379,6 +385,7 @@ def run_generation(
         redone = _replan_all(  # 1) 떨어진 코스만 다시 고른다
             request, candidates, to_fix, [p for p, _ in kept],
             client=client, notes=_replan_notes(prev_problems), prompt_version=pset.version,
+            concurrent=concurrent_replan,
         )
         state["llm_calls"] += sum(rr.attempts for rr in redone)
         for (failed, fail_check), rr in zip(to_fix, redone, strict=False):  # 오류로 멈추면 redone이 짧다

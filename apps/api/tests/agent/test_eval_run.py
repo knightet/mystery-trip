@@ -229,6 +229,107 @@ def test_run_one_llm_rechecks_with_fresh_tools(run_mod, case, region_candidates)
     assert len(built) == 2  # 만들 때 한 번, 다시 검증할 때 새로 한 번
 
 
+def _timed_tools(case_request_, candidates):
+    """아침 10시에 첫 차가 떠나고 저녁 8시에 닿는 마지막 차가 있는 도구 (고른 시각 09:00~21:00과 다르다)."""
+    from datetime import time as dtime
+
+    from app.repo.places import Departure, TransitRoute
+
+    def route(direction, at):
+        return TransitRoute(
+            region="공주", direction=direction, mode="bus", from_terminal="a", to_terminal="b", minutes=60,
+            fare=1000, fare_is_estimate=False, first_departure=None, last_departure=None,
+            last_departure_next_day=False, departures=(Departure(at=dtime(*at)),),
+        )
+
+    tools = FakeTools(request=case_request_, candidates=candidates)
+    tools.data.outbound = route("가는 편", (10, 0))
+    tools.data.inbound = route("오는 편", (19, 0))
+    return tools
+
+
+def test_run_one_gives_ai_the_ridden_times_but_rechecks_with_the_chosen_times(
+    run_mod, case, region_candidates, monkeypatch
+):
+    seen: dict = {}
+    real_run = run_mod.run_generation
+
+    def spy(request, tools, **kw):
+        seen.update(request=request, tools_request=tools.request, kw=kw, cands=tools.list_candidates(request))
+        return real_run(request, tools, **kw)
+
+    monkeypatch.setattr(run_mod, "run_generation", spy)
+    built: list = []
+
+    def build(conn, request, *, region=None):
+        tools = _timed_tools(request, region_candidates)
+        built.append(tools)
+        return tools
+
+    row = run_mod.run_one(
+        case, "llm", "v3", lambda cands, c: run_mod.CaseFakeLLM(cands, c["intensity"]), build=build
+    )
+    chosen = run_mod.dev_run.case_request(case)
+    assert [seen["request"].depart_after.hour, seen["request"].return_by.hour] == [10, 20]  # AI에는 실제 차 시각
+    assert seen["tools_request"] == seen["request"]  # 후보를 부르는 도구도 같은 조건을 받는다
+    assert len(seen["cands"]) == len(region_candidates)
+    assert len(built) == 2 and all(t.request == chosen for t in built)  # 만든 도구도 다시 검증 도구도 고른 시각
+    assert built[1].validated and row["recheck_passed"] == 3 and row["got"] == "pass"  # 다시 검증은 고른 시각 도구
+
+
+def test_run_one_stub_gets_the_chosen_times(run_mod, case, region_candidates, monkeypatch):
+    got: dict = {}
+    real = run_mod.stub_generate_courses
+
+    def spy(request, tools):
+        got["request"] = request
+        return real(request, tools)
+
+    monkeypatch.setattr(run_mod, "stub_generate_courses", spy)
+    build = lambda conn, request, *, region=None: _timed_tools(request, region_candidates)  # noqa: E731
+    run_mod.run_one(case, "stub", "v3", lambda cands, c: None, build=build)
+    assert got["request"] == run_mod.dev_run.case_request(case)  # 서버처럼 고른 시각 그대로
+
+
+def test_run_one_concurrent_flag_reaches_the_pipeline(run_mod, case, region_candidates, monkeypatch):
+    flags: list = []
+    real_run = run_mod.run_generation
+
+    def spy(request, tools, **kw):
+        flags.append(kw["concurrent_replan"])
+        return real_run(request, tools, **kw)
+
+    monkeypatch.setattr(run_mod, "run_generation", spy)
+    build = _build_factory(run_mod, case, region_candidates)
+    fake = lambda cands, c: run_mod.CaseFakeLLM(cands, c["intensity"])  # noqa: E731
+    run_mod.run_one(case, "llm", "v3", fake, build=build)
+    run_mod.run_one(case, "llm", "v3", fake, build=build, concurrent=True)
+    assert flags == [False, True]
+
+
+def test_recording_client_counts_correctly_from_many_threads(run_mod):
+    import threading
+
+    reply = json.dumps({"plan": {"stops": [{"place_id": "x"}, {"place_id": "ok"}]}})
+
+    class Inner:
+        def complete(self, system, user, **kw):
+            return reply
+
+    client = run_mod.RecordingClient(Inner(), {"ok"})
+
+    def work():
+        for _ in range(500):
+            client.complete("s", "u")
+
+    threads = [threading.Thread(target=work) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert client.invented == 8 * 500
+
+
 def test_run_one_counts_invented_places_the_llm_made_midway(run_mod, case, region_candidates):
     bad = disjoint_plans(region_candidates, "공주", 4)
     bad[0]["stops"][0]["place_id"] = "not-in-pool"
@@ -353,6 +454,8 @@ def _meta(**kw):
         "complete": True,
         "cases_run": 2,
         "cases_total": 2,
+        "server_conditions": True,
+        "concurrent_replan": False,
     }
     m.update(kw)
     return m
@@ -395,12 +498,25 @@ def test_header_fills_only_from_real_llm_real_db_full_run(run_mod, tmp_path):
         encoding="utf-8",
     )  # 실행 오류가 섞인 실행
     assert run_mod.qualifying_runs(tmp_path) == {}
+    save("run_cases_v3_real_4d.json", llm="real", db="real", server_conditions=False)  # 조건을 맞추기 전에 잰 실행
+    assert run_mod.qualifying_runs(tmp_path) == {}
     save("run_cases_v3_real_5.json", llm="real", db="real", model="m")
     got = run_mod.qualifying_runs(tmp_path)
     assert list(got) == ["v3"]
     header = run_mod.render_header(tmp_path)
     assert "아직 재지 않음" not in header
     assert "LLM 방식 (v3) | 2/2 (100%)" in header and "예비 방식(코드만) | 0/2 (0%)" in header
+
+
+def test_report_says_which_conditions_were_measured(run_mod, tmp_path, cases):
+    llm = [_row("pass", "pass", rid="a")]
+    real = run_mod.render_section(_meta(llm="real", model="m", db="real", concurrent_replan=True), cases[:1], llm, [])
+    assert "서버와 같은 조건(실제 차 시각, 동시 다시 고르기)" in real
+    old = run_mod.render_section(_meta(server_conditions=False), cases[:1], llm, [])
+    assert "이 조건을 맞추기 전에 잰 값" in old
+    compare = tmp_path / "compare.md"
+    compare.write_text("v2 vs v3\n\n| 합계 | v2 | v3 |\n|---|---|---|\n| 통과 | 1 | 2 |\n", encoding="utf-8")
+    assert "이 조건을 맞추기 전에 잰 값" in run_mod.render_header(tmp_path, compare)
 
 
 def test_report_accumulates_runs_below_a_fresh_header(run_mod, tmp_path, cases):
