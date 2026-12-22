@@ -4,6 +4,7 @@ import com.taetaeso.mysterytrip.data.model.ApiError
 import com.taetaeso.mysterytrip.data.model.ArriveRequest
 import com.taetaeso.mysterytrip.data.model.ArriveResponse
 import com.taetaeso.mysterytrip.data.model.ContractJson
+import com.taetaeso.mysterytrip.data.model.DepartureRoute
 import com.taetaeso.mysterytrip.data.model.GenerateRequest
 import com.taetaeso.mysterytrip.data.model.GenerateResponse
 import com.taetaeso.mysterytrip.data.model.HealthResponse
@@ -60,6 +61,8 @@ class ContractExamplesTest {
             "mission_response_skip" to parse<MissionResponse>("mission_response_skip"),
             "step_route" to parse<StepRoute>("step_route"),
             "step_route_none" to parse<StepRoute>("step_route_none"),
+            "departure_route" to parse<DepartureRoute>("departure_route"),
+            "departure_route_none" to parse<DepartureRoute>("departure_route_none"),
             "trip_summary" to parse<TripSummary>("trip_summary"),
             "error" to parse<ApiError>("error"),
         )
@@ -133,6 +136,32 @@ class ContractExamplesTest {
     fun `times are shown in Korea even when they arrive in another offset`() {
         assertEquals("16:45", OffsetDateTime.parse("2026-12-28T07:45:00Z").inSeoul())
         assertEquals("16:45", parse<TripPublic>("trip_public").returnAlertAt.inSeoul())
+    }
+
+    @Test
+    fun `a ride to book ahead comes with official https sites`() {
+        val rides = listOf("generate_response_full", "generate_response_partial", "generate_response_mixed")
+            .flatMap { parse<GenerateResponse>(it).cards }
+            .filter { it.bookingRecommended }
+            .mapNotNull { it.outboundBus }
+        assertTrue("the examples have a ride to book", rides.isNotEmpty())
+        rides.flatMap { it.bookingSites }.forEach {
+            assertTrue(it.url, it.url.startsWith("https://"))
+            assertTrue(it.siteName.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `the way to the first ride says when to leave`() {
+        val way = parse<DepartureRoute>("departure_route")
+        assertTrue(way.available)
+        assertEquals("대전복합터미널", way.toTerminal)
+        assertEquals(listOf("09:14", "09:45"), listOf(way.leaveBy?.inSeoul(), way.arriveBy?.inSeoul()))
+
+        val none = parse<DepartureRoute>("departure_route_none")
+        assertEquals("TOO_FAR", none.reason)
+        assertTrue(none.legs.isEmpty())
+        assertNull(none.leaveBy)
     }
 
     @Test
