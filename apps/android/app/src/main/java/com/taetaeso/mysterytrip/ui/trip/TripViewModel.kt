@@ -17,6 +17,7 @@ import com.taetaeso.mysterytrip.data.model.MissionAction
 import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.MissionResult
+import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
@@ -56,6 +57,11 @@ class TripViewModel(
         private set
     var failure by mutableStateOf<Failure?>(null)
         private set
+
+    /** The way to each step it is known for, by order. Gone with this screen, as nobody may store it. */
+    var routes by mutableStateOf(emptyMap<Int, StepRoute>())
+        private set
+    private var askedFor: Int? = null
 
     /** The step last seen to be within reach, and the one the traveller was seen to be on the way to. */
     private var reached by mutableStateOf<Int?>(null)
@@ -196,6 +202,25 @@ class TripViewModel(
             if (failure?.behind == true) failure = attempt { catchUp() }
             trip?.let(alert::watch)
             work = Work.NONE
+            findRoute()
+        }
+    }
+
+    /**
+     * Asks once for each step. The route begins at the last place visited. Without an answer the map shows the direction.
+     */
+    private fun findRoute() {
+        val now = trip ?: return
+        val seq = now.heading?.seq ?: return
+        if (seq == askedFor) return
+        askedFor = seq
+        viewModelScope.launch {
+            val failed = attempt {
+                val route = api.getStepRoute(code, seq)
+                if (route.available) routes = routes + (seq to route)
+            }
+            // Try again the next time something is asked of the server.
+            if (failed?.offline == true) askedFor = null
         }
     }
 }

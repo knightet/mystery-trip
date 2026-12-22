@@ -2,6 +2,6 @@
 <resources>
     <style name="Theme.MysteryTrip.Starting">
         <item name="android:windowSplashScreenBackground">@color/window_night</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_logo</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/starting_logo</item>
     </style>
 </resources>

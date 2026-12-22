@@ -9,6 +9,7 @@ import com.taetaeso.mysterytrip.data.model.HealthResponse
 import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.RegionsResponse
+import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -24,6 +25,8 @@ interface TripApi {
     suspend fun generateCourses(request: GenerateRequest): GenerateResponse
     suspend fun createTrip(request: TripCreateRequest): TripCreateResponse
     suspend fun getTrip(code: String): TripPublic
+    /** Only for the step that is open. No route is a normal answer: see [StepRoute.available]. */
+    suspend fun getStepRoute(code: String, seq: Int): StepRoute
     suspend fun arriveStep(code: String, seq: Int, request: ArriveRequest = ArriveRequest()): ArriveResponse
 
     /** [photo] is a JPEG or PNG the server judges and throws away at once. */

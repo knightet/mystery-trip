@@ -14,6 +14,7 @@ import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.MissionResult
 import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.data.model.ServerTime
+import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -47,6 +48,13 @@ class TripViewModelTest {
         var alertAt: ServerTime? = null
         val sent = mutableListOf<MissionRequest>()
         var photo: ByteArray? = null
+        val routesAsked = mutableListOf<Int>()
+
+        override suspend fun getStepRoute(code: String, seq: Int): StepRoute {
+            routesAsked += seq
+            if (!online) throw IOException()
+            return fake.getStepRoute(code, seq)
+        }
 
         override suspend fun arriveStep(code: String, seq: Int, request: ArriveRequest): ArriveResponse {
             if (!online) throw IOException()
@@ -118,6 +126,38 @@ class TripViewModelTest {
         model.arrive()
         model.skipStep()
         assertEquals(server.getTrip(model.code), model.trip)
+    }
+
+    @Test
+    fun `the route to each step is asked for once`() = runTest {
+        val model = depart()
+        assertTrue("the first step has none", model.routes.isEmpty())
+        model.arrive()
+        model.done(model.mission())
+        model.goOn()
+        assertEquals(setOf(2), model.routes.keys)
+        model.arrive()
+        model.done(model.mission())
+        assertEquals(listOf(1, 2, 3), server.routesAsked)
+    }
+
+    @Test
+    fun `whoever passed a place by is led to the next one too`() = runTest {
+        val model = depart()
+        model.skipStep()
+        assertEquals(2, model.trip!!.heading!!.seq)
+        assertEquals(listOf(1, 2), server.routesAsked)
+    }
+
+    @Test
+    fun `a route that cannot be asked for stops nothing and is asked for again`() = runTest {
+        server.online = false
+        val model = depart()
+        assertNull(model.failure)
+        server.online = true
+        model.load()
+        model.load()
+        assertEquals(listOf(1, 1), server.routesAsked)
     }
 
     @Test
