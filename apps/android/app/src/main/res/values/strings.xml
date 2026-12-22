@@ -5,6 +5,7 @@
 
     <!-- Shared parts -->
     <string name="step_locked">%1$d번째 장소는 아직 비밀이에요</string>
+    <string name="step_planned">%1$d번째 · %2$s</string>
     <string name="step_progress">장소 %2$d곳 중 %1$d곳을 지났어요</string>
     <string name="last_ride_later">막차를 지켜보고 있어요</string>
     <string name="last_ride_now">이제 돌아갈 시간이에요</string>
@@ -129,6 +130,7 @@
 
     <!-- Trip -->
     <string name="trip_heading">%1$d번째 장소로 가는 중</string>
+    <string name="trip_heading_name">목적지: %1$s</string>
     <string name="trip_planned_arrival">%1$s쯤 도착할 예정이에요</string>
     <string name="trip_buses">근처에 서는 버스: %1$s</string>
     <string name="trip_buses_more">근처에 서는 버스: %1$s 외 %2$d개</string>

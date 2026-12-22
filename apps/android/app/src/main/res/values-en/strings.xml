@@ -2,6 +2,7 @@
 <resources>
     <!-- Shared parts -->
     <string name="step_locked">Stop %1$d is still a secret</string>
+    <string name="step_planned">Stop %1$d · %2$s</string>
     <string name="step_progress">%1$d of %2$d stops behind you</string>
     <string name="last_ride_later">We are watching the last ride home</string>
     <string name="last_ride_now">Time to head back</string>
@@ -126,6 +127,7 @@
 
     <!-- Trip -->
     <string name="trip_heading">On the way to stop %1$d</string>
+    <string name="trip_heading_name">Heading for %1$s</string>
     <string name="trip_planned_arrival">You should be there around %1$s</string>
     <string name="trip_buses">Buses stopping nearby: %1$s</string>
     <string name="trip_buses_more">Buses stopping nearby: %1$s and %2$d more</string>
