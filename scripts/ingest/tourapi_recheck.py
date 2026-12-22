@@ -10,6 +10,7 @@
   지자체·공식 홈페이지 출처는 그대로 둔다.
 - hours_match=1: 사람이 미리보기에서 TourAPI 이용시간·휴무가 노션 값과 같다고 본 장소.
   운영시간·휴무 행(place_hours·closure_rules)의 출처도 같은 규칙으로 바꾼다. 0이면 운영시간 출처는 그대로.
+- 노션 '검증 완료'였던 장소는 좌표가 생기면 검증완료로 올린다 (tourapi_coords와 같은 규칙).
 - promote=1: 상태를 검증완료로 올린다 (좌표가 있을 때만). 노션 '확인 필요'였던 맛집·카페를
   TourAPI 이용시간·휴무와 대조해 맞는 곳만 1로 적는다 (decisions.md 안건 2: 맛집 검증완료 3곳 미만 지역은 끔).
   notion_status는 노션 값 그대로 둔다.
@@ -170,10 +171,10 @@ def apply_db(rows: list[dict], dsn: str) -> dict:
                                 "where place_id = %s and (source_url is null or source_url ~ %s)",
                                 [r["url"], r["checked_at"], pid, "|".join(re.escape(h) for h in THIRD_PARTY)])
                     counts["hours_source"] += cur.rowcount
-            if r["promote"]:
-                cur.execute("update places set status = '검증완료' where id = %s and lat is not null "
-                            "and status = '확인필요'", [pid])
-                counts["promoted"] += cur.rowcount
+            # promote=1이거나 노션에서 이미 '검증 완료'였던 곳은 좌표가 생기면 올린다 (tourapi_coords와 같은 규칙)
+            cur.execute("update places set status = '검증완료' where id = %s and lat is not null "
+                        "and status = '확인필요' and (%s or notion_status = '검증완료')", [pid, r["promote"]])
+            counts["promoted"] += cur.rowcount
     return counts
 
 
