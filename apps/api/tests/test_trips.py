@@ -278,6 +278,40 @@ def test_agent_timeout_or_error_falls_back(repo):
         assert out[0][0] == ["빵집·디저트", "노포"]
 
 
+def test_agent_gets_sub_tags_as_tag_material_and_forbidden_names(repo):
+    names = ("이응노", "성심당", "상소동")
+    places = [p for p in repo.places(verified_only=False) if p.name.startswith(names)]
+    places = [replace(p, tag_material="문자 추상" if p.name.startswith("이응노") else None) for p in places]
+    seen = {}
+
+    def fake_a6(steps, party, lang, forbidden=None):
+        seen["materials"] = {s.seq: s.tag_material for s in steps}
+        seen["forbidden"] = forbidden
+        return []
+
+    step_content.build_step_content(places, 2, "ko", fake_a6)
+    by_name = {p.name: i for i, p in enumerate(places, 1)}
+    seq = {k: next(i for n, i in by_name.items() if n.startswith(k)) for k in ("이응노", "성심당", "상소동")}
+    assert seen["materials"][seq["이응노"]] == "문자 추상"  # 있으면 그대로
+    assert seen["materials"][seq["성심당"]] == "빵집·디저트 | 노포"  # 비면 sub_tags
+    assert seen["materials"][seq["상소동"]] is None  # 둘 다 없으면 None
+    sungsim = next(p for p in places if p.name.startswith("성심당"))
+    assert sungsim.name in seen["forbidden"][seq["성심당"]] and "성심당" in seen["forbidden"][seq["성심당"]]
+    assert set(seen["forbidden"]) == set(seq.values())
+
+
+def test_forbidden_not_passed_to_old_style_fn(repo):
+    places = [p for p in repo.places(verified_only=False) if p.name.startswith("성심당")]
+    calls = []
+
+    def old_a6(steps, party, lang):  # forbidden을 받지 않는 예전 꼴도 그대로 불린다
+        calls.append(len(steps))
+        return [StepTagsMissions(seq=1, tags=["버터 향"], missions=[])]
+
+    out = step_content.build_step_content(places, 1, "ko", old_a6)
+    assert calls == [1] and out[0][0] == ["버터 향"]
+
+
 def test_answer_compare_ignores_space_case_and_variants():
     assert is_correct(" 고 암", ["고암(顧菴)"]) and is_correct("顧菴", ["고암(顧菴)"])
     assert is_correct("1937", ["1937년"]) and is_correct("무령왕", ["사마왕, 무령왕"])

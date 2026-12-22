@@ -199,4 +199,22 @@
     <string name="summary_stamp">Stamp earned</string>
     <string name="summary_not_visited">Skipped</string>
     <string name="summary_next">Back to start</string>
+    <string name="home_booking">Booking tickets</string>
+    <string name="home_booking_note">Trains and intercity buses are best booked ahead</string>
+    <string name="home_booking_open">Open</string>
+    <string name="booking_title">Booking tickets</string>
+    <string name="booking_headline">When you need a ticket</string>
+    <string name="booking_note">Once you pick a course, it shows the terminal, departure time and fare of the first ride. Book that ride below</string>
+    <string name="booking_train">Trains (KTX, ITX, Mugunghwa)</string>
+    <string name="booking_train_body">Book in the Korail app or on its website. On weekends and holidays they can sell out early</string>
+    <string name="booking_korail">Korail</string>
+    <string name="booking_express">Express buses</string>
+    <string name="booking_express_body">Book in the T-money GO app or on the KOBUS website</string>
+    <string name="booking_kobus">KOBUS</string>
+    <string name="booking_intercity">Intercity buses</string>
+    <string name="booking_intercity_body">Book in the T-money GO app or on a website below. Terminals use different ones, so if a route is missing on one, try the other or the ticket counter</string>
+    <string name="booking_txbus">Intercity bus booking</string>
+    <string name="booking_bustago">Bustago</string>
+    <string name="booking_local">City buses, BRT and subway</string>
+    <string name="booking_local_body">No booking. Tap a transport card as you get on</string>
 </resources>

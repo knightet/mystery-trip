@@ -40,8 +40,9 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 | `DATABASE_URL` | Render Environment | Supabase Session pooler 주소 (로컬 .env와 같은 값) | 개발용 가짜 장소로 돈다. **데모에는 꼭 필요** |
 | `TMAP_APP_KEY` | Render Environment | TMAP 대중교통 키 | 거리 추정만 쓴다 (`transit_is_estimate`=true) |
 | `KAKAO_REST_API_KEY` | Render Environment | 카카오 **REST API** 키 (B9-2 열린 단계 길 안내. 앱의 네이티브 키와 다름) | 길 안내가 `available=false`(NO_KEY)로 답하고 앱은 점선으로 그린다. 700m 이하는 도보 추정 |
-| `LLM_API_KEY` | Render Environment | LLM 키 (A 파이프라인이 씀) | 지금은 임시 조합기가 돌아 영향 없음 |
-| `LLM_MODEL` | Render Environment | 모델 이름 (코드에 쓰지 않음) | 위와 같음 |
+| `LLM_API_KEY` | Render Environment | OpenAI API 키 (A 파이프라인이 씀, #78) | `LLM_MODEL`과 둘 다 비어 있으면 임시 조합기가 돈다 |
+| `LLM_MODEL` | Render Environment | 모델 이름 (코드에 쓰지 않음) | 위와 같음. 값 `gpt-6-luna` (안건 1, 12/22) |
+| `LLM_MAX_OUTPUT_TOKENS` | Render Environment | 출력 토큰 상한 (추론 토큰 포함). 예: `4000` | **모델·키만 넣고 이것을 비우면 모든 AI 호출이 설정 오류로 실패해 예시 코스만 나간다**. 세 개를 같이 넣는다 |
 | `ADMIN_TOKEN` | Render Environment | 관리용 토큰 (관리 API가 생기면 씀) | 지금은 영향 없음 |
 | `DEMO_DATE` | Render Environment | 데모 날짜 `YYYY-MM-DD`. 서버의 "오늘"이 이 날짜가 된다 (시각은 지금 시각) | 실제 오늘(KST) |
 | `DEMO_REGION` | Render Environment | 데모 지역 이름 (예: `대전`). 있으면 이 지역만 고른다 | 켜진 지역 중 seed로 고른다 |
