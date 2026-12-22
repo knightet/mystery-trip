@@ -55,7 +55,9 @@ def test_ready_regions_on_others_off():
     got = {r["name_ko"]: r["enabled"] for r in list_regions(repo)["regions"]}
     assert got == {"대전": True, "공주": True, "세종": False, "부여": False, "청주": False,
                    "논산": False, "금산": False, "옥천": False,
-                   "영동": False, "무주": False, "김제": False}
+                   "영동": False, "무주": False, "김제": False,
+                   "보령": False, "예산": False, "정읍": False, "남원": False,
+                   "밀양": False, "제천": False, "안동": False, "통영": False}
 
 
 def test_demo_region_pins_enabled(monkeypatch):

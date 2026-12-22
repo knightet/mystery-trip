@@ -73,7 +73,7 @@
 | leave_last_place_by | string (date-time) | 있음 | 있음 | 있음 | 마지막 장소를 이 시각까지 떠나야 함 (귀가 기준 − 귀가 여유 30분 − 마지막 이동) |
 | return_alert_at | string (date-time) | 있음 | 있음 | 있음 | 앱이 "이제 출발하세요" 알림을 띄우는 시각. 몇 분 앞서 알릴지는 rules.json 값 (12/20 결정 대기, 예시는 30분 앞) |
 | booking_recommended | boolean | 있음 | 있음 | 있음 | **12/20 결정 대기** (점검표 2-3). 시외·고속·열차가 있으면 사전 예매 권장 |
-| risk_flags | string[] | 있음 | 있음 | 있음 | **12/20 결정 대기** (점검표 2-3). 예: "LONG_HEADWAY" (배차 60분 이상, "놓치면 위험") |
+| risk_flags | string[] | 있음 | 있음 | 있음 | 12/22: `"FEWER_STOPS"` = 현지 시간이 짧아 고른 강도보다 장소를 줄인 코스 (도착 가능 판정, apps/api/app/reachability.py). 해당 없으면 `[]`. "LONG_HEADWAY"(배차 60분 이상)는 아직 결정 대기 |
 | transit_is_estimate | boolean | 있음 | 있음 | 있음 | **12/20 결정 대기** (점검표 2-3). 이동 시간이 거리 추정이면 true |
 
 - "키 없음" = null이 아니라 JSON에 키 자체가 없다. 숨김은 serialize_card 한 곳에서만.

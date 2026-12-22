@@ -122,7 +122,7 @@ def test_seed_file_is_well_formed(scripts_path):
     from scripts.ingest.transit_timetable import columns, load
 
     rows = load()
-    assert len(rows) == 18
+    assert len(rows) == 34  # 지역 17곳 x 가는 편·오는 편
     young = next(r for r in rows if r["region"] == "영동" and r["direction"] == "가는 편")
     got = columns(young)
     assert (got["first_departure"], got["last_departure"], got["daily_count"]) == ("05:22", "22:00", 24)

@@ -145,11 +145,11 @@ def test_only_places_one_can_get_back_from(wide, client):  # noqa: F811
     regions = ["대전", "부여", "세종", "공주"]
     day = {"start": "07:00", "end": "23:59", "budget": 60000}
     # 세종은 걸리는 시간을 몰라 빠지고, 공주는 이 데이터에 장소가 없어 코스가 안 나온다
-    assert _reachable(client.deps, request("공주", **day), wide, regions) == ["대전", "부여"]
+    assert list(_reachable(client.deps, request("공주", **day), wide, regions)) == ["대전", "부여"]
     short = {**day, "start": "08:30", "end": "13:00"}
-    assert _reachable(client.deps, request("공주", **short), wide, regions) == ["공주"]
+    assert list(_reachable(client.deps, request("공주", **short), wide, regions)) == ["공주"]
     poor = {**day, "budget": 20000}
-    assert _reachable(client.deps, request("공주", **poor), wide, regions) == ["대전"]
+    assert list(_reachable(client.deps, request("공주", **poor), wide, regions)) == ["대전"]
 
 
 def test_ai_is_told_the_region_of_the_last_ride_but_never_the_point(wide):

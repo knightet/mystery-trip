@@ -140,7 +140,7 @@ def test_repo_terminal_file_has_official_points():
     assert len(names) >= 9
     assert {f"terminal:{n}" for n in names} <= set(pts)
     for lat, lng in pts.values():
-        assert 35.5 < lat < 37.5 and 126 < lng < 128.5  # 충청권, [위도, 경도]
+        assert 34.8 < lat < 37.5 and 126 < lng < 129  # 통영~제천, [위도, 경도]
     with TERMINALS_CSV.open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             assert row["source"].startswith("https://") and row["checked_at"], row["name"]

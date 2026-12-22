@@ -10,6 +10,14 @@
     { "code": "okcheon", "name_ko": "옥천", "name_en": "Okcheon", "enabled": true },
     { "code": "yeongdong", "name_ko": "영동", "name_en": "Yeongdong", "enabled": true },
     { "code": "muju", "name_ko": "무주", "name_en": "Muju", "enabled": true },
-    { "code": "gimje", "name_ko": "김제", "name_en": "Gimje", "enabled": true }
+    { "code": "gimje", "name_ko": "김제", "name_en": "Gimje", "enabled": true },
+    { "code": "boryeong", "name_ko": "보령", "name_en": "Boryeong", "enabled": true },
+    { "code": "yesan", "name_ko": "예산", "name_en": "Yesan", "enabled": true },
+    { "code": "jeongeup", "name_ko": "정읍", "name_en": "Jeongeup", "enabled": true },
+    { "code": "namwon", "name_ko": "남원", "name_en": "Namwon", "enabled": true },
+    { "code": "miryang", "name_ko": "밀양", "name_en": "Miryang", "enabled": true },
+    { "code": "jecheon", "name_ko": "제천", "name_en": "Jecheon", "enabled": true },
+    { "code": "andong", "name_ko": "안동", "name_en": "Andong", "enabled": true },
+    { "code": "tongyeong", "name_ko": "통영", "name_en": "Tongyeong", "enabled": true }
   ]
 }
