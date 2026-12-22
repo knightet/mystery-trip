@@ -141,7 +141,8 @@ private fun NameHeader(place: TripStep.Revealed) {
             .background(Brush.verticalGradient(listOf(colors.secret, colors.text)))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .heightIn(min = 170.dp)
-            .padding(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 20.dp + SheetOverlap),
+            // A name of two lines must not push the text behind the home button.
+            .padding(start = 18.dp, end = 18.dp, top = 52.dp, bottom = 20.dp + SheetOverlap),
         verticalArrangement = Arrangement.Bottom,
     ) {
         Text(stringResource(R.string.place_revealed, place.seq), style = Lettering.cardTitle, color = colors.onSecret)

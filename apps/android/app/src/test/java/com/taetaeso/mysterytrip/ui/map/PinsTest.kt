@@ -30,6 +30,16 @@ class PinsTest {
     }
 
     @Test
+    fun `a long name takes several short lines on the map`() {
+        fun lines(name: String) = Pin(1, name, 36.0, 127.0, visited = false).nameLines
+        assertEquals(listOf("성심당 본점"), lines("성심당 본점"))
+        assertEquals(listOf("Magoksa Temple", "마곡사"), lines("Magoksa Temple · 마곡사"))
+        assertEquals(listOf("Gudeurae Dolssambap", "구드래돌쌈밥"), lines("Gudeurae Dolssambap (Rice & Leaf Wraps) · 구드래돌쌈밥"))
+        assertEquals(listOf("Buyeo National", "Museum", "국립부여박물관"), lines("Buyeo National Museum · 국립부여박물관"))
+        assertEquals("nothing but brackets", listOf("(공원)"), lines("(공원)"))
+    }
+
+    @Test
     fun `a trip that shows its places marks the one ahead`() {
         val full = headingTo("성심당 본점").copy(revealMode = RevealMode.FULL)
         val seq = full.steps.filterIsInstance<TripStep.Open>().single().seq

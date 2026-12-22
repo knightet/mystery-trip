@@ -15,6 +15,24 @@ import kotlin.math.roundToInt
  */
 data class Pin(val seq: Int, val name: String, val lat: Double, val lng: Double, val visited: Boolean, val ahead: Boolean = false)
 
+/**
+ * The name for the map, which cuts a long line short. What stands in brackets is left out, and a name in two
+ * languages gets a line for each.
+ */
+val Pin.nameLines: List<String>
+    get() = name.replace(BRACKETS, "").trim().ifEmpty { name }.split(" · ").flatMap { part ->
+        part.split(" ").fold(emptyList()) { lines, word ->
+            val longer = lines.lastOrNull()?.let { "$it $word" }
+            if (longer != null && longer.width <= LINE_WIDTH) lines.dropLast(1) + longer else lines + word
+        }
+    }
+
+private val BRACKETS = Regex(""" ?\([^)]*\)""")
+
+/** A Korean letter is about twice as wide as a Latin one. */
+private val String.width: Int get() = sumOf { if (it in '가'..'힣') 2L else 1L }.toInt()
+private const val LINE_WIDTH = 20
+
 /** The trip shows its places from the start, so the map has nothing to give away. */
 val TripPublic.showsPlaces: Boolean get() = revealMode == RevealMode.FULL
 
