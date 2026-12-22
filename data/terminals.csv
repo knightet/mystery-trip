@@ -14,3 +14,6 @@ name,lat,lng,source,checked_at,note
 대전역,36.331352,127.433365,https://www.openstreetmap.org/node/6638916898,2026-12-22,팀 직접 입력: OpenStreetMap 역 노드 '대전역'(railway=station) 좌표 (© OpenStreetMap contributors ODbL). 대전 안 출발 길 안내 도착점 (첫 차 타는 곳)
 반석역,36.391483,127.314802,https://www.openstreetmap.org/node/5313590016,2026-12-22,팀 직접 입력: OpenStreetMap 버스정류장 '반석역'(highway=bus_stop) 좌표. 도시철도 역 노드는 못 찾음. 세종 BRT B2 타는 곳 (© OpenStreetMap contributors ODbL). 대전 안 출발 길 안내 도착점 (첫 차 타는 곳)
 대전역동광장,36.333077,127.439744,https://www.openstreetmap.org/node/13855264511,2026-12-22,팀 직접 입력: OpenStreetMap 버스정류장 '대전역(동광장)'(highway=bus_stop) 좌표. 세종 BRT B1 타는 곳 (© OpenStreetMap contributors ODbL). 대전 안 출발 길 안내 도착점 (첫 차 타는 곳)
+세종 (BRT B1),36.500845,127.259633,https://www.data.go.kr/data/15067528/fileData.do,2026-12-22,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 SJB293062006 '정부세종청사 남측'. 대전에서 온 BRT B1에서 내리는 곳으로 정함
+"세종 (BRT B2, 대전월드컵경기장~오송역)",36.500845,127.259633,https://www.data.go.kr/data/15067528/fileData.do,2026-12-22,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 SJB293062006 '정부세종청사 남측'. 반석역에서 온 BRT B2에서 내리는 곳으로 정함
+"세종 (BRT B2, 오송역~대전월드컵경기장)",36.501765,127.259955,https://www.data.go.kr/data/15067528/fileData.do,2026-12-22,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 SJB293062007 '정부세종청사 남측'. 반석역으로 가는 BRT B2를 타는 곳으로 정함
