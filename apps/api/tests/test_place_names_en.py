@@ -72,3 +72,10 @@ def test_english_name_does_not_leak_through_title_or_tag(repo):  # noqa: F811
     assert safe_title("A quiet morning", *rest) == "A quiet morning"
     bakery = next(p for p in repo.places("대전") if p.name == "성심당 본점")
     assert _leaks("SUNGSIMDANG bread", bakery) and not _leaks("Fresh bread", bakery)
+
+
+def test_korean_title_becomes_english_in_an_english_trip():
+    """예시 코스와 규칙 코드가 짠 코스의 제목은 한국어라, 영어 여행에서는 영어 제목으로 바꾼다."""
+    for mode in ("FULL", "PARTIAL", "RANDOM"):
+        assert safe_title("무주 자연·풍경 산책", "무주", 1, [], mode, "en") == "Muju Mystery Course 2"
+        assert safe_title("무주 자연·풍경 산책", "무주", 1, [], mode) == "무주 자연·풍경 산책"

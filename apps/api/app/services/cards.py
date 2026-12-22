@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 
 from agent_io import PlanDraft, RevealMode, ValidationResult
@@ -17,6 +18,8 @@ from app.repo.place_names import english_parts, shown_name
 from app.repo.places import Place, TransitRoute
 from app.timetable import fare_at
 from app.validator.engine import terminal_key
+
+HANGUL = re.compile("[가-힣]")
 
 
 def _iso(dt) -> str:
@@ -34,16 +37,22 @@ def name_parts(name: str) -> set[str]:
     return {p for p in parts if p}
 
 
+def _neutral_title(region: str, index: int, lang: str) -> str:
+    if lang == "en":
+        regions = {r["name_ko"]: r["name_en"] for r in config.load("regions.json")["regions"]}
+        return f"{regions.get(region, region)} Mystery Course {index + 1}"
+    return f"{region} 미스터리 코스 {index + 1}"
+
+
 def safe_title(title: str, region: str, index: int, names: list[str], mode: RevealMode,
                lang: str = "ko", names_en: Iterable[str | None] = ()) -> str:
+    if lang == "en" and HANGUL.search(title):  # 예시 코스·규칙 코드가 짠 코스의 제목은 한국어다
+        return _neutral_title(region, index, lang)
     if mode == "FULL":
         return title
     leaks = any(part in title for n in names for part in name_parts(n))
     if leaks or any(part in title.casefold() for n in names_en for part in english_parts(n)):
-        if lang == "en":
-            regions = {r["name_ko"]: r["name_en"] for r in config.load("regions.json")["regions"]}
-            return f"{regions.get(region, region)} Mystery Course {index + 1}"
-        return f"{region} 미스터리 코스 {index + 1}"
+        return _neutral_title(region, index, lang)
     return title
 
 
