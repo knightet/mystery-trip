@@ -25,6 +25,7 @@ from datetime import date, datetime
 
 from app import config
 from app.clock import now_kst
+from app.transit.kakao_local import KakaoLocalClient, LocalHit, pick_daejeon
 from app.transit.kakao_route import (
     KakaoRouteClient,
     KakaoRouteError,
@@ -39,7 +40,7 @@ from app.transit.kakao_route import (
 log = logging.getLogger(__name__)
 
 KAKAO, ESTIMATE, NONE = "KAKAO", "ESTIMATE", "NONE"
-TRANSIT, WALK = "publictraffic", "walk"
+TRANSIT, WALK, LOCAL = "publictraffic", "walk", "local"
 
 
 @dataclass
@@ -109,8 +110,8 @@ def _connect(raw: RawRoute, origin: Point, dest: Point, rules: dict) -> None:
 
 class RouteService:
     def __init__(self, client: KakaoRouteClient | None, rules: Callable[[], dict] = config.rules,
-                 clock: Callable[[], datetime] = now_kst):
-        self._client, self._rules, self._clock = client, rules, clock
+                 clock: Callable[[], datetime] = now_kst, local: KakaoLocalClient | None = None):
+        self._client, self._rules, self._clock, self._local = client, rules, clock, local
         self._day: date | None = None
         self._calls: dict[str, int] = {}
         self._lock = threading.Lock()
@@ -134,6 +135,25 @@ class RouteService:
             if used + 1 >= cap * rules["kakao_route_warn_ratio"]:
                 log.warning("카카오 %s 오늘 %d/%d건", kind, used + 1, cap)
             return True
+
+    # ------------------------------------------------------------ 출발지 검색 (대전 안)
+    def find_place(self, query: str) -> tuple[LocalHit | None, str | None]:
+        """대전 안 출발지. (찾은 곳, None) 또는 (None, 이유). 검색어·결과는 저장·로그하지 않는다."""
+        if self._local is None:
+            return None, "NO_KEY"
+        if not self._take_call(LOCAL, self._rules()):
+            log.info("카카오 장소 검색 하루 한도 → 출발지 없음")
+            return None, "LIMIT"
+        try:
+            docs = self._local.search(query)
+        except KakaoRouteLimit:
+            log.warning("카카오 장소 검색 한도 (카카오 쪽)")
+            return None, "LIMIT"
+        except KakaoRouteError as e:
+            log.warning("카카오 장소 검색 실패: %s", e)
+            return None, "UPSTREAM_ERROR"
+        hit = pick_daejeon(docs)
+        return (hit, None) if hit else (None, "ORIGIN_NOT_FOUND")
 
     # ------------------------------------------------------------ 찾기
     def find(self, origin: Point, dest: Point) -> RouteResult:
