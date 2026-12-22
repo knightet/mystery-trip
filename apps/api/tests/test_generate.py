@@ -6,6 +6,7 @@
 import time
 from dataclasses import replace
 from datetime import date, datetime, timedelta
+from datetime import time as clock
 
 import pytest
 import yaml
@@ -19,6 +20,7 @@ from app.main import app
 from app.paths import REPO_ROOT
 from app.repo import FakePlaceRepo
 from app.repo.examples import ExampleCourse, FakeExampleRepo
+from app.repo.places import Departure
 from app.routes import get_generate_deps
 from app.services import build_tools
 from app.services.generate import GenerateDeps, MemoryGenerationStore
@@ -198,11 +200,50 @@ def test_pipeline_exception_falls_back(client, repo):
     assert r.status_code == 200 and r.json()["fallback"] is True
 
 
-def test_timeout_returns_generation_timeout(client, registry):
-    def slow(request, tools):
-        time.sleep(0.5)
+def slow(request, tools):
+    time.sleep(0.5)
+    return PlanResult(ok=False, plans=[], attempts=1)
+
+
+def test_timeout_is_filled_with_ready_courses(client, repo):
+    """AI가 제때 답하지 못해도 오류 대신 검증을 통과한 코스를 준다."""
+    good = good_plans(repo)
+    client.deps.pipeline, client.deps.timeout_sec = slow, 0.05
+    client.deps.examples = FakeExampleRepo([example(f"EX-{k}", g) for k, g in enumerate(good)])
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["fallback"] is True and [c["title"] for c in data["cards"]] == [g.title for g in good]
+    row = client.deps.store.rows[data["generation_id"]]
+    assert row["fallback"] is True and all(c["passed"] for c in row["checks"])
+
+
+def test_ai_gets_the_real_ride_times(client, repo, monkeypatch):
+    """시각표가 있으면 AI에는 실제 차 시각을 주고, 검증은 고른 시각으로 한다."""
+    monkeypatch.setenv("DEMO_REGION", "부여")
+    seats = {"가는 편": (Departure(clock(8, 55), 90), Departure(clock(10, 0), 90)),
+             "오는 편": (Departure(clock(16, 30), 90), Departure(clock(17, 30), 95))}
+    routes = [replace(r, departures=seats[r.direction]) if r.region == "부여" else r
+              for r in client.deps.conn.transit_routes()]
+    timed = FakePlaceRepo(repo.places(verified_only=False), repo.holidays(), routes)
+    monkeypatch.setattr(client.deps, "conn", timed)
+    seen = {}
+
+    def spy(request, tools):
+        seen.update(start=request.depart_after, end=request.return_by, pool=tools.list_candidates(request),
+                    checked=(tools.data.request.depart_after, tools.data.request.return_by))
         return PlanResult(ok=False, plans=[], attempts=1)
 
+    client.deps.pipeline = spy
+    client.post("/api/v1/courses/generate", json=body(start="09:30", end="19:00"))
+    assert f"{seen['start']:%H:%M}~{seen['end']:%H:%M}" == "10:00~18:00"  # 17:30 차는 19:05에 닿아 늦다
+    assert f"{seen['checked'][0]:%H:%M}~{seen['checked'][1]:%H:%M}" == "09:30~19:00"
+    assert seen["pool"]
+
+
+def test_timeout_with_nothing_ready_is_an_error(client, registry, monkeypatch):
+    monkeypatch.setattr("app.services.stub_planner.stub_generate_courses",
+                        lambda request, tools: PlanResult(ok=False, plans=[], attempts=1))
     client.deps.pipeline = slow
     client.deps.timeout_sec = 0.05
     r = client.post("/api/v1/courses/generate", json=body())
