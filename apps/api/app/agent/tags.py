@@ -1,4 +1,4 @@
-"""단계별 키워드 태그·미션 (prompts/tags_missions.v1.md, tags-missions 스킬, A6).
+"""단계별 키워드 태그·미션 (prompts/tags_missions.v2.md, tags-missions 스킬, A6).
 
 서버(app/services/step_content.py)가 부르는 함수는 하나다:
 
@@ -47,14 +47,17 @@ from app.config import load, rules
 
 log = logging.getLogger(__name__)
 
-PROMPT_FILE = "tags_missions.v1.md"
-PROMPT_VERSION = "v1"
+PROMPT_FILE = "tags_missions.v2.md"
+PROMPT_VERSION = "v2"
 
 # rules.json에 아직 없는 숫자는 여기 한 곳에 모은다 (키 추가는 다른 담당자에게 요청).
 # 같은 이름의 키가 rules.json에 생기면 그 값이 우선한다.
 TAGS_LIMIT_DEFAULTS = {
     "tag_count": 3,  # 장소마다 3개 안팎
     "tag_max": 5,  # 이보다 많으면 다시 요청
+    "tag_min": 2,  # 이보다 적으면 다시 요청 (재료와 이야기가 둘 다 비면 1개도 받는다)
+    "tag_len_ko": 12,  # 태그 한 개의 최대 글자 수 (ko). 넘으면 그 단계만 다시 요청
+    "tag_len_en": 28,  # 같은 값 (en)
     "tags_regen_max": 2,  # 문제 있는 단계를 다시 요청하는 횟수 (스킬: 최대 2회)
     "tags_deadline_margin_sec": 4,  # tags_timeout_sec 앞에 남겨 둘 여유 (서버가 결과를 버리지 않게)
     "tags_min_call_sec": 3,  # 호출 한 번에 줄 수 있는 최소 시간. 이보다 적으면 다시 부르지 않는다
@@ -78,7 +81,7 @@ CATEGORY_TEMPLATES: dict[str, list[dict[str, str]]] = {
 }
 GAME_TEMPLATES = [
     "가위바위보에서 진 사람이 정한 포즈로 사진 찍기",
-    "다음 태그만 보고 어디일지 먼저 맞힌 사람이 다음 메뉴 고르기",
+    "주변에서 가장 오래돼 보이는 것을 먼저 찾은 사람이 이기기",
 ]
 
 
@@ -257,9 +260,14 @@ def check_step(
     where = f"seq {step.seq}"
     if not tags:
         problems.append(f"{where}: 태그가 비어 있다")
+    elif len(tags) < int(lim["tag_min"]) and (step.tag_material or step.story):
+        problems.append(f"{where}: 태그가 {len(tags)}개다 (최소 {int(lim['tag_min'])}개)")
     if len(tags) > int(lim["tag_max"]):
         problems.append(f"{where}: 태그가 {len(tags)}개다 ({int(lim['tag_count'])}개 안팎으로)")
+    max_len = int(lim["tag_len_en" if lang == "en" else "tag_len_ko"])
     for t in tags:
+        if len(t) > max_len:
+            problems.append(f"{where}: 태그 '{t}'가 {len(t)}자다 ({max_len}자 이하로 짧게)")
         hits = find_banned(t, banned)
         if hits:
             problems.append(f"{where}: 태그 '{t}'에 쓰면 안 되는 이름이 있다: {', '.join(hits)} (다른 말로)")
@@ -386,6 +394,7 @@ def _make(
         todo = [by_seq[q] for q in pending]
         values = {
             "tag_count": str(int(lim["tag_count"])),
+            "tag_max_len": str(int(lim["tag_len_en" if lang == "en" else "tag_len_ko"])),
             "lang": lang,
             "party_total": str(party),
             "templates_json": _dumps(_templates_for(todo, party)),
