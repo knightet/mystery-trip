@@ -136,6 +136,35 @@ class ContractExamplesTest {
     }
 
     @Test
+    fun `the rides out and home are read when a trip leaves Daejeon`() {
+        val out = """{"mode":"시외버스","from_terminal":"대전복합터미널","to_terminal":"공주종합버스터미널",""" +
+            """"depart_at":"2026-12-28T10:00:00+09:00","arrive_at":"2026-12-28T11:00:00+09:00","fare":6100}"""
+        val home = """{"mode":"시외버스","from_terminal":"공주종합버스터미널","to_terminal":"대전복합터미널",""" +
+            """"planned_depart_at":"2026-12-28T16:20:00+09:00","fare":null}"""
+        val example = Contracts.example("trip_public")
+        val trip = strict.decodeFromString<TripPublic>(
+            example.replace(""""outbound_bus": null""", """"outbound_bus": $out""")
+                .replace(""""return_bus": null""", """"return_bus": $home"""),
+        )
+
+        assertEquals("대전복합터미널", trip.outboundBus?.fromTerminal)
+        assertEquals("11:00", trip.outboundBus?.arriveAt?.inSeoul())
+        assertEquals("16:20", trip.returnBus?.plannedDepartAt?.inSeoul())
+        assertNull("a fare the server does not know", trip.returnBus?.fare)
+    }
+
+    @Test
+    fun `a trip inside Daejeon or from an older server has no rides`() {
+        assertNull(parse<TripPublic>("trip_public").outboundBus)
+        val older = Contracts.example("trip_public")
+            .replace(Regex(""",\s*"outbound_bus": null,\s*"return_bus": null"""), "")
+        assertTrue("outbound_bus" !in older)
+        val trip = strict.decodeFromString<TripPublic>(older)
+        assertNull(trip.outboundBus)
+        assertNull(trip.returnBus)
+    }
+
+    @Test
     fun `names of choices come from the team config`() {
         val catalog = Catalog.load(Contracts::config)
 

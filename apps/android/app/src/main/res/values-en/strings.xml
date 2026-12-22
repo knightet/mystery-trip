@@ -217,4 +217,9 @@
     <string name="booking_bustago">Bustago</string>
     <string name="booking_local">City buses, BRT and subway</string>
     <string name="booking_local_body">No booking. Tap a transport card as you get on</string>
+    <string name="ride_first">Take this ride first</string>
+    <string name="ride_home">Your ride home</string>
+    <string name="ride_leaves">%1$s from %2$s</string>
+    <string name="ride_to">to %1$s</string>
+    <string name="ride_arrives">arrives %1$s</string>
 </resources>
