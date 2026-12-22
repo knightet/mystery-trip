@@ -3,7 +3,7 @@
 import inspect
 import json
 
-from agent_io import AgentTools, PlanResult
+from agent_io import AgentTools, PlanDraft, PlanResult, PlanStop
 
 from app.agent.llm import FakeLLMClient, LLMTransportError
 from app.agent.pipeline import (
@@ -269,3 +269,45 @@ def test_failures_when_last_round_ends_only_by_overlap(request_normal, region_ca
     assert "마지막 라운드" in run.log.reason_ko and "너무 겹친다" in run.log.reason_ko
     assert run.log.replan_notes == []  # kept에 못 들어간 교체는 이유를 남기지 않는다
     assert any(e["note"] and "겹친다" in e["note"] for e in run.log.trace)
+
+
+# ------------------------------------------------ 다시 고르기를 동시에 (eval이 서버와 같은 조건으로 잴 때)
+
+
+def _replan_threads(monkeypatch, *, client, concurrent):
+    import threading
+    import time as _time
+
+    from app.agent import pipeline
+    from app.agent.replan import ReplanResult
+
+    idents: list[int] = []
+
+    def fake_replan(request, candidates, plan, check, passed, **kw):
+        idents.append(threading.get_ident())
+        _time.sleep(0.05)
+        return ReplanResult(ok=True, plan=plan, changes=[plan.title], attempts=1)
+
+    monkeypatch.setattr(pipeline, "replan_plan", fake_replan)
+    stop = PlanStop(place_id="a", stay_min=30)
+    plans = [PlanDraft(region="공주", title=f"p{i}", stops=[stop]) for i in range(3)]
+    to_fix = [(p, None) for p in plans]
+    out = pipeline._replan_all(
+        None, [], to_fix, [], client=client, notes=None, prompt_version=None, concurrent=concurrent
+    )
+    return out, idents
+
+
+def test_replan_all_with_client_is_sequential_by_default(monkeypatch):
+    out, idents = _replan_threads(monkeypatch, client=object(), concurrent=False)
+    assert len(set(idents)) == 1 and [r.plan.title for r in out] == ["p0", "p1", "p2"]
+
+
+def test_replan_all_with_client_can_run_concurrently_and_keeps_order(monkeypatch):
+    out, idents = _replan_threads(monkeypatch, client=object(), concurrent=True)
+    assert len(set(idents)) == 3 and [r.plan.title for r in out] == ["p0", "p1", "p2"]
+
+
+def test_replan_all_without_client_is_concurrent_as_before(monkeypatch):
+    _, idents = _replan_threads(monkeypatch, client=None, concurrent=False)
+    assert len(set(idents)) == 3

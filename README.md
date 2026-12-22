@@ -6,9 +6,10 @@ Every course leaves from Daejeon and uses public transport only. No car is neede
 The places come from a pool the team researched by hand. An AI puts courses together from that pool, and
 rule code checks each course before the user sees it.
 
-**Why (AI for Social Good).** Mystery Trip sends day trippers from Daejeon to smaller towns nearby. Two of the five v0
-regions, **Gongju and Buyeo**, are population-decline areas designated by the Ministry of the Interior and Safety.
-Daejeon itself is not one; it is the departure hub. Hiding the destination lets the app suggest towns that travellers
+**Why (AI for Social Good).** Mystery Trip sends day trippers from Daejeon to smaller towns nearby. Eight of the 11
+regions (**Gongju, Buyeo, Nonsan, Geumsan, Okcheon, Yeongdong, Muju and Gimje**) are population-decline areas designated
+by the Ministry of the Interior and Safety (list in force since 2026-10-20). The other three are Daejeon, Sejong and
+Cheongju. Daejeon is the departure hub. Hiding the destination lets the app suggest towns that travellers
 might not pick on their own. Every course is built for buses and trains, so people without a car can join too.
 
 > Team 태태소 (ForgeHacks, December 2026): 임소영 (AI / agent), 이태희 (backend, API, data, deploy), 민태홍 (Android app, UX, demo).
@@ -33,8 +34,9 @@ that can take about a minute.
 
 1. **Input.** The user enters the party size, budget per person, date, the earliest leaving time, the latest return
    time, the pace (5, 4 or 3 places) and how much to reveal (FULL, PARTIAL or RANDOM).
-2. **Three course cards.** The server picks one region, lists the places that are open that day, and lets the AI build
-   courses from them. The validator checks every course. A card shows the cost (fares and admission fees) and the time
+2. **Three course cards.** The server picks the regions, lists the places that are open that day, and lets the AI build
+   courses from them. The three cards may share one region, split two and one, or each go to a different region. The
+   validator checks every course. A card shows the cost (fares and admission fees) and the time
    you must leave the last place to catch your bus home.
 3. **The trip.** Only the next stop's keyword tags and its position are shown. You arrive either by tapping
    "I'm here" or by GPS (within 100 m, which comes from `rules.json`). Then the name and a mission appear. Every
@@ -53,7 +55,7 @@ flowchart LR
   tools --> val[Validator<br/>rule code, no LLM]
   gen --> recheck[Server re-validates<br/>every course]
   recheck -->|pass| cards[3 course cards]
-  recheck -->|fewer than 3| fallback[Validated example courses]
+  recheck -->|not enough, or out of time| fallback[Validated example courses,<br/>code-only planner]
   fallback --> cards
   api --> trips[Trip progress<br/>reveal rules, missions]
   api --> db[(Supabase Postgres<br/>place pool, hours, closures,<br/>missions, routes, trips)]
@@ -67,8 +69,9 @@ flowchart LR
   hours and last entry, the return trip (leave at least 30 minutes before the last bus), the budget (public transport
   plus admission), travel legs, and places outside the pool. All numbers come from
   [`packages/contracts/config/rules.json`](packages/contracts/config/rules.json).
-- **Server-side checks.** The server validates every AI course a second time. If fewer than three pass, it fills the
-  remaining cards with example courses that passed validation (`fallback: true`).
+- **Server-side checks.** The server validates every AI course a second time. If a region comes up short, it adds
+  example courses that pass the same validation (`fallback: true`), then tries another region. If the AI runs out of
+  time, example courses and a code-only planner fill the cards, and those are validated too.
 - **Hiding.** The server decides what is hidden: a locked step's name and stop are left out of the response entirely.
   This happens in one place, `serialize_public_step` and `serialize_card`.
 - **Time.** All dates and times are Asia/Seoul, taken from `app/clock.py` `now_kst()`. `DEMO_DATE` can fix the date
@@ -107,13 +110,15 @@ cd apps/api
 | Method | Path | What |
 |---|---|---|
 | GET | `/health` | Server status |
-| GET | `/regions` | The five v0 regions, and whether each has enough verified places to build courses |
+| GET | `/regions` | The 11 regions, and whether each has enough verified places to build courses |
 | POST | `/courses/generate` | Conditions in, three validated course cards out (60-second limit) |
 | POST | `/trips` | Start a trip from a card; returns an 8-character share code |
 | GET | `/trips/{code}` | Trip state. Locked steps are hidden |
 | POST | `/trips/{code}/steps/{seq}/arrive` | Arrive by button or GPS. The location is checked, never stored |
 | POST | `/trips/{code}/steps/{seq}/mission` | Answer, complete or skip a mission. Photo missions accept a jpg or png up to 5 MB, which is judged and then thrown away |
 | GET | `/trips/{code}/steps/{seq}/route` | Directions to the open step (Kakao transit and walking routes, fetched per request). There is no name for where it ends and nothing is stored |
+| POST | `/trips/{code}/steps/{seq}/route` | The same directions, starting from the phone's current location. The location is sent in the body, used once and never stored |
+| POST | `/trips/{code}/departure-route` | Directions from a starting point in Daejeon (a typed place or the current location) to the first bus or train, or to stop 1 for a Daejeon course. The starting point is never stored |
 | POST | `/trips/{code}/advance` | Skip ahead to the next stop |
 | GET | `/trips/{code}/summary` | The whole course, after the trip or once it is time to head home |
 
@@ -129,7 +134,7 @@ Values go in a local `.env` (never committed) or in the Render dashboard. [`.env
 | `DATABASE_URL` | Server and data scripts (Supabase session pooler) |
 | `LLM_API_KEY`, `LLM_MODEL`, `LLM_MAX_OUTPUT_TOKENS` | Course generator. The model name lives only here, never in code |
 | `TMAP_APP_KEY` | Travel times for demo legs |
-| `KAKAO_REST_API_KEY` | Directions for the open step, and the Kakao place id lookup in `scripts/ingest` |
+| `KAKAO_REST_API_KEY` | Directions, the search for a starting point in Daejeon, and the Kakao place id lookup in `scripts/ingest` |
 | `DEMO_DATE`, `DEMO_REGION` | Fix the date and region for demos ([docs/deploy.md](docs/deploy.md)) |
 | `ADMIN_TOKEN` | Reserved for admin endpoints |
 | `TOUR_API_KEY`, `TOUR_API_SEARCH_URL`, `ODSAY_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Local data import scripts only (`scripts/ingest`) |
@@ -151,11 +156,12 @@ The app holds only one key, the Kakao native app key. Deployment steps are in [d
 |---|---|---|
 | Team place pool (researched by hand before the contest) | Places, categories, opening hours, closed days, fees, missions | Every row has `source_url` and `checked_at`. Only places marked 검증완료 (verified) are used in courses |
 | TourAPI, Korea Tourism Organization (한국관광공사), via data.go.kr | Coordinates (`mapx`/`mapy`) and place overviews | Credited as "TourAPI (한국관광공사)" under KOGL Type 1 (공공누리 제1유형, attribution) |
-| Kakao Local API | Only `kakao_place_id` and `place_url` are stored | Names, coordinates and directions from Kakao are never stored. The map is shown live in the app |
+| Kakao Local API | Only `kakao_place_id` and `place_url` are stored | Names, coordinates and directions from Kakao are never stored. The search for a starting point in Daejeon is live and its results are dropped. The map is shown live in the app |
 | TMAP public transit (SK open API) | Travel times for demo legs | Cached for less than 24 hours. Every other leg uses a distance estimate |
-| Kakao Mobility directions (transit and walking) | Directions for the open step only | Called on the server for each request and never stored. The destination name is never sent, and the last stop to get off at is never shown |
+| Kakao Mobility directions (transit and walking) | Directions to the open step, and from a starting point in Daejeon to the first bus or train | Called on the server for each request and never stored. For a hidden stop, its name is never sent and the last stop to get off at is never shown |
 | MOLIT nationwide bus stop locations (국토교통부_전국 버스정류장 위치정보, data.go.kr 15067528) | Terminal and station coordinates for Gongju, Cheongju, Ganggyeong, Yeongdong, Muju and Gimje (`data/terminals.csv`) | Public data. Stop number and collection date are in each row |
-| OpenStreetMap | Terminal and station coordinates for Buyeo, Geumsan and Okcheon, entered by the team where the MOLIT file has no matching stop (`data/terminals.csv`) | © OpenStreetMap contributors, ODbL |
+| OpenStreetMap | Coordinates for the Buyeo, Geumsan and Okcheon terminals and stations and for the Daejeon departure points, entered by the team (`data/terminals.csv`) | © OpenStreetMap contributors, ODbL |
+| Intercity bus booking site (txbus.t-money.co.kr), Korail timetable, Buyeo County website | Bus and train departure times between Daejeon and every other region except Sejong (`db/seed/transit_timetable.json`) | Entered by the team. Every route has `source_url` and `checked_at` |
 | Public holidays | Entered by hand (`db/seed/holidays.sql`) | |
 
 ## Prepared before the contest vs. built during it
@@ -185,8 +191,7 @@ reveal rules, the validator, the place pool and contract changes).
 
 - **Contract first.** `packages/contracts` (the OpenAPI spec, the shared config and the `agent_io` models) was agreed
   on the first morning. After that, the app, the server and the AI pipeline were built in parallel against it.
-- **One prompt, one branch, one pull request.** CI must pass ("api" job) before a merge. Contract changes need all
-  three people to approve them.
+- **One prompt, one branch, one pull request.** CI must pass ("api" job) before a merge.
 - **Rules live in code and config.** Numbers come only from config. The validator is plain code. The LLM only puts
   courses together.
 

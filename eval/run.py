@@ -8,6 +8,8 @@ r"""홀드아웃 측정: eval/cases.json(20개)을 돌려 "실제로 갈 수 있
   cases.json을 --real로 돌리려면 --holdout도 같이 붙인다. 없으면 LLM을 부르기 전에 안내만 내고 끝낸다.
 - 조건마다 도구를 build_tools(None, request, region=조건의 지역)로 새로 만든다 (DATABASE_URL이 있으면 실제 DB, 읽기만).
   주소·키는 찍지 않는다. 첫 줄에 어느 쪽 DB인지만 찍는다.
+- 서버와 같은 조건: AI에는 서버 generate.py의 _for_ai로 맞춘 출발·귀가 시각을 준다(dev_run.for_ai). 실제 LLM이면 떨어진
+  코스를 서버처럼 동시에 다시 고른다(concurrent_replan). 다시 검증과 예비 방식은 사용자가 고른 원래 시각을 쓴다.
 - LLM 방식: app.agent.pipeline.run_generation(prompt_version=...). 다시 고른 횟수와 실패 이유는 .log.trace에서 읽는다.
   예비 방식(코드만): app.services.stub_planner.stub_generate_courses(request, tools). 가져다 쓰기만 한다.
 - 결과 코스는 build_tools로 새로 만든 도구의 validate_plan으로 따로 다시 검증한다.
@@ -15,7 +17,7 @@ r"""홀드아웃 측정: eval/cases.json(20개)을 돌려 "실제로 갈 수 있
   LLM이 중간에 냈다가 걸러진 후보 밖 장소는 LLM 답을 감싸서(RecordingClient) 센다.
 - 한 조건이 오류로 죽어도 나머지는 돈다. 그 조건은 "실행 오류"로 따로 세고 기대와 같은 결과로 세지 않는다. 오류는 종류만 남긴다.
 - cases.json 결과를 보고 프롬프트나 생성 코드를 고치지 않는다 (홀드아웃). expect는 돌려 보기 전에 정한 값이다.
-- eval/dev_run.py의 함수를 가져다 쓴다 (case_request, failure_counts, check_llm, db_line). dev_run.py는 고치지 않는다.
+- eval/dev_run.py의 함수를 가져다 쓴다 (case_request, failure_counts, check_llm, db_line, for_ai).
 """
 
 # ruff: noqa: E501
@@ -26,6 +28,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from collections import Counter
 from datetime import date, datetime
@@ -111,6 +114,7 @@ class RecordingClient:
         self.inner = inner
         self.known = known_ids
         self.invented = 0
+        self._lock = threading.Lock()  # 다시 고르기를 동시에 부르면 여러 스레드가 센다
 
     def complete(self, system, user, **kw):  # noqa: ANN001, ANN003
         text = self.inner.complete(system, user, **kw)
@@ -125,11 +129,15 @@ class RecordingClient:
             if isinstance(data, dict)
             else []
         )
+        found = 0
         for plan in plans or []:
             for stop in (plan or {}).get("stops", []) if isinstance(plan, dict) else []:
                 pid = stop.get("place_id") if isinstance(stop, dict) else None
                 if pid is not None and pid not in self.known:
-                    self.invented += 1
+                    found += 1
+        if found:
+            with self._lock:
+                self.invented += found
         return text
 
 
@@ -183,8 +191,10 @@ def error_row(case: dict[str, Any], method: str, kind: str, elapsed: float) -> d
     }
 
 
-def run_one(case: dict[str, Any], method: str, version: str, make_client, build=None) -> dict[str, Any]:  # noqa: ANN001
-    """한 조건을 한 방식(llm / stub)으로 돌린다. 오류는 종류만 남긴 error_row로 돌려준다."""
+def run_one(case: dict[str, Any], method: str, version: str, make_client, build=None, concurrent: bool = False) -> dict[str, Any]:  # noqa: ANN001
+    """한 조건을 한 방식(llm / stub)으로 돌린다. 오류는 종류만 남긴 error_row로 돌려준다.
+
+    concurrent: 실제 LLM일 때 True. 떨어진 코스를 서버처럼 동시에 다시 고른다 (가짜 LLM은 스레드에 안전하지 않아 차례로)."""
     started = time.monotonic()
     build = build or build_tools  # 테스트는 가짜 도구를 넣는다
     try:
@@ -193,14 +203,15 @@ def run_one(case: dict[str, Any], method: str, version: str, make_client, build=
         t0 = time.monotonic()
         client = None
         if method == "llm":
-            cands = gen_tools.list_candidates(request)
+            ai_request, ai_tools = dev_run.for_ai(request, gen_tools)  # AI에는 실제 차 시각에 맞춘 조건 (서버와 같게)
+            cands = ai_tools.list_candidates(ai_request)  # 후보는 사용자가 고른 시각 그대로와 같다
             client = RecordingClient(make_client(cands, case), {c.place_id for c in cands})
-            run = run_generation(request, gen_tools, client=client, prompt_version=version)
+            run = run_generation(ai_request, ai_tools, client=client, prompt_version=version, concurrent_replan=concurrent)
             result, log = run.result, run.log
         else:
-            result, log = stub_generate_courses(request, gen_tools), None
+            result, log = stub_generate_courses(request, gen_tools), None  # 서버처럼 원래 시각 그대로
         elapsed = time.monotonic() - t0
-        # 다시 검증: 도구를 새로 만들어 validate_plan만 부른다. 후보 목록도 새로 받아 대조한다
+        # 다시 검증: 사용자가 고른 원래 시각(request)으로 도구를 새로 만들어 validate_plan만 부른다. 통과 수는 이 값으로 센다. 후보 목록도 새로 받아 대조한다
         check_tools = build(None, request, region=case["region"])
         fresh = {c.place_id for c in check_tools.list_candidates(request)}
         rechecked = sum(1 for p in result.plans if check_tools.validate_plan(p).passed)
@@ -371,6 +382,14 @@ def case_table(cases: list[dict[str, Any]], llm_rows: list[dict[str, Any]], stub
     return "\n".join(out)
 
 
+def conditions_text(meta: dict[str, Any]) -> str:
+    if not meta.get("server_conditions"):
+        return "이 조건을 맞추기 전에 잰 값 (고른 시각을 그대로 AI에 줌, 차례로 다시 고름)"
+    if meta.get("concurrent_replan"):
+        return dev_run.SERVER_LIKE
+    return "실제 차 시각만 서버와 같음 (가짜 LLM이라 차례로 다시 고름)"
+
+
 def render_section(
     meta: dict[str, Any], cases: list[dict[str, Any]], llm_rows: list[dict[str, Any]], stub_rows: list[dict[str, Any]]
 ) -> str:
@@ -390,6 +409,7 @@ def render_section(
         f"| 모델 표시 | {model} |",
         f"| DB 표시 | {db} |",
         f"| 조건 파일 | {meta['cases_name']} ({len(cases)}개{'' if meta['complete'] else ', 일부만 돌림'}) |",
+        f"| 잰 조건 | {conditions_text(meta)} |",
         "",
         compare_table(llm_s, stub_s),
         "",
@@ -456,6 +476,7 @@ def qualifying_runs(results_dir: Path = RESULTS_DIR) -> dict[str, dict[str, Any]
             and m.get("llm") == "real"
             and m.get("db") == "real"
             and m.get("complete")
+            and m.get("server_conditions")  # 서버와 같은 조건으로 잰 실행만 (맞추기 전 값은 채우지 않는다)
             and m.get("cases_run") == m.get("cases_total") == len(data["rows"]["llm"])
             and all(r["status"] == "ok" for r in data["rows"]["llm"])  # 실행 오류가 섞인 실행은 채우지 않는다
         ):
@@ -509,7 +530,9 @@ def render_header(results_dir: Path = RESULTS_DIR, compare_file: Path = COMPARE_
     if text:
         c = parse_compare(text)
         out += [
-            "이 숫자는 홀드아웃이 아니라 프롬프트를 고칠 때 쓴 dev_cases.json 10개로 잰 것이다. 현재 프롬프트는 v2·v3라 v1이 아니라 v2·v3를 비교한다. "
+            "이 숫자는 이 조건을 맞추기 전에 잰 값이다 (AI에 고른 시각을 그대로 줬고, 떨어진 코스를 차례로 다시 골랐다. "
+            f"{dev_run.SERVER_LIKE}이 아니다). "
+            "홀드아웃이 아니라 프롬프트를 고칠 때 쓴 dev_cases.json 10개로 잰 것이다. 현재 프롬프트는 v2·v3라 v1이 아니라 v2·v3를 비교한다. "
             f"원본: eval/results/{compare_file.name} ({c['first']})",
             "",
             md_table(c["totals"]),
@@ -630,7 +653,7 @@ def main(argv: list[str] | None = None) -> int:
     llm_rows: list[dict[str, Any]] = []
     stub_rows: list[dict[str, Any]] = []
     for c in cases:
-        r = run_one(c, "llm", args.prompt_version, make_client)
+        r = run_one(c, "llm", args.prompt_version, make_client, concurrent=args.real)
         llm_rows.append(r)
         line = f"  {c['id']} {c['region']} → LLM {GOT_KO[r['got']]} (기대 {c['expect']}), {r['elapsed_sec']}초"
         if not args.no_stub:
@@ -650,6 +673,8 @@ def main(argv: list[str] | None = None) -> int:
         "complete": complete,
         "cases_run": len(cases),
         "cases_total": len(load_cases(cases_path)),
+        "server_conditions": True,  # 실제 차 시각으로 AI를 부름 (이 값이 없는 실행은 맞추기 전에 잰 것)
+        "concurrent_replan": bool(args.real),
     }
     RESULTS_DIR.mkdir(exist_ok=True)
     stem = re.sub(r"\.json$", "", cases_path.name)

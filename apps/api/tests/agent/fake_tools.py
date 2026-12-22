@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from types import SimpleNamespace
+from typing import Any
 
 from agent_io import (
     Candidate,
@@ -41,6 +43,8 @@ class FakeTools:
     fail_places: dict[str, tuple[str, str]] = field(default_factory=dict)
     # (rule, fix_hint): 코스마다 place_id 없이 항상 실패 (예: 귀가 시간 → SHORTEN_STAY)
     fail_all: tuple[str, str] | None = None
+    # 서버 CourseTools.data의 교통편 시각표 (generate._for_ai가 읽는다). 기본은 없음 → 시각을 바꾸지 않는다
+    data: Any = field(default_factory=lambda: SimpleNamespace(outbound=None, inbound=None))
 
     # ---- AgentTools
     def list_candidates(self, request: GenerateRequest) -> list[Candidate]:
