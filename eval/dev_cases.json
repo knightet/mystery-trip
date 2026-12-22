@@ -1,0 +1,12 @@
+{"cases":[
+{"id":"dev01","region":"대전","male_count":1,"female_count":1,"budget_per_person":40000,"trip_date":"2027-01-09","depart":"09:00","return_by":"21:00","intensity":"NORMAL","reveal_mode":"PARTIAL","seed":1,"expect":"pass","why":"기본 데이트 조건(토)"},
+{"id":"dev02","region":"대전","male_count":1,"female_count":1,"budget_per_person":40000,"trip_date":"2026-12-28","depart":"09:00","return_by":"21:00","intensity":"NORMAL","reveal_mode":"PARTIAL","seed":2,"expect":"any","why":"월요일. 월요일 휴관 장소가 없어야 한다"},
+{"id":"dev03","region":"부여","male_count":2,"female_count":0,"budget_per_person":60000,"trip_date":"2027-01-09","depart":"10:00","return_by":"22:00","intensity":"HARD","reveal_mode":"FULL","seed":3,"expect":"any","why":"부여 막차 20:30 기준을 지키는지"},
+{"id":"dev04","region":"부여","male_count":0,"female_count":1,"budget_per_person":40000,"trip_date":"2027-01-06","depart":"13:00","return_by":"22:00","intensity":"NORMAL","reveal_mode":"RANDOM","seed":4,"expect":"any","why":"늦은 출발. 겨울 17시 마감에 걸리는지"},
+{"id":"dev05","region":"세종","male_count":1,"female_count":1,"budget_per_person":15000,"trip_date":"2027-01-09","depart":"09:00","return_by":"21:00","intensity":"NORMAL","reveal_mode":"PARTIAL","seed":5,"expect":"pass","why":"저예산. 무료 장소 위주"},
+{"id":"dev06","region":"대전","male_count":0,"female_count":1,"budget_per_person":1000,"trip_date":"2027-01-09","depart":"09:00","return_by":"21:00","intensity":"RELAXED","reveal_mode":"FULL","seed":6,"expect":"fail","why":"시내버스 한 번 값도 안 되는 예산"},
+{"id":"dev07","region":"세종","male_count":2,"female_count":2,"budget_per_person":50000,"trip_date":"2026-12-25","depart":"09:00","return_by":"21:00","intensity":"NORMAL","reveal_mode":"PARTIAL","seed":7,"expect":"any","why":"성탄절. 공휴일 휴관 장소가 없어야 한다"},
+{"id":"dev08","region":"청주","male_count":3,"female_count":0,"budget_per_person":50000,"trip_date":"2027-01-10","depart":"14:00","return_by":"23:00","intensity":"NORMAL","reveal_mode":"FULL","seed":8,"expect":"any","why":"늦은 출발. 입장 마감 전 도착하는지"},
+{"id":"dev09","region":"공주","male_count":0,"female_count":1,"budget_per_person":30000,"trip_date":"2026-12-29","depart":"09:00","return_by":"19:00","intensity":"RELAXED","reveal_mode":"FULL","seed":9,"expect":"pass","why":"혼자 여유 여행"},
+{"id":"dev10","region":"공주","male_count":1,"female_count":1,"budget_per_person":40000,"trip_date":"2026-12-24","depart":"11:00","return_by":"17:00","intensity":"HARD","reveal_mode":"PARTIAL","seed":10,"expect":"fail","why":"6시간에 왕복과 5곳은 불가능"}
+]}

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from agent_io import Candidate, GenerateRequest, PlanDraft, ValidationResult
 from pydantic import BaseModel, ConfigDict, Field
@@ -21,12 +22,14 @@ from app.agent.prompt import (
     candidates_json,
     fill,
     load_templates,
+    prompt_set,
     unresolved_names,
 )
+from app.clock import KST
 from app.config import rules
 
-REPLAN_PROMPT_FILE = "course_replan.v1.md"
-REPLAN_PROMPT_VERSION = "v1"
+REPLAN_PROMPT_FILE = prompt_set().replan_file  # 기본 버전의 다시 고르기 프롬프트
+REPLAN_PROMPT_VERSION = prompt_set().replan_version
 
 # 이 힌트로 떨어진 장소는 후보에서 뺀다. REORDER·SHORTEN_STAY·START_EARLIER는 장소를 그대로 둔다.
 _DROP_HINTS = {"REPLACE_PLACE", "DROP_PLACE"}
@@ -81,6 +84,32 @@ def failures_json(failure: ValidationResult) -> str:
     )
 
 
+def _hm(t: datetime) -> str:
+    return t.astimezone(KST).strftime("%H:%M")
+
+
+def timetable_text(failure: ValidationResult, names: dict[str, str]) -> str:
+    """떨어진 코스의 timeline·leave_last_place_by를 이름과 함께 글로 옮긴다 (시각 계산 없음)."""
+    timeline = getattr(failure, "timeline", None) or []
+    if not timeline:
+        return "(시간표 없음)"
+
+    def nm(pid: str | None) -> str:
+        return names.get(pid, pid) if pid else "?"
+
+    lines = []
+    for t in timeline:
+        if t.kind == "STAY":
+            lines.append(f"- 머묾 {nm(t.place_id)}: {_hm(t.start_at)} 도착 ~ {_hm(t.end_at)} 끝")
+        else:
+            move = f"{nm(t.from_id)} → {nm(t.to_id)}"
+            lines.append(f"- 이동 {move}: {_hm(t.start_at)} 출발 ~ {_hm(t.end_at)} 도착")
+    leave = getattr(failure, "leave_last_place_by", None)
+    if leave is not None:
+        lines.append(f"- 마지막 장소에서 나와야 하는 시각: {_hm(leave)}")
+    return "\n".join(lines)
+
+
 def passed_plans_json(passed: list[PlanDraft]) -> str:
     return _dump([{"title": p.title, "place_ids": [s.place_id for s in p.stops]} for p in passed])
 
@@ -94,6 +123,7 @@ def replan_plan(
     *,
     client: LLMClient | None = None,
     notes: str | None = None,
+    prompt_version: str | None = None,
 ) -> ReplanResult:
     """failed 코스를 failure의 이유대로 고친 한 안을 받는다. 못 받으면 ok=False와 이유.
 
@@ -107,16 +137,18 @@ def replan_plan(
 
     usable = [c for c in candidates if c.place_id not in dropped_place_ids(failure)]
     names = {c.place_id: c.name for c in candidates}
+    ps = prompt_set(prompt_version)
     values = build_values(request, usable, region)
     values.update(
         {
             "failed_plan_json": failed_plan_json(failed, names),
             "failures_json": failures_json(failure),
+            "failed_timetable": timetable_text(failure, names),
             "passed_plans_json": passed_plans_json(passed),
-            "candidates_json": candidates_json(usable),
+            "candidates_json": candidates_json(usable, ps.candidate_fields),
         }
     )
-    system_tpl, user_tpl = load_templates(REPLAN_PROMPT_FILE)
+    system_tpl, user_tpl = load_templates(ps.replan_file)
     system, user_base = fill(system_tpl, values), fill(user_tpl, values)
     unresolved = unresolved_names(system, user_base)
     place_count = int(values["place_count"])

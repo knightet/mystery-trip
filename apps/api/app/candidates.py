@@ -10,12 +10,14 @@ import os
 import random
 import re
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 from agent_io import Candidate, GenerateRequest, OpenWindow
 
 from app import config
 from app.opening import HolidayCalendar, day_status
 from app.repo.places import Place, PlaceRepo
+from app.validator.engine import night_only, sunset_at
 
 FOOD = "맛집·카페"
 
@@ -128,6 +130,21 @@ def admission_fee(place: Place) -> int | None:
     return place.fee_adult
 
 
+def night_unreachable(place: Place, request: GenerateRequest, rules: dict) -> bool:
+    """해 진 뒤에만 가는 곳(야경)인데 이 일정으로는 해 진 뒤에 닿기 어렵다 → 후보에서 뺀다.
+
+    AI는 야경 장소를 코스 마지막에 두지만, 아침에 출발하면 마지막 장소도 일몰 전이라 검증(HOURS)에서
+    늘 떨어지고 다시 고르기만 되풀이한다 (12/22 배포 서버에서 확인). 앞 장소들에 가장 오래 머물러도
+    일몰 전이거나, 해 진 뒤 머물면 귀가 시각을 넘으면 뺀다. 이동 시간은 세지 않는다(뺄 때 더 엄하게).
+    """
+    if not night_only(place):
+        return False
+    row = next(r for r in config.load("intensity.json")["intensities"] if r["code"] == request.intensity)
+    sunset = sunset_at(request.trip_date, rules)
+    last_arrival = request.depart_after + timedelta(minutes=(row["place_count"] - 1) * row["stay_min_high"])
+    return last_arrival < sunset or sunset + timedelta(minutes=place.stay_min or 0) > request.return_by
+
+
 def list_candidates(request: GenerateRequest, repo: PlaceRepo, region: str | None = None) -> CandidateResult:
     rules = config.rules()
     region = region or choose_region(repo, request.seed, rules)
@@ -143,6 +160,8 @@ def list_candidates(request: GenerateRequest, repo: PlaceRepo, region: str | Non
             why = "이용료 모름"
         elif admission_fee(p) > request.budget_per_person:
             why = "이용료가 1인 예산보다 큼"
+        elif night_unreachable(p, request, rules):
+            why = "해 진 뒤에만 가는 곳인데 일정이 일몰 전에 끝남"
         status = day_status(p, request.trip_date, cal, rules)
         if why is None and not status.is_open:
             why = status.message_ko

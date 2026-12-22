@@ -6,7 +6,7 @@ from agent_io import PlanDraft, PlanStop, ValidationFailure, ValidationResult
 
 from app.agent.llm import FakeLLMClient
 from app.agent.pipeline import render_trace, run_generation
-from app.agent.prompt import load_templates, unresolved_names
+from app.agent.prompt import load_templates, prompt_set, unresolved_names
 from app.agent.replan import REPLAN_PROMPT_FILE, dropped_place_ids, replan_plan
 from app.config import rules
 from tests.agent.conftest import answer, disjoint_plans, plan_calls, replan_answer
@@ -53,7 +53,7 @@ def test_trace_and_notes_tell_draft_failure_and_replan(request_monday, region_ca
     note = "월요일 휴관이라 교체"
     client = FakeLLMClient(responses=[answer(first), replan_answer(redo, [note, " "])])
     log = run_generation(request_monday, t, client=client).log
-    assert log.replan_notes == [note] and log.replan_prompt_version == "v1"
+    assert log.replan_notes == [note] and log.replan_prompt_version == prompt_set().replan_version
     kinds = [(e["round"], e["kind"], e["passed"]) for e in log.trace]
     assert kinds == [(1, "compose", False), (1, "compose", True), (1, "compose", True), (2, "replan", True)]
     bad = log.trace[0]

@@ -50,7 +50,7 @@ from app.agent.diversity import (
 )
 from app.agent.llm import LLMClient
 from app.agent.planner import compose_plans
-from app.agent.prompt import PLAN_COUNT, PROMPT_VERSION, intensity_info
+from app.agent.prompt import PLAN_COUNT, intensity_info, prompt_set
 from app.agent.replan import REPLAN_PROMPT_VERSION, replan_plan
 from app.clock import KST
 from app.config import rules
@@ -189,11 +189,14 @@ def run_generation(
     deadline_sec: float | None = None,
     examples: list[ExampleCourse] | None = None,
     exclude_example_codes: frozenset[str] = frozenset(),
+    prompt_version: str | None = None,
 ) -> GenerationRun:
-    """examples: 서버가 읽어 준 예시 코스(place_id 기준).
+    """prompt_version: 코스 고르기 프롬프트 버전. None이면 prompt.DEFAULT_PROMPT_VERSION (서버 기본값).
+    examples: 서버가 읽어 준 예시 코스(place_id 기준).
     None이면 db/seed/example_courses.json을 이름으로 맞춘다.
     exclude_example_codes: eval 홀드아웃에 든 예시 코스 code (few-shot에 쓰지 않는다).
     """
+    pset = prompt_set(prompt_version)  # 모르는 버전이면 여기서 바로 ValueError
     cfg = rules()
     max_rounds = int(cfg["max_retries"])
     max_overlap = float(cfg["max_overlap_ratio"])
@@ -242,7 +245,8 @@ def run_generation(
             attempts=rounds,
             llm_calls=state["llm_calls"],
             model=os.getenv("LLM_MODEL") or None,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=pset.version,
+            replan_prompt_version=pset.replan_version,
             seed=seed,
             reason=reason[0] if reason else None,
             reason_ko=reason[1] if reason else None,
@@ -315,6 +319,7 @@ def run_generation(
             rr = replan_plan(
                 request, candidates, failed, fail_check, [p for p, _ in kept],
                 client=client, notes=_replan_notes(prev_problems),
+                prompt_version=pset.version,
             )
             state["llm_calls"] += rr.attempts
             state["unresolved"] = rr.unresolved
@@ -338,7 +343,9 @@ def run_generation(
             }
             if shot:
                 extra["few_shot_examples"] = shot
-            composed = compose_plans(request, candidates, client=client, extra=extra, notes=notes)
+            composed = compose_plans(
+                request, candidates, client=client, extra=extra, notes=notes, prompt_version=pset.version
+            )
             state["llm_calls"] += composed.attempts
             state["unresolved"] = composed.unresolved
             if composed.ok:
