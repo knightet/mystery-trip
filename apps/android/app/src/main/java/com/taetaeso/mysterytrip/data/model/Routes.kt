@@ -25,6 +25,29 @@ data class StepRoute(
     val isEstimate: Boolean get() = provider == "ESTIMATE"
 }
 
+/**
+ * From where the traveller starts in Daejeon to the first ride out ([toTerminal]), or to the first place of a trip
+ * inside Daejeon, which it does not name. Shown once and never stored, like [StepRoute].
+ *
+ * @param originName the place the server found for what was typed, so the traveller can check it
+ * @param arriveBy be there by then
+ * @param leaveBy leave the starting point by then
+ */
+@Serializable
+data class DepartureRoute(
+    val available: Boolean,
+    val reason: String? = null,
+    val provider: String,
+    val attribution: String?,
+    @SerialName("total_minutes") val totalMinutes: Int?,
+    val fare: Int?,
+    val legs: List<RouteLeg>,
+    @SerialName("origin_name") val originName: String?,
+    @SerialName("to_terminal") val toTerminal: String?,
+    @SerialName("arrive_by") val arriveBy: ServerTime?,
+    @SerialName("leave_by") val leaveBy: ServerTime?,
+)
+
 @Serializable
 enum class RouteMode { WALK, BUS, SUBWAY, TRAIN }
 

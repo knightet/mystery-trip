@@ -487,11 +487,66 @@ def test_short_region_group_moves_to_unused_region(client, repo, monkeypatch):
     r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
     assert r.status_code == 200, r.text
     assert [c["region"] for c in r.json()["cards"]] == ["대전", "부여", "대전"]  # 세종 자리 → 부여
-    assert tried == ["대전", "세종", "부여"]
+    assert sorted(tried[:2]) == ["대전", "세종"] and tried[2:] == ["부여"]  # 대전·세종 동시에, 그다음 부여
 
     monkeypatch.setattr("app.services.generate.card_regions",
                         lambda regions, seed, n: ("ALL_DIFF", ["세종", "대전", "부여"]))
     tried.clear()
     r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
     assert r.status_code == 422 and r.json()["code"] == "NO_COURSE"  # 세종을 바꿀 남은 지역이 없다
-    assert tried == ["세종"]
+    assert sorted(tried) == ["대전", "부여", "세종"]  # 세 묶음을 동시에 한 번씩, 더 해 보지 않는다
+
+
+def test_region_groups_run_at_the_same_time(client, repo, monkeypatch):
+    """모자 3개가 모두 다른 지역이면 지역마다 차례로가 아니라 동시에 부른다 (12/22 임소영 님 요청)."""
+    monkeypatch.setenv("DEMO_REGION", "대전,부여")
+    monkeypatch.setattr("app.services.generate.region_order", lambda snap, seed, rules: ["대전", "부여"])
+    monkeypatch.setattr("app.services.generate.card_regions",
+                        lambda regions, seed, n: ("ONE_OFF", ["대전", "부여", "대전"]))
+    inner = _by_region(repo)
+
+    def slow(request, tools):
+        time.sleep(0.4)
+        return inner(request, tools)
+
+    client.deps.pipeline = slow
+    t0 = time.monotonic()
+    r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
+    took = time.monotonic() - t0
+    assert r.status_code == 200, r.text
+    assert [c["region"] for c in r.json()["cards"]] == ["대전", "부여", "대전"]
+    assert took < 0.75  # 차례로면 0.8초 이상
+
+
+def test_pipeline_gets_needed_plan_count(monkeypatch):
+    """run_generation이 plan_count를 받으면 그 지역 묶음에 필요한 코스 수를 넘긴다."""
+    import sys
+    import types
+
+    from app.services import generate as g
+
+    seen = {}
+    mod = types.ModuleType("fake_agent_pipeline")
+
+    def run_generation(request, tools, *, deadline_sec=None, plan_count=3):
+        seen["plan_count"] = plan_count
+        return PlanResult(ok=False, plans=[], attempts=1)
+
+    def generate_courses(request, tools):
+        return PlanResult(ok=False, plans=[], attempts=1)
+
+    generate_courses.__module__ = mod.__name__
+    mod.run_generation = run_generation
+    monkeypatch.setitem(sys.modules, mod.__name__, mod)
+    deps = GenerateDeps(conn=None, examples=FakeExampleRepo([]), store=MemoryGenerationStore(),
+                        pipeline=generate_courses, pipeline_name="agent")
+    g._call_pipeline(deps, None, None, 1.0, need=1)
+    assert seen["plan_count"] == 1
+
+    def old_run(request, tools, *, deadline_sec=None):  # plan_count를 모르는 예전 꼴도 그대로 불린다
+        seen["old"] = True
+        return PlanResult(ok=False, plans=[], attempts=1)
+
+    mod.run_generation = old_run
+    g._call_pipeline(deps, None, None, 1.0, need=2)
+    assert seen["old"]

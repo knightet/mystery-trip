@@ -161,3 +161,28 @@ def test_card_regions_three_patterns():
     assert {card_regions(["대전", "부여"], s)[0] for s in range(30)} == {SAME, ONE_OFF}
     with pytest.raises(NoRegionAvailable):
         card_regions([], 1)
+
+
+# ---------------------------------------------------------------- 야경 장소 (12/22)
+@pytest.mark.parametrize("start,end,intensity,kept", [
+    (10, 20, "NORMAL", False),   # 10:00 + 75분 x 3 = 13:45 < 일몰 17:20 → AI가 넣어도 늘 떨어진다
+    (9, 21, "HARD", False),
+    (14, 20, "NORMAL", True),    # 14:00 + 75분 x 3 = 17:45 → 마지막에 넣을 수 있다 (DEMO-D2 시각)
+    (14, 20, "RELAXED", True),
+    (14, 17, "NORMAL", False),   # 해 진 뒤 머물면 귀가 시각을 넘는다
+])
+def test_night_only_place_needs_an_evening(repo, start, end, intensity, kept):
+    from dataclasses import replace
+
+    base = req("2026-12-22")
+    target = list_candidates(base, repo, region="대전").candidates[0].place_id
+    places = [replace(p, time_slots=("해 질 녘", "밤")) if p.id == target else p
+              for p in repo.places(verified_only=False)]
+    day = base.trip_date
+    request = base.model_copy(update={
+        "depart_after": datetime(day.year, day.month, day.day, start, tzinfo=KST),
+        "return_by": datetime(day.year, day.month, day.day, end, tzinfo=KST), "intensity": intensity})
+    res = list_candidates(request, FakePlaceRepo(places, repo.holidays(), []), region="대전")
+    assert (target in {c.place_id for c in res.candidates}) is kept
+    if not kept:
+        assert "해 진 뒤에만" in next(e["reason"] for e in res.excluded if e["place_id"] == target)

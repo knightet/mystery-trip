@@ -222,4 +222,9 @@
     <string name="ride_leaves">%1$s from %2$s</string>
     <string name="ride_to">to %1$s</string>
     <string name="ride_arrives">arrives %1$s</string>
+    <string name="course_book_ahead">Best booked ahead</string>
+    <string name="book_ahead_title">Get your tickets ahead</string>
+    <string name="book_ahead_sites">Trains and intercity buses can sell out. You can buy the ticket on an official site</string>
+    <string name="book_ahead_counter">Trains and intercity buses can sell out. Buy the ticket at the terminal or station counter early</string>
+    <string name="book_ahead_home">Getting the ticket home too is a good idea</string>
 </resources>
