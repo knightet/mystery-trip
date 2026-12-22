@@ -38,6 +38,7 @@ TOO_CLOSE = {"EQUAL_POINTS", "SAME_POINT"}
 NOT_FOUND = {"NO_RESULTS", "STARTNODES_NULL", "ENDNODES_NULL", "START_LINK_NOT_FOUND", "END_LINK_NOT_FOUND",
              "ROUTE_RESULT_NOT_FOUND", "TOO_FAR_AWAY"}
 LIMIT_CODES = {-10, -11}
+LINE_SEP = "·"  # 같은 구간을 가는 버스가 여럿일 때 번호 사이
 
 
 class KakaoRouteError(Exception):
@@ -125,7 +126,7 @@ def parse_transit(body: dict) -> RawRoute:
                 if name and str(name) not in names:
                     names.append(str(name))
             stops = sp.get("stops") or []
-            leg.line = "·".join(names) or None
+            leg.line = LINE_SEP.join(names) or None
             leg.board_stop = (stops[0] or {}).get("name") if stops else None
             leg.stops = max(len(stops) - 1, 0) if stops else None
         legs.append(leg)
