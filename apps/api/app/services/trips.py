@@ -30,9 +30,11 @@ from app.errors import ApiError
 from app.repo.places import PlaceRepo
 from app.repo.trips import ShareCodeTaken, StepRecord, TripRecord, TripRepo
 from app.services.bus_numbers import bus_numbers
+from app.services.cards import outbound_bus, return_bus
 from app.services.photo import JudgeFn, Photo, judge
 from app.services.step_content import TagsFn, build_step_content
 from app.transit.route import RouteResult, RouteService
+from app.validator.loader import IN, OUT, pick_route
 
 log = logging.getLogger(__name__)
 
@@ -138,10 +140,45 @@ def _times(t: TripRecord) -> dict:
     return {"leave_last_place_by": _iso(t.leave_last_place_by), "return_alert_at": _iso(t.return_alert_at)}
 
 
-def serialize_trip(t: TripRecord) -> dict:
+@dataclass
+class TripGuide:
+    """여행 첫 차·돌아가는 차 (계약 TripPublic.outbound_bus·return_bus). 화면 안내용."""
+
+    outbound_bus: dict | None = None
+    return_bus: dict | None = None
+
+
+def serialize_trip(t: TripRecord, guide: TripGuide | None = None) -> dict:
+    """guide: trip_guide로 구한다. 없으면 두 칸 모두 null."""
+    g = guide or TripGuide()
     return {"share_code": t.share_code, "trip_date": t.trip_date.isoformat(), "reveal_mode": t.reveal_mode,
             "region": t.region, "status": t.status, "current_seq": t.current_seq, "stamps": t.stamps,
-            "steps": [serialize_public_step(s, t.reveal_mode) for s in t.steps], **_times(t)}
+            "steps": [serialize_public_step(s, t.reveal_mode) for s in t.steps], **_times(t),
+            "outbound_bus": g.outbound_bus, "return_bus": g.return_bus}
+
+
+def trip_guide(deps: TripDeps, trip: TripRecord, check: ValidationResult | None = None) -> TripGuide:
+    """고른 카드의 검증 결과(카드와 같은 첫 차·귀가 차)와 지역 가는 편·오는 편 교통편.
+
+    check가 없으면 여행을 만든 코스 기록(generation)에서 읽는다.
+    대전 시내는 지역 교통편이 없어 코스 기록을 더 읽지 않는다.
+    화면 안내용 칸이라 읽다 실패해도 여행 응답은 막지 않고 빈 안내로 둔다.
+    """
+    try:
+        routes = deps.places.transit_routes(trip.region)
+        out, inb = pick_route(routes, OUT), pick_route(routes, IN)
+        if out is None and inb is None:
+            return TripGuide()
+        if check is None:
+            checks = (deps.trips.generation(trip.generation_id) or {}).get("checks") or []
+            if trip.plan_index >= len(checks):
+                return TripGuide()
+            check = ValidationResult.model_validate(checks[trip.plan_index])
+        return TripGuide(outbound_bus=outbound_bus(check, out), return_bus=return_bus(check, inb))
+    except Exception:  # noqa: BLE001 — 안내 칸 때문에 여행 조회가 깨지면 안 된다
+        log.warning("첫 차·돌아가는 차를 찾지 못함 %s", trip_ref(trip.share_code), exc_info=True)
+        return TripGuide()
+
 
 
 def serialize_summary(t: TripRecord) -> dict:
@@ -224,7 +261,7 @@ def create_trip(deps: TripDeps, generation_id: str, plan_index: int, reveal_mode
     trip = TripRecord(
         share_code="", generation_id=str(generation_id), plan_index=plan_index, reveal_mode=reveal_mode,
         trip_date=date.fromisoformat(str(request["trip_date"])), male_count=int(request["male_count"]),
-        female_count=int(request["female_count"]), region=gen.get("region") or plan.region,
+        female_count=int(request["female_count"]), region=plan.region,  # 모자마다 지역이 다를 수 있다
         status="IN_PROGRESS", current_seq=1, leave_last_place_by=check.leave_last_place_by,
         return_alert_at=check.return_alert_at, steps=steps)
     for _ in range(CODE_TRIES):
@@ -236,11 +273,12 @@ def create_trip(deps: TripDeps, generation_id: str, plan_index: int, reveal_mode
             continue
     else:
         raise ApiError("INTERNAL_ERROR", "share_code를 만들지 못함")
-    return {"share_code": trip.share_code, "trip": serialize_trip(trip)}
+    return {"share_code": trip.share_code, "trip": serialize_trip(trip, trip_guide(deps, trip, check))}
 
 
 def get_trip(deps: TripDeps, code: str) -> dict:
-    return serialize_trip(_load(deps, code))
+    trip = _load(deps, code)
+    return serialize_trip(trip, trip_guide(deps, trip))
 
 
 # ---------------------------------------------------------------- 도착
@@ -356,7 +394,7 @@ def advance(deps: TripDeps, code: str) -> dict:
                     s.planned_leave_at = s.planned_leave_at and s.planned_leave_at - early
     _open_next(trip, step, now)
     deps.trips.update(trip)
-    return serialize_trip(trip)
+    return serialize_trip(trip, trip_guide(deps, trip))
 
 
 def _origin(deps: TripDeps, trip: TripRecord, step: StepRecord) -> tuple[float, float] | None:

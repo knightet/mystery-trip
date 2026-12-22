@@ -17,7 +17,7 @@ from app.agent.pipeline import (
 )
 from app.agent.prompt import PROMPT_VERSION
 from app.config import rules
-from tests.agent.conftest import answer, disjoint_plans, replan_answer
+from tests.agent.conftest import answer, disjoint_plans, plan_calls, replan_answer
 from tests.agent.fake_tools import FakeTools
 
 REGION = "공주"
@@ -116,7 +116,7 @@ def test_overlapping_and_duplicate_plans_are_not_kept(request_normal, region_can
     client = FakeLLMClient(responses=[first, replan_answer(others[0], why), replan_answer(others[1], why)])
     run = run_generation(request_normal, tools_for(request_normal, region_candidates), client=client)
     assert run.result.ok and run.result.attempts == 2
-    assert [c["user"].count("아래 코스가 검증에서 떨어졌다") for c in client.calls] == [0, 1, 1]
+    assert [c["user"].count("아래 코스가 검증에서 떨어졌다") for c in plan_calls(client)] == [0, 1, 1]
     plans = run.result.plans
     limit = rules()["max_overlap_ratio"]
     assert all(overlap_ratio(a, b) <= limit for i, a in enumerate(plans) for b in plans[i + 1 :])
@@ -124,7 +124,7 @@ def test_overlapping_and_duplicate_plans_are_not_kept(request_normal, region_can
 
 
 def test_llm_not_configured_stops_immediately(request_normal, region_candidates, monkeypatch):
-    monkeypatch.setenv("LLM_MODEL", "some-real-model")  # 제공자 미연결 → config 오류
+    monkeypatch.setenv("LLM_MODEL", "some-real-model")  # LLM_API_KEY 없음 → config 오류
     run = run_generation(request_normal, tools_for(request_normal, region_candidates))
     assert not run.result.ok and run.result.attempts == 1 and run.log.llm_calls == 1
     assert run.log.reason == LLM_UNAVAILABLE
@@ -208,7 +208,7 @@ def test_failures_are_kept_when_a_later_round_has_no_validation(request_monday, 
     # 2라운드: 다시 고르기 요청이 형식 오류 → 그 자리는 3라운드에 compose_plans로 새로 받는다
     assert all("아래 코스가 검증에서 떨어졌다" in c["user"] for c in client.calls[1:4])
     assert all("아래 코스가 검증에서 떨어졌다" not in c["user"] for c in client.calls[4:])
-    assert len(client.calls) == 7
+    assert len(plan_calls(client)) == 7
     assert run.log.replan_notes == []  # 쓸 수 있는 답이 없었으니 고친 이유도 없다
 
 
@@ -251,7 +251,7 @@ def test_next_round_is_skipped_when_remaining_time_is_shorter_than_longest_round
     run = run_generation(request_monday, t, client=client, deadline_sec=45)
     # 1라운드 후 남은 35초 > 10초 → 2라운드 진행(30초), 그 뒤 남은 5초 < 30초 → 중단
     assert run.result.attempts == 2 and run.log.reason == TIMEOUT
-    assert len(client.calls) == 4  # 조합 1 + 떨어진 코스 3개 다시 고르기
+    assert len(plan_calls(client)) == 4  # 조합 1 + 떨어진 코스 3개 다시 고르기
 
 
 def test_failures_when_last_round_ends_only_by_overlap(request_normal, region_candidates):

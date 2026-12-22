@@ -261,3 +261,50 @@ def test_validation_data_is_plain_input(repo):
         PlanDraft(region="대전", title="t", stops=[PlanStop(place_id=pid(repo, "성심당"), stay_min=40)]), data
     )
     assert res.passed
+
+
+# ------------------------------------------------------------ 2-1. 해 진 뒤에만 (야경, 12/22 임소영 요청)
+def night_repo(repo, prefix="보문산", slots=("해 질 녘", "밤")):
+    """보문산을 시간대 '해 질 녘·밤'(낮 없음) 장소로 바꾼 저장소.
+    실제 데이터에서는 엑스포다리 야경이 이렇다."""
+    from dataclasses import replace
+
+    places = [replace(p, time_slots=slots) if p.name.startswith(prefix) else p
+              for p in repo.places(verified_only=False)]
+    return FakePlaceRepo(places, repo.holidays(), repo.transit_routes())
+
+
+def test_night_place_in_daytime_fails(repo):
+    night = night_repo(repo)
+    view = pid(night, "보문산")
+    res, _ = run(night, "대전", [(pid(night, "성심당"), 40), (view, 60)], req("2026-12-22", start="14:00"))
+    assert rules_of(res) == [("HOURS", "REORDER")]
+    f = res.failures[0]
+    assert f.place_id == view and "해 진 뒤" in f.message_ko
+    assert "17:20" in f.message_ko  # 12월 일몰 (rules.json)
+
+
+def test_night_place_after_sunset_passes(repo):
+    night = night_repo(repo)
+    stops = [(pid(night, "성심당"), 40), (pid(night, "보문산"), 60)]
+    # 성심당 40분 + 이동 15분 → 17:45 도착 (12월 일몰 17:20 뒤)
+    res, _ = run(night, "대전", stops, req("2026-12-22", start="16:50"))
+    assert res.passed, res.failures
+    assert res.timeline[-1].start_at.hour == 17 and res.timeline[-1].start_at.minute == 45
+
+
+def test_daytime_or_unknown_slots_have_no_sunset_limit(repo):
+    for slots in (("낮", "해 질 녘", "밤"), ()):  # 낮이 있거나 시간대 값이 없으면 제한 없음
+        night = night_repo(repo, slots=slots)
+        res, _ = run(night, "대전", [(pid(night, "보문산"), 60)], req("2026-12-22", start="10:00"))
+        assert res.passed, (slots, res.failures)
+
+
+def test_sunset_follows_month(repo):
+    from app.validator.engine import sunset_at
+
+    r = rules()
+    assert sunset_at(date(2026, 12, 22), r).strftime("%H:%M") == r["sunset_by_month"]["12"]
+    assert sunset_at(date(2027, 2, 1), r).strftime("%H:%M") == r["sunset_by_month"]["2"]
+    assert sunset_at(date(2027, 7, 1), r).strftime("%H:%M") == r["sunset_default"]  # 값 없는 달
+    assert sunset_at(date(2026, 12, 22), r).tzinfo == KST

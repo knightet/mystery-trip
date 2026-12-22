@@ -79,7 +79,8 @@ def test_city_course_query_to_first_place(client, registry, caplog):  # noqa: F8
     valid(registry, "DepartureRoute", route)
     assert route["available"] and route["provider"] == "KAKAO"
     assert route["origin_name"] == "충남대학교 대덕캠퍼스" and route["to_terminal"] is None
-    assert fake.names() == ["keyword.json", "publictraffic"]
+    assert fake.names()[:2] == ["keyword.json", "publictraffic"]
+    assert set(fake.names()[2:]) <= {"walk"}  # 도보 구간은 카카오 도보 경로로 (#95)
     assert fake.calls[0][1]["query"] == QUERY
     params = fake.calls[1][1]
     assert (float(params["start_y"]), float(params["start_x"])) == (36.3691, 127.3463)  # 검색 결과
@@ -102,7 +103,7 @@ def test_coords_skip_search(client):  # noqa: F811
     code = start(client)["share_code"]
     route = post(client, code, {"lat": 36.3691, "lng": 127.3463}).json()
     assert route["available"] and route["origin_name"] is None
-    assert fake.names() == ["publictraffic"]
+    assert fake.names()[0] == "publictraffic" and "keyword.json" not in fake.names()
 
 
 def test_outside_daejeon(client):  # noqa: F811
@@ -164,7 +165,7 @@ def test_region_course_goes_to_terminal(client, registry, monkeypatch):  # noqa:
     route = post(client, code, {"query": QUERY}).json()
     valid(registry, "DepartureRoute", route)
     assert route["available"] and route["to_terminal"] == "대전복합터미널"
-    params = fake.calls[-1][1]
+    params = next(p for n, p in fake.calls if n == "publictraffic")
     assert (float(params["end_y"]), float(params["end_x"])) == TERMINAL
     depart = next(t["start_at"] for t in gen["checks"][record.plan_index]["timeline"]
                   if t["from_id"] == "terminal:대전복합터미널")

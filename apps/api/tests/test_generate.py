@@ -365,6 +365,9 @@ def test_region_without_three_courses_moves_to_next_region(client, repo, monkeyp
     from app.services.tools import snapshot
 
     monkeypatch.delenv("DEMO_REGION")
+    # 모자 3개가 모두 같은 지역인 경우: 그 지역이 모자라면 묶음째 다른 지역으로 (2+1·모두 다름은 아래 테스트)
+    monkeypatch.setattr("app.services.generate.card_regions",
+                        lambda regions, seed, n: ("SAME", [regions[0]] * n))
     # fixture는 지역마다 장소가 10곳이 안 된다 → 장소가 있는 지역은 켜진 것으로 본다
     monkeypatch.setattr("app.candidates.region_ready", lambda places, rules: bool(places))
     snap = snapshot(repo)
@@ -431,3 +434,64 @@ def test_short_orders_is_sorted_by_distance():
     assert [x.place_id for x in orders[0]] in (["a", "b", "f", "d"], ["d", "f", "b", "a"])
     assert [sp.path_km(o) for o in orders] == sorted(sp.path_km(o) for o in orders)
     assert sp.title_for("대전", 1, [a, f, b]) == "대전 역사·유산 탐방"
+
+
+# ---------------------------------------------------------------- 모자 지역 섞기 (12/22 기본안 변경)
+def _buyeo_plans(repo):
+    return [plan(repo, "부여", "사비 박물관과 연못", "국립부여박물관", "구드래돌쌈밥", "궁남지")]
+
+
+def _by_region(repo, tried=None):
+    def pipeline(request, tools):
+        if tried is not None:
+            tried.append(tools.region)
+        plans = {"대전": good_plans(repo), "부여": _buyeo_plans(repo)}.get(tools.region, [])
+        return PlanResult(ok=bool(plans), plans=plans, attempts=1)
+    return pipeline
+
+
+def test_hats_can_have_different_regions(client, repo, monkeypatch, registry):
+    """2개 같고 1개 다름: 모자 순서대로 지역이 놓이고, 지역마다 교통편이 맞고, 여행 지역도 그 모자 지역."""
+    monkeypatch.setenv("DEMO_REGION", "대전,부여")
+    monkeypatch.setattr("app.services.generate.card_regions",
+                        lambda regions, seed, n: ("ONE_OFF", ["대전", "부여", "대전"]))
+    tried = []
+    client.deps.pipeline = _by_region(repo, tried)
+    r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
+    assert r.status_code == 200, r.text
+    cards = r.json()["cards"]
+    assert [c["region"] for c in cards] == ["대전", "부여", "대전"]
+    assert sorted(tried) == ["대전", "부여"]  # 지역마다 파이프라인 한 번
+    assert cards[1]["outbound_bus"] is not None and cards[0]["outbound_bus"] is None
+    assert len({c["title"] for c in cards}) == 3
+    assert component_validator(registry, "GenerateResponse").is_valid(r.json())
+    row = client.deps.store.rows[r.json()["generation_id"]]
+    assert row["region"] == "대전,부여" and [p["region"] for p in row["plans"]] == ["대전", "부여", "대전"]
+
+    from app.repo.trips import MemoryTripRepo
+    from app.services.trips import TripDeps, create_trip
+
+    trips = TripDeps(trips=MemoryTripRepo(client.deps.store), places=repo)
+    made = create_trip(trips, r.json()["generation_id"], 1, "FULL")
+    assert made["trip"]["region"] == "부여"
+
+
+def test_short_region_group_moves_to_unused_region(client, repo, monkeypatch):
+    """한 지역 묶음이 모자라면 그 묶음만 아직 안 쓴 지역으로 바꾼다 (모자 지역 경우가 유지된다)."""
+    order = ["대전", "세종", "부여"]
+    monkeypatch.setattr("app.services.generate.region_order", lambda snap, seed, rules: order)
+    monkeypatch.setattr("app.services.generate.card_regions",
+                        lambda regions, seed, n: ("ONE_OFF", ["대전", "세종", "대전"]))
+    tried = []
+    client.deps.pipeline = _by_region(repo, tried)
+    r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
+    assert r.status_code == 200, r.text
+    assert [c["region"] for c in r.json()["cards"]] == ["대전", "부여", "대전"]  # 세종 자리 → 부여
+    assert tried == ["대전", "세종", "부여"]
+
+    monkeypatch.setattr("app.services.generate.card_regions",
+                        lambda regions, seed, n: ("ALL_DIFF", ["세종", "대전", "부여"]))
+    tried.clear()
+    r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
+    assert r.status_code == 422 and r.json()["code"] == "NO_COURSE"  # 세종을 바꿀 남은 지역이 없다
+    assert tried == ["세종"]

@@ -37,6 +37,7 @@ from agent_io import (
     ValidationResult,
 )
 
+from app.agent.card_text import COPY_PROMPT_VERSION, apply_titles, make_card_copies
 from app.agent.diversity import (
     load_seed_examples,
     match_theme,
@@ -84,6 +85,13 @@ class GenerationLog:
     replan_notes: list[str] = field(default_factory=list)
     trace: list[dict[str, Any]] = field(default_factory=list)  # 시도별 초안·실패 이유·다시 고른 코스
     replan_prompt_version: str = REPLAN_PROMPT_VERSION
+    # 카드 글 (card_text.v1). 계약 CourseCard에 summary 칸이 없어 summary는 여기에만 남긴다.
+    # 코스 순서와 같은 순서. [{"index","title","summary"}]. 3장을 못 채웠으면 빈 목록.
+    card_copy: list[dict[str, Any]] = field(default_factory=list)
+    card_copy_source: str | None = None  # "llm" / "template"
+    card_copy_calls: int = 0  # llm_calls에는 더하지 않는다 (코스 조합 호출 수와 따로 센다)
+    card_copy_problems: list[str] = field(default_factory=list)
+    card_copy_prompt_version: str = COPY_PROMPT_VERSION
 
 
 @dataclass
@@ -211,6 +219,18 @@ def run_generation(
             reason = None
         plans = [p for p, _ in kept]
         checks = [c for _, c in kept]
+        copy_log: dict[str, Any] = {}
+        if ok:  # 3개가 다 통과한 뒤에만 카드 글을 붙인다. 실패해도 코스는 그대로 (템플릿 글)
+            copy = make_card_copies(
+                request, plans, candidates, client=client, deadline=deadline, seed=seed
+            )
+            plans = apply_titles(plans, copy.cards)
+            copy_log = {
+                "card_copy": [c.model_dump() for c in copy.cards],
+                "card_copy_source": copy.source,
+                "card_copy_calls": copy.calls,
+                "card_copy_problems": copy.problems,
+            }
         result = PlanResult(
             ok=ok, plans=plans, checks=checks, failures=[] if ok else failures, attempts=rounds
         )
@@ -229,6 +249,7 @@ def run_generation(
             unresolved=state["unresolved"],
             replan_notes=state["replan_notes"],
             trace=state["trace"],
+            **copy_log,
         )
         return GenerationRun(result=result, log=glog)
 

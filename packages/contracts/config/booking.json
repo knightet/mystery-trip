@@ -1,0 +1,38 @@
+{
+  "_source": {
+    "booking_modes": "기획서 8장(검증 규칙) 'KTX·고속·시외버스가 있으면 사전 예매 권장과 시간·운임, 예매처 링크를 보여 준다'. transit_routes.mode 값과 같은 글자로 적는다",
+    "sites": "출발 터미널·역 + 교통수단별 공식 예매처. 공식 페이지에서 확인한 것만 넣는다 (source·checked_at). 확인 못 한 터미널은 넣지 않는다 → 앱은 예매처 링크 없이 '매표소에서 구매'로 안내",
+    "unconfirmed": "대전서남부터미널(부여행 시외버스): 공식 예매처를 확인 못 함 (2026-12-22). 확인되면 sites에 한 줄 추가"
+  },
+  "booking_modes": [
+    "시외버스",
+    "고속버스",
+    "KTX·열차"
+  ],
+  "sites": [
+    {
+      "from_terminal": "대전복합터미널",
+      "mode": "시외버스",
+      "site_name": "티머니 시외버스 통합예매",
+      "url": "https://txbus.t-money.co.kr/",
+      "source": "https://www.djbusterminal.co.kr/ (터미널 공식 홈페이지 '승차권 예매'·'시외' 버튼이 이 주소로 연결)",
+      "checked_at": "2026-12-22"
+    },
+    {
+      "from_terminal": "서대전역",
+      "mode": "KTX·열차",
+      "site_name": "코레일 승차권예매",
+      "url": "https://www.korail.com/",
+      "source": "https://www.korail.com/ (페이지 제목 '코레일 승차권예매'. letskorail.com은 이 주소로 넘어감)",
+      "checked_at": "2026-12-22"
+    },
+    {
+      "from_terminal": "대전역",
+      "mode": "KTX·열차",
+      "site_name": "코레일 승차권예매",
+      "url": "https://www.korail.com/",
+      "source": "https://www.korail.com/ (페이지 제목 '코레일 승차권예매'. letskorail.com은 이 주소로 넘어감)",
+      "checked_at": "2026-12-22"
+    }
+  ]
+}

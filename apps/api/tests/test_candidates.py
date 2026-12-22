@@ -124,3 +124,40 @@ def test_food_without_fee_counts_as_free():
     base = {"id": "x", "name": "가짜 식당", "region": "대전", "status": "검증완료", "fee_adult": None}
     assert admission_fee(place_from({**base, "categories": ["맛집·카페"]})) == 0
     assert admission_fee(place_from({**base, "categories": ["액티비티"]})) is None
+
+
+# ---------------------------------------------------------------- 모자 지역 (12/22 기본안 변경)
+def test_demo_region_list(repo, monkeypatch):
+    from app import config
+    from app.candidates import demo_regions, region_order
+
+    monkeypatch.setattr(config, "enabled_regions", lambda: ["대전", "공주", "부여"])
+    monkeypatch.setenv("DEMO_REGION", " 대전, 부여·대전 ")
+    assert demo_regions() == ["대전", "부여"]
+    orders = {tuple(region_order(FakePlaceRepo(), s, rules())) for s in range(30)}
+    assert orders == {("대전", "부여"), ("부여", "대전")}  # 정한 지역 안에서만, seed로 순서
+    monkeypatch.setenv("DEMO_REGION", "대전,서울")
+    with pytest.raises(NoRegionAvailable):
+        region_order(repo, seed=1, rules=rules())
+
+
+def test_card_regions_three_patterns():
+    from app.candidates import ALL_DIFF, ONE_OFF, SAME, card_regions
+
+    regions = ["공주", "대전", "부여", "청주"]
+    seen = {}
+    for seed in range(60):
+        pattern, slots = card_regions(regions, seed)
+        assert len(slots) == 3 and set(slots) <= set(regions)
+        assert len(set(slots)) == {SAME: 1, ONE_OFF: 2, ALL_DIFF: 3}[pattern]
+        assert regions[0] in slots  # 첫 지역(region_order가 seed로 고른 지역)은 늘 들어간다
+        assert card_regions(regions, seed) == (pattern, slots)  # 같은 seed → 같은 결과
+        seen.setdefault(pattern, set()).add(tuple(slots))
+    assert set(seen) == {SAME, ONE_OFF, ALL_DIFF}
+    odd = {next(i for i, r in enumerate(s) if s.count(r) == 1) for s in seen[ONE_OFF]}
+    assert len(odd) > 1  # 다른 지역 모자가 늘 같은 자리가 아니다
+
+    assert {card_regions(["대전"], s)[0] for s in range(30)} == {SAME}
+    assert {card_regions(["대전", "부여"], s)[0] for s in range(30)} == {SAME, ONE_OFF}
+    with pytest.raises(NoRegionAvailable):
+        card_regions([], 1)

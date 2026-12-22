@@ -170,6 +170,37 @@ def test_schema_rejects_name_on_open_step(registry):
     assert not v.is_valid({**locked, "bus_numbers": ["31"]})  # 잠긴 단계에는 키 자체가 없다
 
 
+def test_schema_trip_return_bus(registry):
+    """돌아가는 길 터미널 안내 (12/21 실사용 점검).
+
+    지역 여행은 탈 터미널·차 시각, 대전 시내는 null, 이 칸을 넣기 전 응답은 키 없음.
+    """
+    v = component_validator(registry, "TripPublic")
+    trip = json.loads((CONTRACTS / "examples" / "trip_public.json").read_text(encoding="utf-8"))
+    bus = {"mode": "시외버스", "from_terminal": "부여시외버스터미널", "to_terminal": "대전서남부터미널",
+           "planned_depart_at": "2026-12-28T15:50:00+09:00", "fare": 9600}
+    assert v.is_valid({**trip, "region": "부여", "return_bus": bus})
+    assert v.is_valid({**trip, "return_bus": {**bus, "fare": None}})
+    assert v.is_valid({**trip, "return_bus": None})
+    assert v.is_valid({k: x for k, x in trip.items() if k != "return_bus"})  # 넣기 전 서버 응답과 호환
+    for drop in ("from_terminal", "planned_depart_at"):
+        assert not v.is_valid({**trip, "return_bus": {k: x for k, x in bus.items() if k != drop}}), drop
+    assert not v.is_valid({**trip, "return_bus": {**bus, "stop_name": "x"}})
+
+
+def test_schema_trip_outbound_bus(registry):
+    """여행 첫 차 안내 (12/21 실사용 점검): 카드의 outbound_bus와 같은 모양. 선택 칸."""
+    v = component_validator(registry, "TripPublic")
+    trip = json.loads((CONTRACTS / "examples" / "trip_public.json").read_text(encoding="utf-8"))
+    out = {"mode": "시외버스", "from_terminal": "대전서남부터미널", "to_terminal": "부여시외버스터미널",
+           "depart_at": "2026-12-28T09:30:00+09:00", "arrive_at": "2026-12-28T10:57:00+09:00", "fare": 9600}
+    assert v.is_valid({**trip, "region": "부여", "outbound_bus": out})
+    assert v.is_valid({**trip, "outbound_bus": None})
+    assert v.is_valid({k: x for k, x in trip.items() if k != "outbound_bus"})  # 넣기 전 서버 응답과 호환
+    assert not v.is_valid({**trip, "outbound_bus": {k: x for k, x in out.items() if k != "depart_at"}})
+    assert not v.is_valid({**trip, "outbound_bus": {**out, "platform": "3"}})
+
+
 def test_schema_card_modes_are_exclusive(registry):
     full = load_json(EXAMPLES_DIR / "generate_response_full.json")["cards"][0]
     v = component_validator(registry, "CourseCard")
@@ -275,7 +306,7 @@ def test_categories_enabled_exactly_six(openapi):
 def test_regions_config(registry, openapi):
     cfg = load_json(CONFIG_DIR / "regions.json")
     names = [r["name_ko"] for r in cfg["regions"]]
-    assert names == ["대전", "공주", "세종", "부여", "청주"]
+    assert names == ["대전", "공주", "세종", "부여", "청주", "논산", "금산", "옥천", "영동", "무주", "김제"]
     errs = errors_of(component_validator(registry, "RegionsResponse"), {"regions": cfg["regions"]})
     assert not errs, errs
     assert load_json(EXAMPLES_DIR / "regions_response.json")["regions"] == cfg["regions"]
