@@ -14,6 +14,8 @@ info:
     - 12/20 결정 칸이 빈 안건은 기본안으로 썼다: 안건 3 ② (단계가 OPEN이면 좌표만, 이름·하차 정류장은 도착 후),
       안건 4 넣음 (mission에 사진 multipart 선택), 안건 5 카테고리 6개, 안건 6 카드·예산 = 대중교통 + 이용료.
     - /health는 Render health check용으로 루트(/health)에도 같은 응답을 둔다 (서버 구현).
+    - 첫 장소 안내(B9-4): TripPublic에 대전 → 지역 첫 구간 outbound_bus와 귀가 구간 return_bus (선택 키).
+      앱이 여행을 시작하면 첫 화면에서 탈 차편을 보여 준다. 시내 구간은 /steps/{seq}/route.
     - FULL 여행 중 장소 이름(B9-3): reveal_mode가 FULL이면 잠긴·열린 단계에도 name이 있다 (spec 공개 방식 표,
       reveal-rules '여행 중 다음 장소: FULL은 이미 이름이 보임'). PARTIAL·RANDOM은 키 자체가 없다.
       하차 정류장·미션은 FULL이어도 도착 전에는 없다.
@@ -578,7 +580,7 @@ components:
         depart_terminal:
           type: string
         outbound_bus:
-          description: 대전 시내 코스는 null
+          description: 대전 시내 코스는 null. 여행 응답(TripPublic.outbound_bus)에도 같은 값이 있다 (B9-4)
           oneOf:
             - $ref: '#/components/schemas/OutboundBus'
             - type: 'null'
@@ -944,6 +946,22 @@ components:
           $ref: '#/components/schemas/DateTimeKst'
         return_alert_at:
           $ref: '#/components/schemas/DateTimeKst'
+        outbound_bus:
+          description: |
+            대전 → 지역 첫 구간 (B9-4 첫 장소 안내). 코스 카드 outbound_bus와 같은 값이다.
+            앱은 여행 첫 화면(1번 단계)에서 '어디서 몇 시에 무엇을 타고 어디서 내리는지'로 보여 준다.
+            지역·터미널은 모든 공개 방식에서 이미 보이는 정보라 숨기지 않는다. 대전 시내 코스는 null.
+            1번 장소까지의 시내 구간은 GET /trips/{code}/steps/1/route (도착 터미널에서 출발).
+          oneOf:
+            - $ref: '#/components/schemas/OutboundBus'
+            - type: 'null'
+        return_bus:
+          description: |
+            지역 → 대전 귀가 구간 (B9-4). 모양은 outbound_bus와 같다 (from_terminal = 지역 터미널,
+            depart_at = 코스 카드 return_time). 대전 시내 코스는 null.
+          oneOf:
+            - $ref: '#/components/schemas/OutboundBus'
+            - type: 'null'
       # B9-3: PARTIAL·RANDOM이면 잠긴·열린 단계에 name 키가 없어야 한다
       if:
         properties:

@@ -326,3 +326,17 @@ def test_schema_name_before_arrival_only_in_full(registry):
     assert not step.is_valid({**open_step, "alight_stop": "x"})
     assert not step.is_valid({**open_step, "missions": []})
     assert not step.is_valid({**locked, "tags": ["a"]})
+
+
+def test_trip_intercity_legs(registry):
+    """B9-4: 여행 응답에 대전 → 지역 첫 구간과 귀가 구간 (선택 키, 대전 시내 코스는 null)."""
+    v = component_validator(registry, "TripPublic")
+    region = load_json(EXAMPLES_DIR / "trip_public_partial.json")
+    assert region["region"] != "대전"
+    assert region["outbound_bus"]["to_terminal"] == region["return_bus"]["from_terminal"]
+    assert v.is_valid(region)
+    city = load_json(EXAMPLES_DIR / "trip_public.json")
+    assert city["outbound_bus"] is None and city["return_bus"] is None and v.is_valid(city)
+    old = {k: x for k, x in city.items() if k not in ("outbound_bus", "return_bus")}
+    assert v.is_valid(old)  # 선택 키라 예전 서버 응답도 통과
+    assert not v.is_valid({**region, "return_bus": {**region["return_bus"], "stop": "x"}})
