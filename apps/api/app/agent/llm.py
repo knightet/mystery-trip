@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol, TypeVar
@@ -201,6 +202,25 @@ def complete_json(
                 return LLMError(kind="schema", message="스키마와 다르다", attempts=attempt)
             return LLMError(kind="schema", message=_short(e), raw=raw, attempts=attempt)
     return last
+
+
+OUT_OF_TIME = -1.0  # call_timeout이 "이 마감 안에는 더 부를 시간이 없다"는 뜻으로 돌려주는 값
+
+
+def call_timeout(deadline: float | None) -> float | None:
+    """complete_json 한 번에 줄 timeout_sec. deadline은 time.monotonic() 기준 마감.
+
+    마감이 없으면 None (지금까지처럼 complete_json이 rules.json 값을 쓴다). 있으면 남은 시간에서
+    copy_deadline_margin_sec을 빼고 (1 + llm_transport_retries)로 나눈다:
+    complete_json은 네트워크 오류를 그만큼 다시 부르므로,
+    재시도까지 다 써도 마감을 넘지 않는다. copy_min_call_sec보다 적으면 OUT_OF_TIME.
+    """
+    if deadline is None:
+        return None
+    r = rules()
+    budget = deadline - time.monotonic() - float(r["copy_deadline_margin_sec"])
+    timeout = budget / (1 + int(r["llm_transport_retries"]))
+    return timeout if timeout >= float(r["copy_min_call_sec"]) else OUT_OF_TIME
 
 
 def _short(e: ValidationError) -> str:

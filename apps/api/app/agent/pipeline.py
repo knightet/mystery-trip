@@ -208,6 +208,7 @@ def _replan_all(
     notes: str | None,
     prompt_version: str | None,
     concurrent: bool = False,
+    deadline: float | None = None,
 ) -> list[ReplanResult]:
     """떨어진 코스들을 한꺼번에 다시 고른다. 결과는 to_fix 순서 그대로다.
 
@@ -222,7 +223,7 @@ def _replan_all(
     def one(item: tuple[PlanDraft, ValidationResult]) -> ReplanResult:
         return replan_plan(
             request, candidates, item[0], item[1], passed,
-            client=client, notes=notes, prompt_version=prompt_version,
+            client=client, notes=notes, prompt_version=prompt_version, deadline=deadline,
         )
 
     if (client is None or concurrent) and len(to_fix) > 1:
@@ -231,7 +232,7 @@ def _replan_all(
     out: list[ReplanResult] = []
     for item in to_fix:
         out.append(one(item))
-        if out[-1].error_kind in ("config", "transport"):
+        if out[-1].error_kind in ("config", "transport", "deadline"):
             break
     return out
 
@@ -265,6 +266,12 @@ def run_generation(
     limit = deadline_sec if deadline_sec is not None else float(cfg["generate_timeout_sec"])
     started = time.monotonic()
     deadline = started + limit
+    # call_timeout이 호출 한 번을 허락하는 가장 가까운 마감: 여유 + 최소 호출 시간 x 재시도 포함 횟수.
+    # 시계가 가는 것까지 두 배로 잡는다.
+    first_call_floor = 2 * (
+        float(cfg["copy_deadline_margin_sec"])
+        + float(cfg["copy_min_call_sec"]) * (1 + int(cfg["llm_transport_retries"]))
+    )
     longest_round = 0.0  # 지금까지 가장 오래 걸린 라운드(초). 새 라운드가 마감 안에 끝날 여유가 있는지 본다
     _, place_count = intensity_info(request.intensity)
 
@@ -374,6 +381,8 @@ def run_generation(
             break
         rounds += 1
         round_start = time.monotonic()
+        # AI 호출에 줄 마감. 첫 라운드는 마감이 이미 지났어도 호출 한 번은 한다 (이전과 같다)
+        call_deadline = deadline if rounds > 1 else max(deadline, time.monotonic() + first_call_floor)
         need = want - len(kept)
         prev_problems, problems = problems, []
         to_fix, pending = pending[:need], []
@@ -385,7 +394,7 @@ def run_generation(
         redone = _replan_all(  # 1) 떨어진 코스만 다시 고른다
             request, candidates, to_fix, [p for p, _ in kept],
             client=client, notes=_replan_notes(prev_problems), prompt_version=pset.version,
-            concurrent=concurrent_replan,
+            concurrent=concurrent_replan, deadline=call_deadline,
         )
         state["llm_calls"] += sum(rr.attempts for rr in redone)
         for (failed, fail_check), rr in zip(to_fix, redone, strict=False):  # 오류로 멈추면 redone이 짧다
@@ -395,13 +404,15 @@ def run_generation(
             elif rr.error_kind in ("config", "transport"):
                 reason = (LLM_UNAVAILABLE, f"LLM을 쓸 수 없다: {rr.error}")
                 break
+            elif rr.error_kind == "deadline":  # 이미 받은 안은 검증해서 통과한 코스로 남긴다
+                reason = (TIMEOUT, "생성 제한 시간이 다 되어 더 묻지 않았다")
             else:  # 형식 오류: 이 자리는 다음 라운드에 compose_plans로 새로 받는다 (자리가 막히지 않게)
                 problems.append(f"- 이전 답을 쓸 수 없었다: {rr.error}")
-        if reason:
+        if reason and reason[0] != TIMEOUT:
             break
 
         fresh = need - len(to_fix)  # 2) 아직 받지 못한 자리만 새로 조합한다 (1라운드는 필요한 수 전부)
-        if fresh > 0:
+        if fresh > 0 and reason is None:
             notes = _build_notes(fresh, [p for p, _ in kept], prev_problems) if rounds > 1 else None
             extra = {
                 "plan_count": str(fresh),
@@ -411,7 +422,8 @@ def run_generation(
             if shot:
                 extra["few_shot_examples"] = shot
             composed = compose_plans(
-                request, candidates, client=client, extra=extra, notes=notes, prompt_version=pset.version
+                request, candidates, client=client, extra=extra, notes=notes, prompt_version=pset.version,
+                deadline=call_deadline,
             )
             state["llm_calls"] += composed.attempts
             state["unresolved"] = composed.unresolved
@@ -420,6 +432,8 @@ def run_generation(
             elif composed.error_kind in ("config", "transport"):
                 reason = (LLM_UNAVAILABLE, f"LLM을 쓸 수 없다: {composed.error}")
                 break
+            elif composed.error_kind == "deadline":
+                reason = (TIMEOUT, "생성 제한 시간이 다 되어 더 묻지 않았다")
             else:
                 problems.append(f"- 이전 답을 쓸 수 없었다: {composed.error}")
 
@@ -464,6 +478,8 @@ def run_generation(
         if drafts:  # 안을 받은 라운드는 그 라운드의 실제 검증 실패로 바꾼다 (겹침·검증기 예외뿐이면 빈 목록)
             failures = round_failures
         longest_round = max(longest_round, time.monotonic() - round_start)
+        if reason:  # 마감이 다 됐다: 여기까지 통과한 코스만 돌려준다
+            break
 
     if len(kept) < want and reason is None:
         msg = f"{rounds}번 다시 골랐지만 통과한 코스가 {len(kept)}개뿐이다 (장소 풀이 작거나 조건이 빡빡함)"

@@ -15,7 +15,7 @@ from datetime import datetime
 from agent_io import Candidate, GenerateRequest, PlanDraft, ValidationResult
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.agent.llm import LLMClient, LLMError, complete_json
+from app.agent.llm import OUT_OF_TIME, LLMClient, LLMError, call_timeout, complete_json
 from app.agent.planner import PlannerPlan, check_plans
 from app.agent.prompt import (
     build_values,
@@ -48,7 +48,7 @@ class ReplanResult:
     plan: PlanDraft | None = None
     changes: list[str] = field(default_factory=list)
     error: str | None = None
-    error_kind: str | None = None  # LLMError.kind 또는 'check'
+    error_kind: str | None = None  # LLMError.kind 또는 'check'·'deadline'
     attempts: int = 0  # 이 호출 안의 LLM 호출 수
     unresolved: list[str] = field(default_factory=list)
 
@@ -124,11 +124,14 @@ def replan_plan(
     client: LLMClient | None = None,
     notes: str | None = None,
     prompt_version: str | None = None,
+    deadline: float | None = None,
 ) -> ReplanResult:
     """failed 코스를 failure의 이유대로 고친 한 안을 받는다. 못 받으면 ok=False와 이유.
 
     candidates: 그 지역 전체 후보. 여기서 바꿔야 하는 장소를 빼고 LLM에 보낸다.
     notes: 겹침 같은 검증 밖의 이유(pipeline이 만든다). 사용자 프롬프트 뒤에 붙는다.
+    deadline: time.monotonic() 기준 마감. 있으면 호출마다 남은 시간으로 제한을 주고, 시간이 모자라면
+    error_kind="deadline"로 멈춘다. 없으면 지금까지처럼 호출 제한은 rules.json 값이다.
     """
     regions = {c.region for c in candidates}
     if len(regions) != 1:
@@ -160,8 +163,12 @@ def replan_plan(
     last_error, last_kind = "알 수 없는 오류", "check"
     attempt = 0
     while attempt < max_attempts:
+        timeout = call_timeout(deadline)
+        if timeout == OUT_OF_TIME:
+            last_error, last_kind = "남은 시간이 모자라 더 묻지 않았다", "deadline"
+            break
         attempt += 1
-        out = complete_json(system, user, ReplanOutput, client=client)
+        out = complete_json(system, user, ReplanOutput, client=client, timeout_sec=timeout)
         if isinstance(out, LLMError):
             last_error, last_kind = out.message, out.kind
             if out.kind in ("config", "transport"):

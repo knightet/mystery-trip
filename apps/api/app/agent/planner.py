@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from agent_io import Candidate, GenerateRequest, PlanDraft
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.agent.llm import LLMClient, LLMError, complete_json
+from app.agent.llm import OUT_OF_TIME, LLMClient, LLMError, call_timeout, complete_json
 from app.agent.prompt import render_prompts
 from app.config import load, rules
 
@@ -34,7 +34,7 @@ class PlannerResult:
     plans: list[PlanDraft] = field(default_factory=list)
     focus: list[list[str]] = field(default_factory=list)  # 로그용. plans와 같은 순서
     error: str | None = None
-    # LLMError.kind(config·transport·json·schema) 또는 'check'(후보·장소 수 검사)
+    # LLMError.kind(config·transport·json·schema), 'check'(후보·장소 수 검사), 'deadline'(마감이 모자람)
     error_kind: str | None = None
     attempts: int = 0
     unresolved: list[str] = field(default_factory=list)  # 채우지 못한 프롬프트 자리
@@ -79,11 +79,14 @@ def compose_plans(
     extra: dict[str, str] | None = None,
     notes: str | None = None,
     prompt_version: str | None = None,
+    deadline: float | None = None,
 ) -> PlannerResult:
     """후보(지역 1곳)로 코스 조합안을 받는다. 못 받으면 ok=False와 이유.
 
     notes: 검증 실패 이유 등 재조합 메모(pipeline이 만든다). 사용자 프롬프트 뒤에 붙는다.
     attempts는 이 호출 안의 LLM 호출 수(형식 재요청 포함)다.
+    deadline: time.monotonic() 기준 마감. 있으면 호출마다 남은 시간으로 제한을 주고, 시간이 모자라면
+    error_kind="deadline"로 멈춘다. 없으면 지금까지처럼 호출 제한은 rules.json 값이다.
     """
     regions = {c.region for c in candidates}
     if len(regions) != 1:
@@ -98,8 +101,12 @@ def compose_plans(
     last_kind = "check"
     attempt = 0
     while attempt < max_attempts:
+        timeout = call_timeout(deadline)
+        if timeout == OUT_OF_TIME:
+            last_error, last_kind = "남은 시간이 모자라 더 묻지 않았다", "deadline"
+            break
         attempt += 1
-        out = complete_json(prompt.system, user, PlannerOutput, client=client)
+        out = complete_json(prompt.system, user, PlannerOutput, client=client, timeout_sec=timeout)
         if isinstance(out, LLMError):
             last_error = out.message
             last_kind = out.kind
