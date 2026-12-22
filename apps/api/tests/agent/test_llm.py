@@ -91,3 +91,30 @@ def test_unset_token_cap_is_config_error(monkeypatch):
     monkeypatch.delenv("LLM_MAX_OUTPUT_TOKENS", raising=False)
     out = complete_json("s", "u", Pong, client=FakeLLMClient(responses=['{"n": 1}']))
     assert isinstance(out, LLMError) and out.kind == "config"
+
+
+@pytest.mark.parametrize(
+    ("left", "expected"),
+    [
+        (55, [25, 25]),  # 첫 호출이 멈춰도 같은 시간으로 한 번 더 부른다
+        (40, [25, 15]),  # 다시 부를 때는 남은 시간까지만
+        (27, [25]),  # 남은 2초로는 다시 부르지 않는다
+        (0, [3]),  # 첫 호출은 늘 한다
+    ],
+)
+def test_stuck_calls_stay_inside_deadline(monkeypatch, left, expected):
+    import app.agent.llm as llm
+
+    clock = {"t": 100.0}
+    monkeypatch.setattr(llm.time, "monotonic", lambda: clock["t"])
+    given = []
+
+    class Stuck:
+        def complete(self, system, user, *, json_schema, timeout_sec, max_output_tokens):
+            given.append(timeout_sec)
+            clock["t"] += timeout_sec
+            raise LLMTransportError("답이 오지 않았다")
+
+    out = complete_json("s", "u", Pong, client=Stuck(), deadline=100.0 + left)
+    assert isinstance(out, LLMError) and out.kind == "transport"
+    assert given == expected

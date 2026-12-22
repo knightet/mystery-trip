@@ -99,6 +99,16 @@
 | photo_deadline_margin_sec | 3 | photo_judge_timeout_sec 앞 여유(초) |
 | photo_min_call_sec | 2 | 사진 판정 호출 최소 시간(초) |
 
+## 12/22 추가 (코스 고르기 LLM 호출 시간)
+
+출처: 이태희 제안. 호출 하나가 멈추면 전체 제한 60초를 다 써서 예시 코스가 나가던 문제. 근거 문서는 없다.
+
+| 키 | 값 | 비고 |
+| --- | --- | --- |
+| course_call_timeout_sec | 25 | 코스 고르기·다시 고르기 호출 한 번의 제한(초). 넘으면 끊고 llm_transport_retries만큼 다시 부른다 |
+| course_deadline_margin_sec | 5 | generate_timeout_sec 앞 여유(초) |
+| course_min_call_sec | 3 | 호출 최소 시간(초). 남은 시간이 이보다 적으면 다시 부르지 않는다 |
+
 - plan_count는 넣지 않는다. 프롬프트는 서버의 CARD_COUNT로 채운다.
 
 - 일정 강도별 장소 수는 config/intensity.json, 요금은 config/fares.json(또는 seed)에 둔다.

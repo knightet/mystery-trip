@@ -15,7 +15,7 @@ from datetime import datetime
 from agent_io import Candidate, GenerateRequest, PlanDraft, ValidationResult
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.agent.llm import LLMClient, LLMError, complete_json
+from app.agent.llm import LLMClient, LLMError, complete_json, time_for_call
 from app.agent.planner import PlannerPlan, check_plans
 from app.agent.prompt import (
     build_values,
@@ -124,11 +124,13 @@ def replan_plan(
     client: LLMClient | None = None,
     notes: str | None = None,
     prompt_version: str | None = None,
+    deadline: float | None = None,
 ) -> ReplanResult:
     """failed 코스를 failure의 이유대로 고친 한 안을 받는다. 못 받으면 ok=False와 이유.
 
     candidates: 그 지역 전체 후보. 여기서 바꿔야 하는 장소를 빼고 LLM에 보낸다.
     notes: 겹침 같은 검증 밖의 이유(pipeline이 만든다). 사용자 프롬프트 뒤에 붙는다.
+    deadline: LLM 호출이 끝나야 하는 때(time.monotonic). 시간이 없으면 형식 재요청을 하지 않는다.
     """
     regions = {c.region for c in candidates}
     if len(regions) != 1:
@@ -159,9 +161,9 @@ def replan_plan(
     user = user_base
     last_error, last_kind = "알 수 없는 오류", "check"
     attempt = 0
-    while attempt < max_attempts:
+    while attempt < max_attempts and (attempt == 0 or time_for_call(deadline)):
         attempt += 1
-        out = complete_json(system, user, ReplanOutput, client=client)
+        out = complete_json(system, user, ReplanOutput, client=client, deadline=deadline)
         if isinstance(out, LLMError):
             last_error, last_kind = out.message, out.kind
             if out.kind in ("config", "transport"):

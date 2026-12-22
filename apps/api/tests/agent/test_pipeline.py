@@ -311,3 +311,53 @@ def test_replan_all_with_client_can_run_concurrently_and_keeps_order(monkeypatch
 def test_replan_all_without_client_is_concurrent_as_before(monkeypatch):
     _, idents = _replan_threads(monkeypatch, client=None, concurrent=False)
     assert len(set(idents)) == 3
+
+
+# ------------------------------------------------ 멈춘 LLM 호출
+
+
+class _SometimesStuck:
+    """stuck번째 호출들(1부터)은 답 없이 제한 시간을 다 쓰고, 나머지는 8초 만에 답한다."""
+
+    def __init__(self, clock, respond, stuck):
+        self.clock, self.respond, self.stuck = clock, respond, stuck
+        self.calls = 0
+
+    def complete(self, system, user, *, json_schema, timeout_sec, max_output_tokens):
+        self.calls += 1
+        if self.calls in self.stuck:
+            self.clock["t"] += timeout_sec
+            raise LLMTransportError("답이 오지 않았다")
+        self.clock["t"] += 8
+        return self.respond(system, user)
+
+
+def _clock(monkeypatch):
+    import app.agent.pipeline as pl
+
+    clock = {"t": 0.0}
+    monkeypatch.setattr(pl.time, "monotonic", lambda: clock["t"])
+    return clock
+
+
+def test_one_stuck_call_is_asked_again_in_time(request_normal, region_candidates, monkeypatch):
+    clock = _clock(monkeypatch)
+    good = answer(disjoint_plans(region_candidates, REGION, COUNT))
+    client = _SometimesStuck(clock, lambda system, user: good, stuck={1})
+    t = tools_for(request_normal, region_candidates)
+    run = run_generation(request_normal, t, client=client, deadline_sec=60)
+    assert run.result.ok and len(run.result.plans) == 3 and run.log.reason is None
+    assert clock["t"] < 60
+
+
+def test_passed_plans_survive_when_the_llm_goes_silent(request_monday, region_candidates, monkeypatch):
+    """1라운드에 통과한 코스는, 다시 고르기 호출이 모두 멈춰도 마감 전에 돌려준다."""
+    clock = _clock(monkeypatch)
+    closed = {c.place_id for c in region_candidates[:4]}  # 첫 코스만 떨어진다
+    t = tools_for(request_monday, region_candidates, closed_on={"월": closed})
+    first = answer(disjoint_plans(region_candidates, REGION, COUNT))
+    client = _SometimesStuck(clock, lambda system, user: first, stuck=set(range(2, 20)))
+    run = run_generation(request_monday, t, client=client, deadline_sec=60)
+    assert not run.result.ok and run.log.reason == LLM_UNAVAILABLE
+    assert len(run.result.plans) == 2
+    assert clock["t"] < 60
