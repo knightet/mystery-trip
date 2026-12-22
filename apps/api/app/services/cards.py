@@ -12,6 +12,7 @@ from agent_io import PlanDraft, RevealMode, ValidationResult
 from app import config
 from app.clock import KST
 from app.repo.places import Place, TransitRoute
+from app.timetable import fare_at
 from app.validator.engine import terminal_key
 
 
@@ -68,7 +69,7 @@ def outbound_bus(check: ValidationResult, outbound: TransitRoute | None) -> dict
         return None
     return {"mode": leg.mode or outbound.mode, "from_terminal": outbound.from_terminal,
             "to_terminal": outbound.to_terminal, "depart_at": _iso(leg.start_at),
-            "arrive_at": _iso(leg.end_at), "fare": outbound.fare or 0}
+            "arrive_at": _iso(leg.end_at), "fare": fare_at(outbound, leg.start_at) or 0}
 
 
 def return_leg(check: ValidationResult, inbound: TransitRoute | None):
@@ -86,7 +87,8 @@ def return_bus(check: ValidationResult, inbound: TransitRoute | None) -> dict | 
     if leg is None:
         return None
     return {"mode": leg.mode or inbound.mode, "from_terminal": inbound.from_terminal,
-            "to_terminal": inbound.to_terminal, "planned_depart_at": _iso(leg.start_at), "fare": inbound.fare}
+            "to_terminal": inbound.to_terminal, "planned_depart_at": _iso(leg.start_at),
+            "fare": fare_at(inbound, leg.start_at)}
 
 
 def serialize_card(

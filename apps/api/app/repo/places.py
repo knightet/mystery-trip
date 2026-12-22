@@ -89,6 +89,17 @@ class Holiday:
 
 
 @dataclass(frozen=True)
+class Departure:
+    """시각표 한 편 (transit_routes.departures). days가 없으면 매일, 있으면 그 요일에만 ("월화수목금")."""
+
+    at: time
+    minutes: int | None = None
+    fare: int | None = None
+    kind: str | None = None
+    days: str | None = None
+
+
+@dataclass(frozen=True)
 class TransitRoute:
     region: str
     direction: str
@@ -102,6 +113,7 @@ class TransitRoute:
     last_departure: time | None
     last_departure_next_day: bool
     headway_note: str | None = None
+    departures: tuple[Departure, ...] = ()  # 비어 있으면 시각표를 모르는 노선
 
 
 class PlaceRepo(Protocol):
@@ -179,6 +191,9 @@ def transit_from(t: dict) -> TransitRoute:
         fare_is_estimate=bool(t.get("fare_is_estimate")), first_departure=_t(t.get("first_departure")),
         last_departure=_t(t.get("last_departure")),
         last_departure_next_day=bool(t.get("last_departure_next_day")), headway_note=t.get("headway_note"),
+        departures=tuple(
+            Departure(_t(d["at"]), d.get("min"), d.get("fare"), d.get("kind"), d.get("days"))
+            for d in t.get("departures") or []),
     )
 
 

@@ -12,6 +12,7 @@
 | 4'' | `.venv\Scripts\python -m scripts.ingest.tourapi_overview --apply` | TourAPI detailCommon2 개요 → places.story (story가 빈 곳만). 받은 글은 data/raw/tour_overview.json에 모아 두고 db_setup이 다시 씀 |
 | 5 | `.venv\Scripts\python -m scripts.ingest.kakao_ids --apply` | kakao_place_id·place_url만 저장 (KAKAO_REST_API_KEY) |
 | 6 | `.venv\Scripts\python -m scripts.ingest.coverage_report --db` | DB 기준 점검 |
+| 7 | `.venv\Scripts\python -m scripts.ingest.transit_timetable --apply` | 교통편 실제 시각표(db/seed/transit_timetable.json, 출처·확인 날짜 포함) → transit_routes.departures. notion_import가 교통편을 다시 만들므로 그 뒤에 돌린다 (db_setup은 자동) |
 
 - 운영시간·휴무 파서 규칙과 기대 결과: docs/sample_strings.md (pytest가 그 문서를 그대로 읽어 확인).
 - coords_review.csv에 남은 장소: TourAPI 후보 중 같은 곳이 있으면 data/raw/coords_tourapi_pick.csv(name,region,contentid,title,lat,lng — lat·lng는 그 응답의 mapy·mapx)에 적는다. TourAPI에 없으면 공식 출처로 coords_manual.csv에 적는다.
