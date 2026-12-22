@@ -18,6 +18,11 @@
 - coords_review.csv에 남은 장소: TourAPI 후보 중 같은 곳이 있으면 data/raw/coords_tourapi_pick.csv(name,region,contentid,title,lat,lng — lat·lng는 그 응답의 mapy·mapx)에 적는다. TourAPI에 없으면 공식 출처로 coords_manual.csv에 적는다.
 - kakao_review.csv에 남은 장소는 사람이 골라 `data/raw/kakao_pick.csv`(name,region,kakao_place_id)에 적는다. 다음 실행부터 검색보다 먼저 쓴다. 이름에 쉼표가 있으면 따옴표로 감싼다.
 
+## 영어 이름
+
+- 장소를 더하거나 이름을 바꾸면 `data/place_names_en.csv`(region,name,name_en)에도 한 줄 적는다. 이름은 DB의 `places.name`과 똑같이 쓴다.
+- 영어 이름은 로마자 + 뜻으로 적는다 (마곡사 → Magoksa Temple). 표에 없으면 영어 여행에서도 한국어 이름만 나온다.
+
 ## 노션 밖 보강 장소·교통편
 
 - `data/notion_extra.json`(커밋함)에 노션 내보내기와 같은 모양으로 적고 `.venv\Scripts\python -m scripts.ingest.notion_extra --apply`로 넣는다 (미리보기는 `--apply` 없이). db_setup은 노션 가져오기 뒤에 자동으로 넣는다.

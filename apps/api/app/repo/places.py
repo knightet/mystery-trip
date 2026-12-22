@@ -12,6 +12,8 @@ from datetime import date, time
 from pathlib import Path
 from typing import Protocol
 
+from app.repo.place_names import english_name
+
 log = logging.getLogger(__name__)
 
 
@@ -79,6 +81,7 @@ class Place:
     hours: tuple[Hours, ...] = ()
     closures: tuple[ClosureRule, ...] = ()
     missions: tuple[MissionRow, ...] = ()
+    name_en: str | None = None  # data/place_names_en.csv (영어 여행 화면용)
 
 
 @dataclass(frozen=True)
@@ -181,6 +184,7 @@ def place_from(p: dict, hours=(), closures=(), missions=()) -> Place:
         kakao_place_url=p.get("kakao_place_url"),
         hours=tuple(hours_from(h) for h in hours), closures=tuple(closure_from(c) for c in closures),
         missions=tuple(mission_from(m) for m in missions),
+        name_en=english_name(p["region"], p["name"]),
     )
 
 

@@ -8,7 +8,7 @@
 
 템플릿:
 - 태그: places.sub_tags(노션 세부 태그)에서 장소·지역 이름이 든 것을 빼고 최대 MAX_TAGS개.
-  없으면 카테고리 이름.
+  없으면 카테고리 이름. 영어 여행은 카테고리의 영어 이름.
 - 미션: place_missions에서 1개. 정답을 확인한 퀴즈(answer_verified) → 찾기·기록·구매·체험 → 사진 순.
   확인 안 된 퀴즈는 쓰지 않는다. 일행이 min_party(없으면 2)명 이상이면 게임 미션 1개를 더한다.
   쓸 미션이 없으면 기록 미션 하나 (GENERIC_RECORD).
@@ -27,6 +27,7 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from agent_io import MissionMaterial, StepMaterial, StepTagsMissions
 
 from app import config
+from app.repo.place_names import english_parts
 from app.repo.places import MissionRow, Place
 from app.services.cards import name_parts
 
@@ -81,10 +82,14 @@ def step_material(seq: int, place: Place) -> StepMaterial:
 
 def _leaks(tag: str, place: Place) -> bool:
     banned = name_parts(place.name) | set(config.enabled_regions())
-    return any(b and b in tag for b in banned)
+    return (any(b and b in tag for b in banned)
+            or any(b in tag.casefold() for b in english_parts(place.name_en)))
 
 
-def template_tags(place: Place) -> list[str]:
+def template_tags(place: Place, lang: str = "ko") -> list[str]:
+    if lang == "en":  # 세부 태그는 한국어뿐이라 영어 여행에는 카테고리의 영어 이름을 쓴다
+        names = {c["name_ko"]: c["name_en"] for c in config.load("categories.json")["categories"]}
+        return [names.get(c, c) for c in place.categories]
     tags = [t for t in place.sub_tags if t and not _leaks(t, place)][:MAX_TAGS]
     return tags or list(place.categories)
 
@@ -174,7 +179,7 @@ def build_step_content(places: list[Place], party: int, lang: str = "ko", fn: Ta
     for seq, place in enumerate(places, 1):
         tags, missions = _from_agent(agent[seq], place) if seq in agent else ([], [])
         if not tags:
-            tags = template_tags(place)
+            tags = template_tags(place, lang)
         if not missions:
             missions = template_missions(place, party, lang)
         out.append((tags, missions))
