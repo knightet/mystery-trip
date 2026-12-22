@@ -35,7 +35,7 @@ def theme(cats, url="u1"):
 
 def test_config_has_six_enabled_categories():
     assert load_config_names("categories.json") == CATS
-    assert load_config_names("regions.json") == REGIONS + ["논산", "금산", "옥천"]
+    assert load_config_names("regions.json") == REGIONS + ["논산", "금산", "옥천", "영동", "무주", "김제"]
 
 
 def test_verified_without_coords_is_downgraded():
