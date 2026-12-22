@@ -22,7 +22,7 @@ from app.agent.pipeline import run_generation
 from app.agent.planner import food_category
 from app.config import rules
 from app.repo.examples import ExampleCourse
-from tests.agent.conftest import answer, disjoint_plans, replan_answer
+from tests.agent.conftest import answer, disjoint_plans, plan_calls, replan_answer
 from tests.agent.fake_tools import FakeTools
 
 COUNT = 4  # NORMAL 장소 수
@@ -302,5 +302,5 @@ def test_themes_are_assigned_by_composition_when_llm_reverses_order(request_norm
     t = FakeTools(request=req, candidates=cands, closed_on={weekday: closed})
     r = run_generation(req, t, client=client)
     # 떨어진 코스만 다시 고른다 (새 조합 호출 없이 다시 고르기 1번)
-    assert r.result.ok and r.result.attempts == 2 and len(client.calls) == 2
+    assert r.result.ok and r.result.attempts == 2 and len(plan_calls(client)) == 2
     assert "아래 코스가 검증에서 떨어졌다" in client.calls[1]["user"]

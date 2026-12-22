@@ -104,6 +104,11 @@ def disjoint_plans(
     return out
 
 
+def plan_calls(client) -> list[dict]:
+    """가짜 LLM 호출 중 코스 조합·다시 고르기만 (카드 글 호출은 뺀다)."""
+    return [c for c in client.calls if c["json_schema"].get("title") != "CardTextOutput"]
+
+
 def answer(plans: list[dict]) -> str:
     return json.dumps({"plans": plans}, ensure_ascii=False)
 

@@ -131,9 +131,11 @@ def complete_json(
     schema: type[T],
     *,
     client: LLMClient | None = None,
+    timeout_sec: float | None = None,
 ) -> T | LLMError:
     """LLM에 묻고 schema(pydantic 모델)로 검사한 값을 돌려준다. 실패는 예외가 아니라 LLMError.
 
+    timeout_sec은 호출 한 번의 제한이라 재시도까지 합치면 최대 (1 + llm_transport_retries)배가 든다.
     네트워크·시간 초과(LLMTransportError)만 rules.json llm_transport_retries번 다시 부른다.
     JSON 아님·스키마 불일치는 바로 LLMError로 돌려준다. 형식 오류 재요청은 compose_plans(max_retries)만 센다.
     """
@@ -146,7 +148,8 @@ def complete_json(
     tokens = max_output_tokens()
     if isinstance(tokens, LLMError):
         return tokens
-    timeout_sec = float(rules()["generate_timeout_sec"])
+    if timeout_sec is None:  # 없으면 rules.json 값
+        timeout_sec = float(rules()["generate_timeout_sec"])
     json_schema = schema.model_json_schema()
 
     last = LLMError(kind="transport", message="호출하지 못했다")
