@@ -41,6 +41,7 @@ import com.taetaeso.mysterytrip.ui.guide.GuideScreen
 import com.taetaeso.mysterytrip.ui.map.PlaceMap
 import com.taetaeso.mysterytrip.ui.map.lines
 import com.taetaeso.mysterytrip.ui.map.pins
+import com.taetaeso.mysterytrip.ui.map.showsPlaces
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.FrameBody
 import com.taetaeso.mysterytrip.ui.parts.FrameButtons
@@ -151,7 +152,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
             .safeDrawingPadding(),
     ) {
         HomeButton(onHome, Modifier.padding(start = 18.dp, top = 4.dp, bottom = 4.dp))
-        PlaceMap(trip.pins, lines = trip.lines(model.routes, model.wayFromHere), shopNames = false, here = model.here)
+        PlaceMap(trip.pins, lines = trip.lines(model.routes, model.wayFromHere), shopNames = trip.showsPlaces, here = model.here)
         // Stays while the pages below turn, and follows the finger: full up to the place looked back at.
         StepBar(
             total = trip.steps.size,

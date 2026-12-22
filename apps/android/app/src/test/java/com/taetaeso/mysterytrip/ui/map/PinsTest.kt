@@ -3,11 +3,13 @@ package com.taetaeso.mysterytrip.ui.map
 import com.taetaeso.mysterytrip.data.Contracts
 import com.taetaeso.mysterytrip.data.model.ArriveResponse
 import com.taetaeso.mysterytrip.data.model.ContractJson
+import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.TripSummary
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,10 +21,28 @@ class PinsTest {
     private val summary = ContractJson.decodeFromString<TripSummary>(Contracts.example("trip_summary"))
 
     @Test
-    fun `the place ahead is never on the map, even though its position is known`() {
-        val ahead = trip.steps.filterIsInstance<TripStep.Open>().single().copy(lat = 36.1, lng = 127.1)
-        val steps = trip.steps.map { if (it.seq == ahead.seq) ahead else it }
-        assertTrue(trip.copy(steps = steps).pins.isEmpty())
+    fun `a secret place ahead is never on the map, even though its position is known`() {
+        listOf(RevealMode.PARTIAL, RevealMode.RANDOM).forEach { mode ->
+            assertTrue("$mode", headingTo(name = null).copy(revealMode = mode).pins.isEmpty())
+            assertTrue("$mode, with a name that should not be there", headingTo("비밀").copy(revealMode = mode).pins.isEmpty())
+            assertFalse("$mode names no shops", trip.copy(revealMode = mode).showsPlaces)
+        }
+    }
+
+    @Test
+    fun `a trip that shows its places marks the one ahead`() {
+        val full = headingTo("성심당 본점").copy(revealMode = RevealMode.FULL)
+        val seq = full.steps.filterIsInstance<TripStep.Open>().single().seq
+        assertEquals(listOf(Pin(seq, "성심당 본점", 36.1, 127.1, visited = false, ahead = true)), full.pins)
+        assertTrue(full.showsPlaces)
+        assertTrue("not walked to yet", full.pins.walked().isEmpty())
+        assertNull("nor where the way begins", full.way)
+        assertTrue("no name came", headingTo(name = null).copy(revealMode = RevealMode.FULL).pins.isEmpty())
+    }
+
+    private fun headingTo(name: String?): TripPublic {
+        val ahead = trip.steps.filterIsInstance<TripStep.Open>().single().copy(lat = 36.1, lng = 127.1, name = name)
+        return trip.copy(steps = trip.steps.map { if (it.seq == ahead.seq) ahead else it })
     }
 
     @Test
@@ -67,7 +87,9 @@ class PinsTest {
         assertEquals(listOf(true, false, true), lines.ahead.map { it.onFoot })
         assertEquals(Spot(36.32771, 127.42733), lines.ahead.first().spots.first())
         assertNull(lines.dotted)
-        assertEquals("the end of the route gets no pin", listOf(1), now.pins.map { it.seq })
+        val secret = now.copy(revealMode = RevealMode.PARTIAL)
+        assertEquals("the end of the route gets no pin while it is a secret", listOf(1), secret.pins.map { it.seq })
+        assertEquals("nor does the route change", lines, secret.lines(mapOf(2 to route)))
 
         val fromHere = route.copy(legs = route.legs.takeLast(1))
         assertEquals("asked for, so it goes first", 1, now.lines(mapOf(2 to route), fromHere).ahead.size)

@@ -44,6 +44,7 @@ import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.map.KakaoMapView
 import com.taetaeso.mysterytrip.ui.map.lines
 import com.taetaeso.mysterytrip.ui.map.pins
+import com.taetaeso.mysterytrip.ui.map.showsPlaces
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.FrameButtons
 import com.taetaeso.mysterytrip.ui.parts.MainButton
@@ -159,7 +160,7 @@ private fun GuideMap(model: TripViewModel, trip: TripPublic, guide: Guide, modif
     ) {
         if (mysteryTripApp().hasMap && !broken) {
             // Shops near the end of the way would give a secret place away.
-            KakaoMapView(pins, lines, shopNames = guide.goal == Goal.TERMINAL, model.here, onBroken = { broken = true }, Modifier.fillMaxSize(), follow = true, facing = guide.facing)
+            KakaoMapView(pins, lines, shopNames = trip.showsPlaces || guide.goal == Goal.TERMINAL, model.here, onBroken = { broken = true }, Modifier.fillMaxSize(), follow = true, facing = guide.facing)
         } else {
             Text(
                 stringResource(R.string.map_failed),

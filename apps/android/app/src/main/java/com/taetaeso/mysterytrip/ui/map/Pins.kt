@@ -1,5 +1,6 @@
 package com.taetaeso.mysterytrip.ui.map
 
+import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.TripSummary
@@ -9,19 +10,28 @@ import kotlin.math.roundToInt
 
 /**
  * A place that may be on the map: its name is out already.
- * The step the traveller is heading to has a position as well, but never becomes a pin.
+ * @param ahead the traveller is on the way there. Only on a trip that shows its places from the start: on any other
+ * the open step has a position as well, but never becomes a pin
  */
-data class Pin(val seq: Int, val name: String, val lat: Double, val lng: Double, val visited: Boolean)
+data class Pin(val seq: Int, val name: String, val lat: Double, val lng: Double, val visited: Boolean, val ahead: Boolean = false)
+
+/** The trip shows its places from the start, so the map has nothing to give away. */
+val TripPublic.showsPlaces: Boolean get() = revealMode == RevealMode.FULL
 
 val TripPublic.pins: List<Pin>
-    get() = steps.filterIsInstance<TripStep.Revealed>()
-        .mapNotNull { pin(it.seq, it.name, it.lat, it.lng, visited = it.arrivedAt != null) }
+    get() = steps.mapNotNull {
+        when (it) {
+            is TripStep.Revealed -> pin(it.seq, it.name, it.lat, it.lng, visited = it.arrivedAt != null)
+            is TripStep.Open -> if (showsPlaces && it.name != null) pin(it.seq, it.name, it.lat, it.lng, visited = false)?.copy(ahead = true) else null
+            is TripStep.Locked -> null
+        }
+    }
 
 val TripSummary.pins: List<Pin>
     get() = steps.sortedBy { it.seq }
         .mapNotNull { pin(it.seq, it.name, it.lat, it.lng, visited = it.arrivedAt != null) }
 
-/** Which way to go, and nothing more: the end of it has no name and gets no mark on the map. */
+/** Which way to go, and nothing more: the end of it has no name here. */
 data class Way(val fromLat: Double, val fromLng: Double, val toLat: Double, val toLng: Double)
 
 /** From the last place visited to the one ahead. Null on the way to the first one, as nothing says where that begins. */
