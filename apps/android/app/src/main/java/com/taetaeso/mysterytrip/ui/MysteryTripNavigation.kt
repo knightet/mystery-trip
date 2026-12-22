@@ -17,6 +17,7 @@ import com.taetaeso.mysterytrip.data.TripDiary
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.CoursesScreen
 import com.taetaeso.mysterytrip.ui.generating.GeneratingScreen
+import com.taetaeso.mysterytrip.ui.home.BookingGuideScreen
 import com.taetaeso.mysterytrip.ui.home.HomeScreen
 import com.taetaeso.mysterytrip.ui.returning.ReturnScreen
 import com.taetaeso.mysterytrip.ui.start.StartScreen
@@ -30,6 +31,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object Home
 @Serializable data object Start
+@Serializable data object Booking
 @Serializable data object Generating
 @Serializable data object Courses
 @Serializable data class Trip(val code: String)
@@ -70,8 +72,12 @@ private fun Screens(diary: TripDiary, wayHome: String?, onWayHomeShown: () -> Un
                     onStart = { nav.navigate(Start) { launchSingleTop = true } },
                     onGoOn = { nav.openFromHome(Trip(it)) },
                     onRemember = { nav.openFromHome(Summary(it)) },
+                    onBooking = { nav.navigate(Booking) { launchSingleTop = true } },
                 )
             }
+        }
+        composable<Booking> {
+            SecretTheme(Night) { BookingGuideScreen(onBack = { nav.popBackStack() }) }
         }
         composable<Start> {
             SecretTheme(Night) { StartScreen(onBack = goHome, onNext = { nav.navigate(Generating) }) }
