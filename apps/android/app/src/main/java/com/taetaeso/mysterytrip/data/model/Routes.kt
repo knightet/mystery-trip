@@ -26,6 +26,13 @@ data class StepRoute(
 }
 
 /**
+ * Where the phone is, for the way from there to the open step. The server finds the way and forgets it.
+ * Not a data class, so that it cannot end up in a message by accident.
+ */
+@Serializable
+class StepRouteRequest(val lat: Double, val lng: Double)
+
+/**
  * Where the traveller starts: what they typed (at most [MAX_QUERY] letters), or where the phone is. Only one of
  * the two is sent. The server finds the way and forgets it.
  */
