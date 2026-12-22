@@ -30,6 +30,7 @@ from app.errors import ApiError
 from app.repo.places import PlaceRepo
 from app.repo.trips import ShareCodeTaken, StepRecord, TripRecord, TripRepo
 from app.services.bus_numbers import bus_numbers
+from app.services.cards import intercity_legs
 from app.services.photo import JudgeFn, Photo, judge
 from app.services.step_content import TagsFn, build_step_content
 from app.transit.route import RouteResult, RouteService
@@ -138,7 +139,12 @@ def _times(t: TripRecord) -> dict:
     return {"leave_last_place_by": _iso(t.leave_last_place_by), "return_alert_at": _iso(t.return_alert_at)}
 
 
-def serialize_trip(t: TripRecord) -> dict:
+def serialize_trip(t: TripRecord, legs: tuple[dict | None, dict | None] = (None, None)) -> dict:
+    """legs = (대전 → 지역 첫 구간, 귀가 구간) — _legs(deps, trip). 대전 시내 코스는 (None, None) (B9-4)."""
+    return {**_trip_fields(t), "outbound_bus": legs[0], "return_bus": legs[1]}
+
+
+def _trip_fields(t: TripRecord) -> dict:
     return {"share_code": t.share_code, "trip_date": t.trip_date.isoformat(), "reveal_mode": t.reveal_mode,
             "region": t.region, "status": t.status, "current_seq": t.current_seq, "stamps": t.stamps,
             "steps": [serialize_public_step(s, t.reveal_mode) for s in t.steps], **_times(t)}
@@ -156,6 +162,21 @@ def serialize_summary(t: TripRecord) -> dict:
 def trip_ref(code: str) -> str:
     """로그용 여행 표시. 공유 코드 원문은 로그에 남기지 않는다 (B10)."""
     return "trip#" + hashlib.sha256(code.strip().upper().encode()).hexdigest()[:8]
+
+
+def _legs(deps: TripDeps, trip: TripRecord, check: ValidationResult | None = None) -> tuple:
+    """B9-4: 대전 → 지역 첫 구간과 귀가 구간. 코스를 만들 때 저장한 검증 타임라인 + 그 지역 교통편에서
+    다시 계산한다 (trips 테이블에 칸을 늘리지 않음). 코스 기록이 없거나 대전 시내 코스면 (None, None)."""
+    from app.validator.loader import IN, OUT, pick_route
+
+    if check is None:
+        gen = deps.trips.generation(trip.generation_id) or {}
+        checks = gen.get("checks") or []
+        if trip.plan_index >= len(checks):
+            return None, None
+        check = ValidationResult.model_validate(checks[trip.plan_index])
+    routes = deps.places.transit_routes(trip.region)
+    return intercity_legs(check, pick_route(routes, OUT), pick_route(routes, IN))
 
 
 def _load(deps: TripDeps, code: str) -> TripRecord:
@@ -236,11 +257,12 @@ def create_trip(deps: TripDeps, generation_id: str, plan_index: int, reveal_mode
             continue
     else:
         raise ApiError("INTERNAL_ERROR", "share_code를 만들지 못함")
-    return {"share_code": trip.share_code, "trip": serialize_trip(trip)}
+    return {"share_code": trip.share_code, "trip": serialize_trip(trip, _legs(deps, trip, check))}
 
 
 def get_trip(deps: TripDeps, code: str) -> dict:
-    return serialize_trip(_load(deps, code))
+    trip = _load(deps, code)
+    return serialize_trip(trip, _legs(deps, trip))
 
 
 # ---------------------------------------------------------------- 도착
@@ -356,7 +378,7 @@ def advance(deps: TripDeps, code: str) -> dict:
                     s.planned_leave_at = s.planned_leave_at and s.planned_leave_at - early
     _open_next(trip, step, now)
     deps.trips.update(trip)
-    return serialize_trip(trip)
+    return serialize_trip(trip, _legs(deps, trip))
 
 
 def _origin(deps: TripDeps, trip: TripRecord, step: StepRecord) -> tuple[float, float] | None:
