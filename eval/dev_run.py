@@ -35,7 +35,7 @@ from agent_io import GenerateRequest  # noqa: E402
 from app.agent.llm import FakeLLMClient, LLMError, get_client, max_output_tokens  # noqa: E402
 from app.agent.pipeline import overlap_ratio, run_generation  # noqa: E402
 from app.agent.planner import food_category  # noqa: E402
-from app.agent.prompt import DEFAULT_PROMPT_VERSION, PROMPT_SETS, sunset_time  # noqa: E402
+from app.agent.prompt import DEFAULT_PROMPT_VERSION, PROMPT_SETS, prompt_set, sunset_time  # noqa: E402
 from app.clock import KST  # noqa: E402
 from app.config import load, rules  # noqa: E402
 from app.errors import MESSAGES  # noqa: E402
@@ -140,10 +140,16 @@ def final_failure_rules(failures: list[Any]) -> list[str]:
     return [r for r, _ in c.most_common()]
 
 
-def stay_out_of_range(plans: list[Any], intensity: str) -> int:
+def stay_out_of_range(plans: list[Any], intensity: str, short: dict[str, int] | None = None) -> int:
+    """머무는 시간이 규칙 밖인 곳 수. short(장소 → 후보의 stay_min)를 주면 범위보다 짧은 장소는 그 값이어야 맞다 (v4)."""
     row = next(r for r in load("intensity.json")["intensities"] if r["code"] == intensity)
     low, high = row["stay_min_low"], row["stay_min_high"]
-    return sum(1 for p in plans for s in p.stops if not low <= s.stay_min <= high)
+
+    def fits(s: Any) -> bool:
+        own = (short or {}).get(s.place_id)
+        return s.stay_min == own if own is not None and own < low else low <= s.stay_min <= high
+
+    return sum(1 for p in plans for s in p.stops if not fits(s))
 
 
 def food_heavy_plans(plans: list[Any], cands: dict[str, Any]) -> int:
@@ -231,7 +237,11 @@ def make_row(
         "model": log.model,
         "seed": log.seed,
         "sunset": sunset,
-        "stay_out_of_range": stay_out_of_range(plans, case["intensity"]),
+        "stay_out_of_range": stay_out_of_range(
+            plans,
+            case["intensity"],
+            {i: c.stay_min for i, c in cands.items()} if prompt_set(log.prompt_version).keeps_short_stay else None,
+        ),
         "food_2plus_plans": food_heavy_plans(plans, cands),
         "same_last_max": same_last_group(plans),
         "night_before_sunset": wrong_night,

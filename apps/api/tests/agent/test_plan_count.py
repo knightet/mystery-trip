@@ -117,9 +117,10 @@ def test_failure_reason_counts_against_requested_number(request_normal, region_c
 
 
 def test_prompt_has_no_fixed_three_wording():
+    from app.agent.prompt import prompt_set
     from app.paths import PROMPTS_DIR
 
-    for name in ("course_planner_system.v3.md", "card_text.v1.md"):
+    for name in (prompt_set().planner_file, "card_text.v1.md"):
         text = (PROMPTS_DIR / name).read_text(encoding="utf-8")
         assert "세 코스" not in text and "3장" not in text, name
 
