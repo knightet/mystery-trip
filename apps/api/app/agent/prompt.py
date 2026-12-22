@@ -50,6 +50,7 @@ class PromptSet:
     replan_file: str
     replan_version: str
     candidate_fields: frozenset[str]
+    keeps_short_stay: bool = False  # 강도의 범위보다 짧은 장소는 후보의 stay_min을 그대로 쓰게 한다
 
 
 # 버전 이름은 여기서만 정한다. v3부터는 후보에 좌표(lat, lng)를 같이 보낸다 (가까운 곳끼리 묶게 하려고).
@@ -65,9 +66,17 @@ PROMPT_SETS: dict[str, PromptSet] = {
         "v2",
         frozenset(CANDIDATE_FIELDS | {"lat", "lng"}),
     ),
+    "v4": PromptSet(
+        "v4",
+        "course_planner_system.v4.md",
+        "course_replan.v3.md",
+        "v3",
+        frozenset(CANDIDATE_FIELDS | {"lat", "lng"}),
+        keeps_short_stay=True,
+    ),
 }
 # 서버가 쓰는 기본 버전. 바꿀 때는 여기 한 곳만 고친다.
-DEFAULT_PROMPT_VERSION = "v3"
+DEFAULT_PROMPT_VERSION = "v4"
 
 
 def prompt_set(version: str | None = None) -> PromptSet:

@@ -84,6 +84,16 @@ def test_stay_range_comes_from_intensity_json(dev_run):
     assert dev_run.stay_out_of_range(plans, "NORMAL") == 3
 
 
+def test_short_places_have_to_keep_their_own_stay(dev_run):
+    row = next(r for r in load("intensity.json")["intensities"] if r["code"] == "NORMAL")
+    low, high = row["stay_min_low"], row["stay_min_high"]
+    own = {"bridge": low - 20, "museum": high + 60}
+    right = [_plan("bridge", stay=low - 20), _plan("museum", stay=high)]
+    wrong = [_plan("bridge", stay=low), _plan("bridge", stay=low - 30), _plan("museum", stay=high + 60)]
+    assert dev_run.stay_out_of_range(right, "NORMAL", own) == 0
+    assert dev_run.stay_out_of_range(wrong, "NORMAL", own) == 3
+
+
 def test_food_heavy_plans_counts_two_or_more(dev_run, region_candidates):
     from app.agent.planner import food_category
 
@@ -255,6 +265,21 @@ def test_candidate_fields_per_version(request_normal, region_candidates):
     assert v3.unresolved == []
 
 
+def test_v4_tells_both_prompts_to_keep_short_stays(request_normal, region_candidates):
+    low = next(r for r in load("intensity.json")["intensities"] if r["code"] == "NORMAL")["stay_min_low"]
+    rule = f"`stay_min`이 {low}보다 작은 장소"
+    v3 = render_prompts(request_normal, region_candidates, REGION, prompt_version="v3")
+    v4 = render_prompts(request_normal, region_candidates, REGION, prompt_version="v4")
+    assert rule in v4.system and rule not in v3.system and v4.unresolved == []
+    assert v4.user == v3.user  # 보내는 후보와 조건은 같다
+
+    failed = _plan(*[c.place_id for c in region_candidates[:COUNT]])
+    res = ValidationResult.model_construct(passed=False, failures=[])
+    client = FakeLLMClient(responses=["JSON 아님"] * 3)
+    out = replan_plan(request_normal, region_candidates, failed, res, [], client=client, prompt_version="v4")
+    assert rule in client.calls[0]["system"] and out.unresolved == []
+
+
 def test_replan_v2_has_stay_range_and_no_unresolved(request_normal, region_candidates):
     failed = _plan(*[c.place_id for c in region_candidates[:COUNT]])
     res = ValidationResult.model_construct(passed=False, failures=[])
@@ -321,8 +346,8 @@ def test_timetable_text_handles_missing_timeline(region_candidates):
     assert timetable_text(empty, {}) == "(시간표 없음)"
 
 
-def test_planner_v3_has_late_start_rule_without_hardcoded_hours():
-    text = (PROMPTS_DIR / "course_planner_system.v3.md").read_text(encoding="utf-8")
+def test_planner_has_late_start_rule_without_hardcoded_hours():
+    text = (PROMPTS_DIR / prompt_set().planner_file).read_text(encoding="utf-8")
     assert "always_open: true" in text and "출발이 점심 시간대({{lunch_start}}~{{lunch_end}}) 이후" in text
     assert "야경" in text and text.count("서로 다르게") >= 1
 

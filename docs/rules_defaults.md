@@ -73,7 +73,7 @@
 | llm_transport_retries | 1 | 네트워크·시간 초과 재시도. max_retries(형식 오류·검사 실패 재요청)와 별개 |
 | sunset_by_month | 11월 17:35, 12월 17:20, 1월 17:30, 2월 17:55 | 대전 좌표, 각 월 1일(월초) 기준. 1월 값은 월초 기준이라 1월 말은 17:50쯤. 12·1월은 임소영 확정, 11·2월은 KASI 일출몰 계산식으로 확인(2026-12-21, 대전, 월초) |
 | sunset_default | "17:30" | 없는 달에 쓰는 값. 1월 값과 같은 17:30, 임소영 확정 12/21 |
-| intensity.json stay_min_low/high | HARD 45/60, NORMAL 60/75, RELAXED 75/105 | 장소당 머무는 시간(분) |
+| intensity.json stay_min_low/high | HARD 45/60, NORMAL 60/75, RELAXED 75/105 | 장소당 머무는 시간(분). 장소의 stay_min이 low보다 짧으면 그 값을 그대로 쓴다 (프롬프트 v4) |
 
 ## 12/22 추가 (카드 글·태그·사진 규칙 숫자, 코드에 있던 값을 옮김)
 

@@ -10,6 +10,7 @@ from datetime import date, timedelta
 import pytest
 
 from app.agent.llm import FakeLLMClient
+from app.agent.prompt import DEFAULT_PROMPT_VERSION
 from app.paths import REPO_ROOT
 from tests.agent.conftest import answer, disjoint_plans
 from tests.agent.fake_tools import FakeTools
@@ -437,7 +438,7 @@ def test_main_fake_mode_runs_to_the_end_without_real_llm(run_mod, monkeypatch, t
     assert run_mod.main(["--case", "ho05", "--case", "ho06"]) == 0
     text = (tmp_path / "report.md").read_text(encoding="utf-8")
     assert "가짜 LLM 결과, 발표에 쓰지 않음" in text and "ho05" in text and "ho06" in text
-    saved = list(tmp_path.glob("run_cases_v3_fake_*.json"))
+    saved = list(tmp_path.glob(f"run_cases_{DEFAULT_PROMPT_VERSION}_fake_*.json"))
     assert len(saved) == 1 and json.loads(saved[0].read_text(encoding="utf-8"))["meta"]["complete"] is False
 
 
