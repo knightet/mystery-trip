@@ -31,6 +31,14 @@
     <string name="last_ride_show">보기</string>
     <string name="stamps">도장 %1$d개</string>
     <string name="back">뒤로</string>
+    <string name="home">시작 화면으로</string>
+    <string name="past_hint">화면을 오른쪽으로 밀면 지난 장소를 다시 볼 수 있어요</string>
+    <string name="past_seq">%1$d번째 장소</string>
+    <string name="past_arrived">%1$s 도착</string>
+    <string name="past_skipped">들르지 않고 건너뛰었어요</string>
+    <string name="past_stamp">도장 받음</string>
+    <string name="past_note">남긴 기록</string>
+    <string name="past_back">지금 가는 곳으로</string>
     <string name="ok">확인</string>
     <string name="cancel">취소</string>
     <string name="try_again">다시 해 보기</string>

@@ -98,6 +98,7 @@ private fun Screens(diary: TripDiary, wayHome: String?, onWayHomeShown: () -> Un
                 onWayHome = { nav.navigate(Return(code)) { launchSingleTop = true } },
                 onFinished = { nav.openFromHome(Return(code)) },
                 onGone = { loseTrip(code) },
+                onHome = goHome,
             )
         }
         composable<Return> { entry ->
