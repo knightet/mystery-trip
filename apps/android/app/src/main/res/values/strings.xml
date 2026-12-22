@@ -225,4 +225,9 @@
     <string name="ride_leaves">%1$s %2$s 출발</string>
     <string name="ride_to">%1$s행</string>
     <string name="ride_arrives">%1$s 도착 예정</string>
+    <string name="course_book_ahead">미리 예매하면 좋아요</string>
+    <string name="book_ahead_title">표를 미리 사 두세요</string>
+    <string name="book_ahead_sites">기차·시외버스는 자리가 다 팔릴 수 있어요. 공식 예매처에서 사 둘 수 있어요</string>
+    <string name="book_ahead_counter">기차·시외버스는 자리가 다 팔릴 수 있어요. 터미널·역 매표소에서 미리 사 두세요</string>
+    <string name="book_ahead_home">돌아오는 표도 함께 사 두면 좋아요</string>
 </resources>
