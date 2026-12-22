@@ -1,4 +1,4 @@
-"""단계별 키워드 태그·미션 (prompts/tags_missions.v2.md, tags-missions 스킬, A6).
+"""단계별 키워드 태그·미션 (prompts/tags_missions.v3.md, tags-missions 스킬, A6).
 
 서버(app/services/step_content.py)가 부르는 함수는 하나다:
 
@@ -15,6 +15,8 @@
 
 흐름: 코스 전체를 LLM 호출 1번으로 처리 → 코드 검사(금지어·퀴즈 조건·게임 조건·언어·정답 노출)
 → 문제 있는 단계만 이유를 붙여 다시 요청 (최대 regen_max번). 모든 호출은 마감 안에 끝난다.
+추모 장소·무덤(is_quiet_place)은 조용한 미션 1개만 낸다: 게임 재료·게임 템플릿을 LLM에 주지 않고,
+그래도 게임이 오면 다시 묻지 않고 코드가 뺀다.
 LLM이 만든 퀴즈 정답은 쓰지 않는다. 정답은 장소 풀 재료의 값이고, 이 모듈은 LLM에 정답을 보내지도 않는다.
 """
 
@@ -47,8 +49,8 @@ from app.config import load, rules
 
 log = logging.getLogger(__name__)
 
-PROMPT_FILE = "tags_missions.v2.md"
-PROMPT_VERSION = "v2"
+PROMPT_FILE = "tags_missions.v3.md"
+PROMPT_VERSION = "v3"
 
 # 숫자는 rules.json에만 있다. 여기에는 읽을 키 이름만 둔다.
 TAGS_LIMIT_KEYS = (
@@ -75,9 +77,19 @@ CATEGORY_TEMPLATES: dict[str, list[dict[str, str]]] = {
     "전시·예술": [{"type": "기록", "template": "마음에 드는 작품 제목 적기"}],
     "자연·풍경": [{"type": "사진", "template": "가장 마음에 드는 풍경 한 장"}],
     "쉼·힐링": [{"type": "기록", "template": "10분 머물며 한 줄 적기"}],
-    "액티비티": [{"type": "기록", "template": "결과를 한 줄로 적기"}],
+    "액티비티": [{"type": "기록", "template": "여기서 해 본 것 중 가장 재미있었던 것을 한 줄로 적기"}],
     "맛집·카페": [{"type": "사진", "template": "고른 음식 한 장"}],
 }
+# 추모 장소·무덤에 주는 템플릿. 장난스러운 포즈·큰 소리·겨루기·"재미있었던 것"이 없다.
+QUIET_TEMPLATES = [
+    {"type": "사진", "template": "기념물이나 풍경을 조용히 한 장 (사람 얼굴 없이)"},
+    {"type": "기록", "template": "10분 머물며 떠오른 생각을 한 줄로 적기"},
+]
+# 뜻이 분명한 낱말만 쓴다. "묘" 한 글자는 다른 말에 걸려서 쓰지 않는다.
+# 이름·태그 재료에서 찾는 낱말. 왕릉·고분·무덤·의총은 이야기 글에 "근처 무령왕릉" 꼴로
+# 스치듯 나오므로 이야기에서는 찾지 않는다.
+QUIET_NAME_WORDS = ("추모", "희생", "학살", "순교", "현충", "왕릉", "고분", "무덤", "의총", "위령")
+QUIET_STORY_WORDS = ("추모", "희생", "학살", "순교", "현충", "위령")
 GAME_TEMPLATES = [
     "가위바위보에서 진 사람이 정한 포즈로 사진 찍기",
     "주변에서 가장 오래돼 보이는 것을 먼저 찾은 사람이 이기기",
@@ -174,7 +186,14 @@ def photo_text(step: StepMaterial) -> str | None:
     return material_text(photos[0].prompt_material) if len(photos) == 1 else None
 
 
-def _step_for_llm(step: StepMaterial, party: int, lang: str) -> dict[str, Any]:
+def is_quiet_place(step: StepMaterial, names: list[str] | None = None) -> bool:
+    """추모 장소·무덤인가. StepMaterial에는 이름이 없어서
+    forbidden[seq]의 이름(names), tag_material, story에서 낱말로 찾는다."""
+    head = " ".join([*(names or []), step.tag_material or ""])
+    return any(w in head for w in QUIET_NAME_WORDS) or any(w in (step.story or "") for w in QUIET_STORY_WORDS)
+
+
+def _step_for_llm(step: StepMaterial, party: int, lang: str, quiet: bool = False) -> dict[str, Any]:
     """LLM에 보낼 한 단계. 정답·place_id는 보내지 않는다. 쓰면 안 되는 미션 재료는 뺀다."""
     quiz = quiz_text(step, lang)
     missions = []
@@ -182,10 +201,12 @@ def _step_for_llm(step: StepMaterial, party: int, lang: str) -> dict[str, Any]:
         if m.type == QUIZ_TYPE:
             if quiz is None or material_text(m.prompt_material) != quiz:
                 continue
-        if m.type == GAME_TYPE and party < 2:
+        if m.type == GAME_TYPE and (party < 2 or quiet):
             continue
         missions.append({"type": m.type, "prompt_material": material_text(m.prompt_material)})
     row: dict[str, Any] = {"seq": step.seq, "categories": step.categories, "quiz_allowed": quiz is not None}
+    if quiet:
+        row["quiet"] = True
     if step.tag_material:
         row["tag_material"] = step.tag_material
     if step.story:
@@ -194,10 +215,17 @@ def _step_for_llm(step: StepMaterial, party: int, lang: str) -> dict[str, Any]:
     return row
 
 
-def _templates_for(steps: list[StepMaterial], party: int) -> dict[str, Any]:
-    cats = {c for s in steps for c in s.categories}
+def _templates_for(
+    steps: list[StepMaterial], party: int, quiet: Mapping[int, bool] | None = None
+) -> dict[str, Any]:
+    """quiet 단계는 카테고리 템플릿과 게임 템플릿을 받지 않고 QUIET_TEMPLATES만 받는다."""
+    quiet = quiet or {}
+    loud = [s for s in steps if not quiet.get(s.seq)]
+    cats = {c for s in loud for c in s.categories}
     out: dict[str, Any] = {c: CATEGORY_TEMPLATES[c] for c in CATEGORY_TEMPLATES if c in cats}
-    if party >= 2:
+    if len(loud) < len(steps):
+        out["quiet"] = QUIET_TEMPLATES
+    if party >= 2 and loud:
         out[GAME_TYPE] = GAME_TEMPLATES
     return out
 
@@ -377,6 +405,7 @@ def _make(
     per_request = 1 + int(rules()["llm_transport_retries"])
     base = _base_banned()
     banned = {s.seq: _banned_for((forbidden or {}).get(s.seq), base) for s in steps}
+    quiet = {s.seq: is_quiet_place(s, (forbidden or {}).get(s.seq)) for s in steps}
     by_seq = {s.seq: s for s in steps}
 
     system_tpl, user_tpl = load_templates(PROMPT_FILE)
@@ -396,8 +425,8 @@ def _make(
             "tag_max_len": str(int(lim["tag_len_en" if lang == "en" else "tag_len_ko"])),
             "lang": lang,
             "party_total": str(party),
-            "templates_json": _dumps(_templates_for(todo, party)),
-            "steps_json": _dumps([_step_for_llm(s, party, lang) for s in todo]),
+            "templates_json": _dumps(_templates_for(todo, party, quiet)),
+            "steps_json": _dumps([_step_for_llm(s, party, lang, quiet[s.seq]) for s in todo]),
             "forbidden_words": _forbidden_text(todo, forbidden),
         }
         system, user = fill(system_tpl, values), fill(user_tpl, values)
@@ -429,6 +458,8 @@ def _make(
             if got is None:
                 notes[seq] = [f"seq {seq}: 이 장소의 답이 없다"]
                 continue
+            if quiet[seq]:  # 게임이 와도 다시 묻지 않고 뺀다
+                got = got.model_copy(update={"missions": [m for m in got.missions if m.type != GAME_TYPE]})
             tags, problems = check_step(got, step, party, lang, banned[seq], lim)
             if problems:
                 notes[seq] = problems
