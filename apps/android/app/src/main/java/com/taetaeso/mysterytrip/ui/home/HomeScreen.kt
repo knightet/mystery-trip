@@ -51,7 +51,7 @@ import com.taetaeso.mysterytrip.ui.trip.heading
 import java.time.LocalDate
 
 /**
- * Where the app opens: what it is about, the way into a trip, and the trips that are over.
+ * Where the app opens: the language, what it is about, the way into a trip, and the trips that are over.
  * There is one trip at a time, so while one is going on it takes the place of the button for a new one.
  *
  * @param onGoOn with the code of the trip going on
@@ -71,6 +71,7 @@ fun HomeScreen(onStart: () -> Unit, onGoOn: (String) -> Unit, onRemember: (Strin
             .padding(horizontal = 18.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        LanguageSwitch(Modifier.align(Alignment.End))
         Welcome()
         if (code == null) {
             MainButton(
