@@ -24,7 +24,9 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.DepartureRoute
 import com.taetaeso.mysterytrip.data.model.DepartureRouteRequest
 import com.taetaeso.mysterytrip.data.model.inSeoul
+import com.taetaeso.mysterytrip.ui.guide.Goal
 import com.taetaeso.mysterytrip.ui.parts.FailureText
+import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.terminal
@@ -40,7 +42,9 @@ fun DepartureCard(model: TripViewModel) {
     // Kept by nothing but this screen, on purpose.
     var words by remember { mutableStateOf("") }
     val here = rememberLocate { model.findDeparture(DepartureRouteRequest.here(it.lat, it.lng)) }
-    val busy = model.findingDeparture || here.locating
+    val start = rememberLocate { model.startGuide(Goal.TERMINAL, it) }
+    val locating = here.locating || start.locating
+    val busy = model.findingDeparture || locating
     val typed = { if (!busy && words.isNotBlank()) model.findDeparture(DepartureRouteRequest.typed(words)) }
 
     PlainCard {
@@ -62,10 +66,14 @@ fun DepartureCard(model: TripViewModel) {
             SideButton(stringResource(R.string.departure_find), typed, Modifier.weight(1f), enabled = !busy && words.isNotBlank())
             SideButton(stringResource(R.string.departure_here), here.ask, Modifier.weight(1f), enabled = !busy)
         }
+        // Without a ride out of Daejeon the way leads to the first place, and the card below has a button for that.
+        if (model.trip?.outboundBus != null) {
+            MainButton(stringResource(R.string.guide_start_terminal), start.ask, Modifier.fillMaxWidth(), enabled = !busy, note = stringResource(R.string.guide_start_note))
+        }
         when {
-            here.locating -> Note(stringResource(R.string.departure_locating))
+            locating -> Note(stringResource(R.string.departure_locating))
             model.findingDeparture -> Note(stringResource(R.string.departure_finding))
-            here.lost -> Note(stringResource(R.string.departure_lost), warning = true)
+            here.lost || start.lost -> Note(stringResource(R.string.departure_lost), warning = true)
         }
         FailureText(model.departureFailure)
         model.departure?.let { Way(it) }

@@ -36,6 +36,7 @@ import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
+import com.taetaeso.mysterytrip.ui.guide.GuideScreen
 import com.taetaeso.mysterytrip.ui.map.PlaceMap
 import com.taetaeso.mysterytrip.ui.map.lines
 import com.taetaeso.mysterytrip.ui.map.pins
@@ -68,12 +69,14 @@ fun TripScreen(code: String, onWayHome: () -> Unit, onFinished: () -> Unit, onGo
     val model = viewModel { TripViewModel(app.tripApi, app.diary, app.returnAlert, app.catalog.arrivalRadius, code) }
     val trip = model.trip
     val place = model.place
+    val guide = model.guide
 
     val finished = trip?.status == TripStatus.FINISHED && place == null
     LaunchedEffect(finished) { if (finished) onFinished() }
 
     when {
         trip == null -> SecretTheme(Night) { WaitingScreen(model.failure, onRetry = model::load, onGone = onGone) }
+        guide != null -> SecretTheme(Night) { GuideScreen(model, trip, guide) }
         place == null -> SecretTheme(Night) { OnTheWay(model, trip, onWayHome, onHome) }
         else -> Box {
             SecretTheme(Day, darkTop = true) { PlacePage(model, trip, place, onWayHome) }

@@ -60,7 +60,11 @@ import com.taetaeso.mysterytrip.ui.theme.WhereIAm
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-/** The only file that talks to the Kakao SDK. Compose it only after the SDK has started. */
+/**
+ * The only file that talks to the Kakao SDK. Compose it only after the SDK has started.
+ *
+ * @param follow keeps [here] in the middle, close up, until the traveller moves the map
+ */
 @Composable
 internal fun KakaoMapView(
     pins: List<Pin>,
@@ -69,6 +73,7 @@ internal fun KakaoMapView(
     here: Position?,
     onBroken: () -> Unit,
     modifier: Modifier = Modifier,
+    follow: Boolean = false,
 ) {
     val context = LocalContext.current
     val colors = SecretTheme.colors
@@ -78,6 +83,7 @@ internal fun KakaoMapView(
     var size by remember { mutableStateOf(IntSize.Zero) }
     // Whoever looks around on the map is not to be pulled back by a change of its size.
     var lookingAround by remember { mutableStateOf(false) }
+    val led = here.takeIf { follow }
 
     val view = remember {
         MapView(context).apply {
@@ -91,8 +97,8 @@ internal fun KakaoMapView(
                 },
                 object : KakaoMapReadyCallback() {
                     // Without these the map opens over Seoul first.
-                    override fun getPosition(): LatLng = seen(pins, lines).first().position()
-                    override fun getZoomLevel(): Int = CLOSE
+                    override fun getPosition(): LatLng = led?.let { LatLng.from(it.lat, it.lng) } ?: seen(pins, lines).first().position()
+                    override fun getZoomLevel(): Int = if (led == null) CLOSE else ON_FOOT
 
                     override fun onMapReady(ready: KakaoMap) {
                         ready.isPoiClickable = false
@@ -116,11 +122,17 @@ internal fun KakaoMapView(
     LaunchedEffect(map, pins, lines) {
         lookingAround = false
         map?.show(pins, lines, context, colors)
+        if (led == null) map?.showAll(pins, lines, context)
     }
     LaunchedEffect(map, here) { map?.showMe(here, context) }
     LaunchedEffect(size) {
         delay(SETTLED) // it is still being pulled larger or smaller
-        if (!lookingAround) map?.showAll(pins, lines, context)
+        if (!lookingAround && led == null) map?.showAll(pins, lines, context)
+    }
+    LaunchedEffect(map, led, lookingAround) {
+        if (led != null && !lookingAround) {
+            map?.moveCamera(CameraUpdateFactory.newCenterPosition(LatLng.from(led.lat, led.lng), ON_FOOT), CameraAnimation.from(GLIDE))
+        }
     }
     Box(modifier) {
         AndroidView(
@@ -142,7 +154,8 @@ internal fun KakaoMapView(
             MapButton(R.drawable.ic_plus, stringResource(R.string.map_closer)) { look(CameraUpdateFactory.zoomIn()) }
             MapButton(R.drawable.ic_minus, stringResource(R.string.map_farther)) { look(CameraUpdateFactory.zoomOut()) }
             if (lookingAround) {
-                MapButton(R.drawable.ic_whole, stringResource(R.string.map_whole)) {
+                if (follow) MapButton(R.drawable.ic_here, stringResource(R.string.map_follow)) { lookingAround = false }
+                else MapButton(R.drawable.ic_whole, stringResource(R.string.map_whole)) {
                     lookingAround = false
                     map?.showAll(pins, lines, context)
                 }
@@ -169,6 +182,7 @@ private fun MapButton(@DrawableRes icon: Int, name: String, onClick: () -> Unit)
 }
 
 private const val CLOSE = 15
+private const val ON_FOOT = 17
 private const val PIN_DP = 30
 private const val ME_DP = 20
 private const val ME = "me"
@@ -218,7 +232,6 @@ private fun KakaoMap.show(pins: List<Pin>, lines: Lines, context: Context, color
             addLabel(LabelOptions.from(pin.position()).setStyles(LabelStyles.from(style)).setClickable(false))
         }
     }
-    showAll(pins, lines, context)
 }
 
 /** The dot moves on its own layer, so that neither the pins nor the camera stir. */
