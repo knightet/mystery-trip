@@ -4,7 +4,8 @@ build_tools → 파이프라인 run_generation(request, tools, deadline_sec=남�
 → 통과한 코스를 서버가 한 번 더 검증
 → 모자라면 예시 코스(fallback_ready) 중 그날 통과하는 것으로 채움 (fallback=true)
 모자 3개의 지역은 card_regions가 정한다 (모두 같음 / 2개 같고 1개 다름 / 모두 다름, 12/22 기본안 변경).
-→ 같은 지역 묶음마다 위를 한 번씩. 묶음이 모자라면 아직 안 쓴 다음 지역으로 그 묶음을 다시 (시간 안에서)
+→ 같은 지역 묶음마다 위를 한 번씩, 묶음들은 동시에. 묶음이 모자라면 아직 안 쓴 다음 지역으로
+  그 묶음을 다시 (시간 안에서). 파이프라인이 plan_count를 받으면 묶음에 필요한 코스 수를 넘긴다.
 → serialize_card → generations 기록.
 예시 코스 대체는 여기서만 한다 (파이프라인 A4는 하지 않는다, contract_draft 4-6).
 AI 파이프라인(generate_courses)은 같은 모듈의 run_generation()으로 부른다.
@@ -14,6 +15,7 @@ AI 파이프라인(generate_courses)은 같은 모듈의 run_generation()으로 
 
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import os
@@ -26,7 +28,7 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from agent_io import GenerateRequest, PlanDraft, PlanResult, PlanStop, ValidationResult
+from agent_io import GenerateRequest, PlanDraft, PlanResult, PlanStop
 
 from app import config
 from app.candidates import NoRegionAvailable, card_regions, region_order
@@ -110,17 +112,28 @@ def load_pipeline() -> tuple[Pipeline, str]:
         return stub_generate_courses, "stub"
 
 
-def _call_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools, remaining: float):
+def _accepts(fn: Callable, name: str) -> bool:
+    try:
+        params = inspect.signature(fn).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(p.name == name or p.kind is inspect.Parameter.VAR_KEYWORD for p in params)
+
+
+def _call_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools, remaining: float,
+                   need: int = CARD_COUNT):
     """AI 파이프라인이면 같은 모듈의 run_generation(로그·시간 제한 포함)을 부르고, 아니면 그대로 부른다.
 
     run_generation은 GenerationRun(result, log)을 돌려준다. 남은 시간을 deadline_sec로 넘겨
-    파이프라인이 시간 안에 끝날 라운드만 돌게 한다.
+    파이프라인이 시간 안에 끝날 라운드만 돌게 한다. run_generation이 plan_count를 받으면
+    그 지역에 필요한 코스 수(need)를 넘긴다 (A '필요한 개수만 만들기').
     """
     if deps.pipeline_name == "agent":
         module = sys.modules.get(getattr(deps.pipeline, "__module__", "") or "")
         run = getattr(module, "run_generation", None)
         if run is not None:
-            return run(request, tools, deadline_sec=remaining)
+            extra = {"plan_count": need} if _accepts(run, "plan_count") else {}
+            return run(request, tools, deadline_sec=remaining, **extra)
     return deps.pipeline(request, tools)
 
 
@@ -144,11 +157,11 @@ def _check_request(request: GenerateRequest) -> None:
 
 
 def _run_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools,
-                  timeout: float) -> tuple[PlanResult, Any]:
+                  timeout: float, need: int = CARD_COUNT) -> tuple[PlanResult, Any]:
     """(PlanResult, 파이프라인 기록 또는 None). 시간 제한은 파이프라인에도 넘기고 여기서도 막는다."""
     remaining = max(timeout, 0.001)
     pool = ThreadPoolExecutor(max_workers=1)
-    fut = pool.submit(_call_pipeline, deps, request, tools, remaining)
+    fut = pool.submit(_call_pipeline, deps, request, tools, remaining, need)
     try:
         out = fut.result(timeout=remaining)
     except FutureTimeout:
@@ -196,6 +209,49 @@ def _dump(items) -> list:
     return [json.loads(x.model_dump_json()) for x in items]
 
 
+@dataclass
+class _Attempt:
+    """지역 묶음 하나를 한 지역에서 해 본 결과."""
+
+    region: str
+    tools: CourseTools | None = None
+    picked: list = field(default_factory=list)
+    fallback: bool = False
+    attempts: int = 1
+    glog: Any = None
+    ok: bool = False
+    timed_out: bool = False
+    short: str = ""
+
+
+def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str, need: int,
+                left: float, max_retries: int) -> _Attempt:
+    """한 지역에서 need개를 채워 본다: 파이프라인 → 서버 재검증 → 모자라면 예시 코스."""
+    out = _Attempt(region=region)
+    tools = build_tools(snap, request, region=region, travel=deps.travel)
+    out.tools = tools
+    try:
+        result, out.glog = _run_pipeline(deps, request, tools, left, need)
+    except FutureTimeout:
+        out.timed_out = True
+        return out
+    out.attempts = min(max(result.attempts, 1), max_retries)
+    got: set = set()  # 지역이 다르면 장소도 달라서 묶음끼리 겹칠 일은 없다
+    _pick(tools, result.plans, out.picked, got, limit=need)
+    if len(out.picked) < need:
+        examples = [
+            PlanDraft(region=ex.region, title=ex.title,
+                      stops=[PlanStop(place_id=s["place_id"], stay_min=s["stay_min"]) for s in ex.stops])
+            for ex in deps.examples.ready(tools.region)
+        ]
+        before = len(out.picked)
+        _pick(tools, examples, out.picked, got, limit=need)
+        out.fallback = len(out.picked) == need and len(out.picked) > before
+    out.ok = len(out.picked) == need
+    out.short = f"{tools.region} 통과 {len(out.picked)}/{need}개 (파이프라인 ok={result.ok})"
+    return out
+
+
 def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     t0 = time.monotonic()
     rules = config.rules()
@@ -223,56 +279,54 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     pattern, slots = card_regions(regions, request.seed, CARD_COUNT)
     log.info("모자 지역: %s %s", pattern, slots)
 
-    # 같은 지역끼리 묶어 지역마다 파이프라인을 한 번 부른다. 한 지역에서 필요한 수를 못 채우면
-    # 아직 안 쓴 다음 지역으로 그 묶음을 통째로 바꿔 해 본다 (모자 지역 경우가 유지된다)
+    # 같은 지역끼리 묶고, 묶음들을 동시에 부른다 (지역마다 차례로 부르면 60초를 넘길 수 있다).
+    # 한 지역에서 필요한 수를 못 채운 묶음은 아직 안 쓴 다음 지역으로 통째로 바꿔 다음 차례에
+    # 다시 해 본다 (모자 지역 경우가 유지된다). 다음 지역은 묶음 순서대로 나눠 줘서 seed가 같으면 같다.
     want = {r: slots.count(r) for r in dict.fromkeys(slots)}
     spare = [r for r in regions if r not in want]
+    current = {g: g for g in want}  # 묶음 원래 지역 → 지금 해 볼 지역
     done: dict[str, tuple[list, CourseTools]] = {}  # 묶음 원래 지역 → (통과 코스, tools)
-    seen: set = set()
+    pending = list(want)
     attempts, fallback, short, timed_out = 1, False, "", False
-    for group, n in want.items():
-        region = group
-        while True:
-            left = timeout - (time.monotonic() - t0)
-            if left <= 0:
-                timed_out = True
-                break
-            tools = build_tools(snap, request, region=region, travel=deps.travel)
-            row.setdefault("candidates", []).extend(c.place_id for c in tools.candidates.candidates)
-            try:
-                result, glog = _run_pipeline(deps, request, tools, left)
-            except FutureTimeout as e:
-                if not done:
-                    raise fail("GENERATION_TIMEOUT", f"{timeout}s", sec=int(timeout)) from e
-                timed_out = True
-                break
-            _record_log(row, glog)
-            attempts = max(attempts, min(max(result.attempts, 1), rules["max_retries"]))
-            picked: list[tuple[PlanDraft, ValidationResult]] = []
-            got = set(seen)
-            _pick(tools, result.plans, picked, got, limit=n)
-            if len(picked) < n:
-                examples = [
-                    PlanDraft(region=ex.region, title=ex.title,
-                              stops=[PlanStop(place_id=s["place_id"], stay_min=s["stay_min"])
-                                     for s in ex.stops])
-                    for ex in deps.examples.ready(tools.region)
-                ]
-                before = len(picked)
-                _pick(tools, examples, picked, got, limit=n)
-                if len(picked) == n and len(picked) > before:
-                    fallback = True
-            if len(picked) == n:
-                done[group] = (picked, tools)
-                seen = got
-                break
-            short = f"{tools.region} 통과 {len(picked)}/{n}개 (파이프라인 ok={result.ok})"
-            if not spare:
-                break
-            region = spare.pop(0)
-        if group not in done:
+    while pending:
+        left = timeout - (time.monotonic() - t0)
+        if left <= 0:
+            timed_out = True
             break
+        pool = ThreadPoolExecutor(max_workers=len(pending))
+        try:
+            futs = {g: pool.submit(_try_region, deps, request, snap, current[g], want[g], left,
+                                   rules["max_retries"]) for g in pending}
+            outs = {g: futs[g].result() for g in pending}
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+        retry, failed = [], False
+        for g in pending:  # 기록은 묶음 순서대로 (스레드가 끝난 순서와 상관없이 같게)
+            o = outs[g]
+            if o.tools is not None:
+                row.setdefault("candidates", []).extend(c.place_id for c in o.tools.candidates.candidates)
+            _record_log(row, o.glog)
+            if o.timed_out:
+                timed_out = failed = True
+                continue
+            attempts = max(attempts, o.attempts)
+            if o.ok:
+                done[g] = (o.picked, o.tools)
+                fallback = fallback or o.fallback
+                continue
+            short = o.short
+            if spare:
+                current[g] = spare.pop(0)
+                retry.append(g)
+            else:
+                failed = True
+        if failed:  # 한 묶음이라도 끝내 못 채우면 응답은 NO_COURSE라 더 해 볼 필요가 없다
+            break
+        pending = retry
     row["region"] = ",".join(dict.fromkeys(t.region for _, t in done.values())) or regions[0]
+    if timed_out and not done:
+        row.update(attempts=attempts, fallback=fallback)
+        raise fail("GENERATION_TIMEOUT", f"{timeout}s", sec=int(timeout))
     if len(done) < len(want):
         plans = [p for picked, _ in done.values() for p, _ in picked]
         checks = [c for picked, _ in done.values() for _, c in picked]
