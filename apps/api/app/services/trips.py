@@ -118,14 +118,15 @@ def _hide(text: str | None, words: list[str]) -> str | None:
     return text
 
 
-def serialize_route(s: StepRecord, r: RouteResult) -> dict:
-    """열린 단계 길 안내. 내리는 정류장 키는 없고, 정류장·노선 글자의 장소 이름은 ○로 가린다."""
+def serialize_route(s: StepRecord, r: RouteResult, reveal_mode: str | None = None) -> dict:
+    """열린 단계 길 안내. 내리는 정류장 키는 없고, 정류장·노선 글자의 장소 이름은 ○로 가린다.
+    FULL 여행은 장소 이름이 이미 보이므로(B9-3) 가리지 않는다 (12/22). 공개 방식을 모르면 가린다."""
     out = {"seq": s.seq, "available": r.available, "provider": r.provider, "attribution": r.attribution,
            "total_minutes": r.total_minutes, "fare": r.fare, "legs": []}
     if not r.available:
         out["reason"] = r.reason
         return out
-    words = _hide_words(s)
+    words = [] if reveal_mode == "FULL" else _hide_words(s)
     for leg in r.legs:
         d = {"mode": leg.mode, "minutes": leg.minutes, "distance_m": leg.distance_m,
              "path": [[round(lat, 6), round(lng, 6)] for lat, lng in leg.path]}
@@ -429,7 +430,7 @@ def step_route(deps: TripDeps, code: str, seq: int) -> dict:
         result = RouteResult.none("NO_KEY")
     else:
         result = deps.route.find(origin, (step.lat, step.lng))
-    return serialize_route(step, result)
+    return serialize_route(step, result, trip.reveal_mode)
 
 
 def summary(deps: TripDeps, code: str) -> dict:
