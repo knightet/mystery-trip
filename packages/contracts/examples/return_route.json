@@ -1,0 +1,66 @@
+{
+  "available": true,
+  "provider": "KAKAO",
+  "attribution": null,
+  "total_minutes": 31,
+  "fare": 1500,
+  "legs": [
+    {
+      "mode": "WALK",
+      "minutes": 3,
+      "distance_m": 180,
+      "path": [
+        [
+          36.3504,
+          127.4367
+        ],
+        [
+          36.35,
+          127.436
+        ]
+      ]
+    },
+    {
+      "mode": "BUS",
+      "minutes": 24,
+      "distance_m": 9800,
+      "path": [
+        [
+          36.35,
+          127.436
+        ],
+        [
+          36.346,
+          127.39
+        ],
+        [
+          36.3685,
+          127.3487
+        ]
+      ],
+      "line": "102",
+      "board_stop": "대전복합터미널",
+      "stops": 18,
+      "headway_min": 12
+    },
+    {
+      "mode": "WALK",
+      "minutes": 4,
+      "distance_m": 260,
+      "path": [
+        [
+          36.3685,
+          127.3487
+        ],
+        [
+          36.3691,
+          127.3463
+        ]
+      ]
+    }
+  ],
+  "dest_name": null,
+  "from_terminal": "대전복합터미널",
+  "depart_at": "2026-12-28T18:55:00+09:00",
+  "arrive_at": "2026-12-28T19:26:00+09:00"
+}

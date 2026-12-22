@@ -2,7 +2,7 @@ package com.taetaeso.mysterytrip.ui.guide
 
 import com.taetaeso.mysterytrip.location.Position
 
-/** Where a guide leads: to the first ride out of Daejeon, or to the open step, whose name it does not know. */
+/** Where a guide leads: to the first ride, or to the open step, whose name it does not know. */
 enum class Goal { TERMINAL, PLACE }
 
 /**

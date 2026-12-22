@@ -3,6 +3,7 @@ package com.taetaeso.mysterytrip.data
 import com.taetaeso.mysterytrip.data.model.ApiError
 import com.taetaeso.mysterytrip.data.model.ArriveRequest
 import com.taetaeso.mysterytrip.data.model.ArriveResponse
+import com.taetaeso.mysterytrip.data.model.BasePlaces
 import com.taetaeso.mysterytrip.data.model.DepartureRoute
 import com.taetaeso.mysterytrip.data.model.DepartureRouteRequest
 import com.taetaeso.mysterytrip.data.model.ContractJson
@@ -12,6 +13,7 @@ import com.taetaeso.mysterytrip.data.model.HealthResponse
 import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.RegionsResponse
+import com.taetaeso.mysterytrip.data.model.ReturnRoute
 import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.StepRouteRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
@@ -57,6 +59,7 @@ class RealTripApi(baseUrl: String) : TripApi {
 
     override suspend fun getHealth() = ask { getHealth() }
     override suspend fun listRegions() = ask { listRegions() }
+    override suspend fun findBasePlaces(request: DepartureRouteRequest) = ask { findBasePlaces(request) }
     override suspend fun generateCourses(request: GenerateRequest) = ask { generateCourses(request) }
     override suspend fun createTrip(request: TripCreateRequest) = ask { createTrip(request) }
     override suspend fun getTrip(code: String) = ask { getTrip(code) }
@@ -64,6 +67,7 @@ class RealTripApi(baseUrl: String) : TripApi {
     override suspend fun getStepRouteFromHere(code: String, seq: Int, request: StepRouteRequest) =
         ask { getStepRouteFromHere(code, seq, request) }
     override suspend fun getDepartureRoute(code: String, request: DepartureRouteRequest) = ask { getDepartureRoute(code, request) }
+    override suspend fun getReturnRoute(code: String, request: DepartureRouteRequest) = ask { getReturnRoute(code, request) }
     override suspend fun arriveStep(code: String, seq: Int, request: ArriveRequest) = ask { arriveStep(code, seq, request) }
 
     override suspend fun submitMission(code: String, seq: Int, request: MissionRequest, photo: ByteArray?) = ask {
@@ -105,6 +109,9 @@ class RealTripApi(baseUrl: String) : TripApi {
         @GET("regions")
         suspend fun listRegions(): RegionsResponse
 
+        @POST("base-places")
+        suspend fun findBasePlaces(@Body request: DepartureRouteRequest): BasePlaces
+
         @POST("courses/generate")
         suspend fun generateCourses(@Body request: GenerateRequest): GenerateResponse
 
@@ -123,6 +130,9 @@ class RealTripApi(baseUrl: String) : TripApi {
 
         @POST("trips/{code}/departure-route")
         suspend fun getDepartureRoute(@Path("code") code: String, @Body request: DepartureRouteRequest): DepartureRoute
+
+        @POST("trips/{code}/return-route")
+        suspend fun getReturnRoute(@Path("code") code: String, @Body request: DepartureRouteRequest): ReturnRoute
 
         @POST("trips/{code}/steps/{seq}/arrive")
         suspend fun arriveStep(@Path("code") code: String, @Path("seq") seq: Int, @Body request: ArriveRequest): ArriveResponse

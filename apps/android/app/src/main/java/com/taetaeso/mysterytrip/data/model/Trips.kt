@@ -40,11 +40,25 @@ data class TripPublic(
     val stamps: Int,
     @SerialName("leave_last_place_by") val leaveLastPlaceBy: ServerTime,
     @SerialName("return_alert_at") val returnAlertAt: ServerTime,
-    /** The ride out of Daejeon that starts the trip. None for a trip inside Daejeon. */
+    /** The first ride, away from where the trip starts. None for a trip that stays in that region. */
     @SerialName("outbound_bus") val outboundBus: OutboundBus? = null,
-    /** The ride back to Daejeon. None for a trip inside Daejeon. */
+    /** The ride away from the region of the trip. None for a trip that ends in that region. */
     @SerialName("return_bus") val returnBus: ReturnBus? = null,
-)
+    @SerialName("outbound_rides") val outboundRides: List<Ride>? = null,
+    @SerialName("return_rides") val returnRides: List<Ride>? = null,
+    @SerialName("start_region") val startRegion: String = "대전",
+    @SerialName("end_region") val endRegion: String = "대전",
+) {
+    /** Every ride before the first place, in order. An older server told only the first one. */
+    val ridesOut: List<Ride>
+        get() = outboundRides
+            ?: listOfNotNull(outboundBus?.run { Ride(mode, fromTerminal, toTerminal, departAt, arriveAt, fare) })
+
+    /** Every ride after the last place, in order. */
+    val ridesHome: List<Ride>
+        get() = returnRides
+            ?: listOfNotNull(returnBus?.run { Ride(mode, fromTerminal, toTerminal, plannedDepartAt, null, fare) })
+}
 
 /**
  * The ride home: the one the trip is planned around. Leaving the last place by [TripPublic.leaveLastPlaceBy] still makes it.

@@ -2,6 +2,8 @@ package com.taetaeso.mysterytrip.ui.trip
 
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.alert.ReturnAlert
+import com.taetaeso.mysterytrip.data.Base
+import com.taetaeso.mysterytrip.data.BaseMemory
 import com.taetaeso.mysterytrip.data.Contracts
 import com.taetaeso.mysterytrip.data.FakeTripApi
 import com.taetaeso.mysterytrip.data.MemoryStore
@@ -10,10 +12,13 @@ import com.taetaeso.mysterytrip.data.TripDiary
 import com.taetaeso.mysterytrip.data.model.ContractJson
 import com.taetaeso.mysterytrip.data.model.DepartureRoute
 import com.taetaeso.mysterytrip.data.model.DepartureRouteRequest
+import com.taetaeso.mysterytrip.data.model.MapPoint
 import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.inSeoul
+import com.taetaeso.mysterytrip.location.Position
+import com.taetaeso.mysterytrip.ui.guide.Goal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -45,13 +50,13 @@ class DepartureTest {
 
     private val server = Server()
 
-    private suspend fun depart(): TripViewModel {
+    private suspend fun depart(bases: (String) -> BaseMemory = { BaseMemory() }): TripViewModel {
         val code = server.createTrip(TripCreateRequest("any", 0, RevealMode.PARTIAL)).shareCode
         val alert = object : ReturnAlert {
             override fun watch(trip: TripPublic) = Unit
             override fun forget() = Unit
         }
-        return TripViewModel(server, TripDiary(MemoryStore(TripDiary.Page())), alert, 100, code)
+        return TripViewModel(server, TripDiary(MemoryStore(TripDiary.Page())), alert, 100, code, bases = bases(code))
     }
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -86,6 +91,44 @@ class DepartureTest {
         assertFalse(way.available)
         assertEquals(R.string.departure_too_far, way.reasonText())
         assertTrue(way.legs.isEmpty())
+    }
+
+    private val home = Base("대전", "집", MapPoint(36.37, 127.35))
+
+    @Test
+    fun `the way from the chosen start is there without asking`() = runTest {
+        val model = depart { code -> BaseMemory().apply { keep(code, start = home) } }
+        assertEquals(listOf(DepartureRouteRequest.here(36.37, 127.35)), server.asked)
+        assertTrue(model.departure!!.available)
+    }
+
+    @Test
+    fun `without a chosen spot nothing is asked until one is chosen`() = runTest {
+        val model = depart()
+        assertTrue(server.asked.isEmpty())
+        model.startFrom(home)
+        assertEquals(1, server.asked.size)
+        assertEquals("집", model.start?.name)
+        assertTrue(model.departure!!.available)
+    }
+
+    @Test
+    fun `being led from elsewhere leaves the way from the start alone`() = runTest {
+        val model = depart { code -> BaseMemory().apply { keep(code, start = home) } }
+        val before = model.departure
+        model.startGuide(Goal.TERMINAL, Position(36.33, 127.43, 5f))
+        assertEquals(2, server.asked.size)
+        assertTrue(before === model.departure)
+        assertTrue(model.guide != null)
+    }
+
+    @Test
+    fun `the stage follows the rides`() {
+        assertEquals("nothing to ride", 0, stageAt(emptyList(), emptyList()))
+        assertEquals("not left yet", 0, stageAt(listOf(false, false), listOf(false, false)))
+        assertEquals("on the first", 1, stageAt(listOf(true, false), listOf(false, false)))
+        assertEquals("changing", 2, stageAt(listOf(true, false), listOf(true, false)))
+        assertEquals("all done", 3, stageAt(listOf(true, true), listOf(true, true)))
     }
 
     @Test

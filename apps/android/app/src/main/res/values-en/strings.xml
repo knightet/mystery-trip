@@ -56,7 +56,7 @@
     <!-- Home -->
     <string name="home_language">Language of the app</string>
     <string name="home_headline">A day out to who knows where</string>
-    <string name="home_note">Mystery day trips from Daejeon</string>
+    <string name="home_note">Mystery day trips, there and back in a day</string>
     <string name="home_start">Start a journey</string>
     <string name="home_start_note">Your day of mystery begins here</string>
     <string name="home_going_on">Journey under way</string>
@@ -68,7 +68,7 @@
     <string name="home_past">Past journeys</string>
     <string name="home_past_note">%1$s · places visited: %2$d</string>
     <string name="home_how">How it works</string>
-    <string name="home_how_1">Set only the people, budget and time</string>
+    <string name="home_how_1">Set only where you start, the people, budget and time</string>
     <string name="home_how_2">Pick one of three hats</string>
     <string name="home_how_3">Follow keywords to the next place</string>
     <string name="home_how_4">Arrive to reveal the place and its mission</string>
@@ -93,8 +93,8 @@
     <string name="date_tomorrow">Tomorrow</string>
     <string name="date_days_ahead">Days from now: %1$d</string>
     <string name="start_hours">Hours</string>
-    <string name="start_departure">Leave Daejeon</string>
-    <string name="start_return">Back in Daejeon</string>
+    <string name="start_departure">Start time</string>
+    <string name="start_return">Back by</string>
     <string name="problem_past">That time has already passed. Change the time or the date</string>
     <string name="problem_return">You need to come back after you leave</string>
     <string name="start_pace">Pace</string>
@@ -151,7 +151,6 @@
     <string name="route_title_here">The way from where you are</string>
     <string name="route_from_here">Directions from where I am</string>
     <string name="route_again">Search again from here</string>
-    <string name="route_here_note">Off the route? Press this. Your location is only used to find the way and is not stored</string>
     <string name="route_lost">Could not find where you are. Try again in a moment</string>
     <string name="route_too_far">The next stop is still far away. Try again once you are in the area</string>
     <string name="route_unavailable">No way found from where you are. Try again in a moment</string>
@@ -165,8 +164,6 @@
     <string name="route_stops">Stops: %1$d</string>
     <string name="route_headway">every %1$d min</string>
     <string name="guide_start">Start guidance</string>
-    <string name="guide_start_note">Follows you with directions on screen and aloud</string>
-    <string name="guide_start_terminal">Guide me from where I am</string>
     <string name="guide_restart">Start guidance again</string>
     <string name="guide_stop">End guidance</string>
     <string name="guide_left">turn left</string>
@@ -234,7 +231,7 @@
     <string name="return_headline_late">Time to head back</string>
     <string name="return_headline_early">There is still time</string>
     <string name="return_left">Stops not visited yet: %1$d</string>
-    <string name="return_leave_by">Leave the last stop by</string>
+    <string name="return_leave_by">Leave the last stop at the latest by</string>
     <string name="return_ride">Ride home leaves at</string>
     <string name="return_next">Finish the trip</string>
     <string name="return_ask_title">Finish the trip here?</string>
@@ -269,31 +266,19 @@
     <string name="booking_bustago">Bustago</string>
     <string name="booking_local">City buses, BRT and subway</string>
     <string name="booking_local_body">No booking. Tap a transport card as you get on</string>
-    <string name="ride_first">Take this ride first</string>
-    <string name="ride_home">Your ride home</string>
-    <string name="ride_leaves">%1$s from %2$s</string>
-    <string name="ride_to">to %1$s</string>
     <string name="ride_arrives">arrives %1$s</string>
     <string name="course_book_ahead">Best booked ahead</string>
-    <string name="book_ahead_title">Get your tickets ahead</string>
     <string name="book_ahead_sites">Trains and intercity buses can sell out. You can buy the ticket on an official site</string>
     <string name="book_ahead_counter">Trains and intercity buses can sell out. Buy the ticket at the terminal or station counter early</string>
     <string name="book_ahead_home">Getting the ticket home too is a good idea</string>
-    <string name="departure_title">Where do you start from?</string>
-    <string name="departure_note">Only starting points in Daejeon. The place and your location are used to find the way and not kept</string>
     <string name="departure_hint">Place name or address (e.g. Chungnam National University)</string>
-    <string name="departure_find">Find the way</string>
-    <string name="departure_here">From where I am</string>
     <string name="departure_locating">Finding where you are</string>
     <string name="departure_finding">Finding the way</string>
-    <string name="departure_from_here">From: where you are</string>
     <string name="departure_lost">Could not find where you are. Type a place name instead</string>
-    <string name="departure_from">From: %1$s</string>
     <string name="departure_leave_by">Leave by %1$s</string>
-    <string name="departure_arrive_at">Reach %1$s by %2$s</string>
-    <string name="departure_arrive_first">Reach the first place by %1$s</string>
-    <string name="departure_not_found">Could not find that place. Try a place name or address in Daejeon</string>
-    <string name="departure_too_far">The way is shown only from places in Daejeon</string>
+    <string name="departure_arrive_at">%1$s by %2$s</string>
+    <string name="departure_not_found">Could not find that place. Try another name or address</string>
+    <string name="departure_too_far">Too far from the first ride. Choose a place in the region you start from</string>
     <string name="departure_unavailable">No directions right now. Leave in time for the first ride</string>
 
     <!-- Kinds of rides, and where they leave and arrive -->
@@ -318,4 +303,42 @@
     <string name="terminal_okcheon">Okcheon Station</string>
     <string name="terminal_yeongdong">Yeongdong Station</string>
     <string name="terminal_gimje">Gimje Station</string>
+
+    <!-- Where to start and end, and the stages of the way -->
+    <string name="start_bases">Start and end</string>
+    <string name="start_base">Starting point</string>
+    <string name="end_base">Return point</string>
+    <string name="base_named">%1$s · %2$s</string>
+    <string name="base_same">Same as the starting point</string>
+    <string name="base_choose">Tap to choose</string>
+    <string name="base_here">Where I am</string>
+    <string name="base_find">Search</string>
+    <string name="base_finding">Looking for places</string>
+    <string name="base_not_found">Could not find that place. Try another name or address</string>
+    <string name="base_unavailable">Places cannot be looked up right now. Choose just a region</string>
+    <string name="base_not_yet">Trips cannot start or end here yet</string>
+    <string name="base_only">Choose a place in %1$s</string>
+    <string name="base_regions">Choose just a region</string>
+    <string name="base_regions_note">Times then count from the terminal or station of that region</string>
+    <string name="base_note">The place is used for times and directions only and is not stored on the server</string>
+    <string name="course_change">Change in Daejeon</string>
+    <string name="journey_title">On the way to the first place</string>
+    <string name="journey_terminal">Get to %1$s</string>
+    <string name="journey_place">Get to the first place</string>
+    <string name="journey_choose">Choose where you start to see the way</string>
+    <string name="ride_board">%1$s, take: %2$s</string>
+    <string name="ride_from_to">%1$s → %2$s</string>
+    <string name="ride_change">Change: from %1$s, go to %2$s</string>
+    <string name="route_leg">%1$s %2$s</string>
+    <string name="route_end_place">The next stop</string>
+    <string name="guide_go_straight">Go straight</string>
+    <string name="guide_walk_to_stop">Walk to the stop</string>
+    <string name="guide_off_after">Get off after this</string>
+    <string name="guide_until_end">Go to %1$s</string>
+    <string name="guide_arrive_at">Arrive %1$s</string>
+    <string name="return_way">The planned way back</string>
+    <string name="return_home">Get to your return point</string>
+    <string name="return_no_origin">The way back shows once you have reached a place</string>
+    <string name="return_too_far">Too far from where you get off. Choose a place in the region you return to</string>
+    <string name="return_unavailable">No way back found right now</string>
 </resources>

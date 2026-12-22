@@ -10,7 +10,7 @@ import pytest
 
 from app import config
 from app.repo.places import TransitRoute
-from app.transit.kakao_local import KakaoLocalClient, pick_daejeon
+from app.transit.kakao_local import KakaoLocalClient, pick_in, region_of
 from app.transit.kakao_route import KakaoRouteClient
 from app.transit.route import RouteService
 from tests.test_contracts import openapi, registry  # noqa: F401
@@ -119,10 +119,21 @@ def test_outside_daejeon(client):  # noqa: F811
     assert r["reason"] == "TOO_FAR" and fake.calls == []
 
 
-def test_pick_daejeon_skips_other_cities():
-    hit = pick_daejeon([CHEONAN_CNU, {**CNU, "road_address_name": ""}, {"place_name": "x"}])
+def test_pick_in_skips_other_cities():
+    hit = pick_in([CHEONAN_CNU, {**CNU, "road_address_name": ""}, {"place_name": "x"}], "대전")
     assert hit.name == "충남대학교 대덕캠퍼스" and hit.point == (36.3691, 127.3463)  # 도로명 없으면 지번 주소
-    assert pick_daejeon([CHEONAN_CNU]) is None and pick_daejeon([]) is None
+    assert pick_in([CHEONAN_CNU], "대전") is None and pick_in([], "대전") is None
+
+
+@pytest.mark.parametrize("address, region", [
+    ("대전 유성구 궁동 220", "대전"), ("대전광역시 유성구 궁동", "대전"),
+    ("세종특별자치시 한누리대로 2130", "세종"),
+    ("충남 공주시 신관동 1", "공주"), ("충청남도 공주시 신관동", "공주"), ("충북 청주시 흥덕구 1", "청주"),
+    ("전북특별자치도 무주군 무주읍", "무주"), ("충남 금산군 금산읍", "금산"),
+    ("충남 천안시 동남구 1", None), ("서울 중구 세종대로 110", None), ("경기 광주시 1", None),
+    ("충남 부여군 옥천리", "부여"), ("대전", "대전"), ("충남", None), ("", None)])
+def test_region_of_address(address, region):
+    assert region_of(address, config.enabled_regions()) == region
 
 
 def test_no_key_and_kakao_error(client):  # noqa: F811

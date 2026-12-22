@@ -111,6 +111,9 @@ fun CourseDialog(
                     card.outboundBus?.let {
                         FactChip(stringResource(R.string.course_outbound, it.departAt.inSeoul(), terminal(it.fromTerminal), rideMode(it.mode)))
                     }
+                    if (card.outboundRides.orEmpty().size > 1 || card.returnRides.orEmpty().size > 1) {
+                        FactChip(stringResource(R.string.course_change))
+                    }
                     card.returnTime?.let { FactChip(stringResource(R.string.course_return, it.inSeoul())) }
                     if (card.bookingRecommended) FactChip(stringResource(R.string.course_book_ahead))
                 }

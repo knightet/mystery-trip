@@ -22,6 +22,8 @@ object Lettering {
 
     /** Read at arm's length while walking. */
     val guide = style(26, FontWeight.Bold).copy(lineBreak = LineBreak.Heading)
+    /** How far to the next thing to do, larger than anything else. */
+    val distance = style(34, FontWeight.Bold)
     val keyword = style(17, FontWeight.SemiBold)
     val button = style(16, FontWeight.Bold)
     val cardTitle = style(15, FontWeight.SemiBold)

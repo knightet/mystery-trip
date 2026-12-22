@@ -59,7 +59,7 @@
     <!-- Home -->
     <string name="home_language">화면 언어</string>
     <string name="home_headline">목적지를 모르고 떠나는 하루</string>
-    <string name="home_note">대전에서 출발하는 당일치기 미스터리 여행</string>
+    <string name="home_note">하루 동안 다녀오는 미스터리 여행</string>
     <string name="home_start">여정 시작</string>
     <string name="home_start_note">미스터리한 하루의 시작</string>
     <string name="home_going_on">진행 중인 여정</string>
@@ -71,7 +71,7 @@
     <string name="home_past">지나온 여정</string>
     <string name="home_past_note">%1$s · %2$d곳</string>
     <string name="home_how">이렇게 떠나요</string>
-    <string name="home_how_1">인원과 예산, 시간만 정해요</string>
+    <string name="home_how_1">출발 위치와 인원, 예산, 시간만 정해요</string>
     <string name="home_how_2">모자 셋 중 하나를 골라요</string>
     <string name="home_how_3">키워드만 보고 다음 장소로 가요</string>
     <string name="home_how_4">도착하면 장소와 미션이 열려요</string>
@@ -96,8 +96,8 @@
     <string name="date_tomorrow">내일</string>
     <string name="date_days_ahead">%1$d일 뒤</string>
     <string name="start_hours">시간</string>
-    <string name="start_departure">대전 출발</string>
-    <string name="start_return">대전 도착</string>
+    <string name="start_departure">출발 시간</string>
+    <string name="start_return">돌아오는 시간</string>
     <string name="problem_past">출발 시간이 이미 지났어요. 시간이나 날짜를 바꿔 주세요</string>
     <string name="problem_return">귀가 시간은 출발보다 늦어야 해요</string>
     <string name="start_pace">일정 강도</string>
@@ -154,7 +154,6 @@
     <string name="route_title_here">내 위치에서 가는 길</string>
     <string name="route_from_here">내 위치에서 길 찾기</string>
     <string name="route_again">지금 위치에서 다시 찾기</string>
-    <string name="route_here_note">길을 벗어났으면 눌러 주세요. 위치는 길을 찾는 데만 쓰고 저장하지 않아요</string>
     <string name="route_lost">현재 위치를 찾지 못했어요. 잠시 뒤 다시 눌러 주세요</string>
     <string name="route_too_far">다음 장소가 아직 멀어요. 그 지역에 도착한 뒤 다시 눌러 주세요</string>
     <string name="route_unavailable">지금 위치에서 가는 길을 찾지 못했어요. 잠시 뒤 다시 눌러 주세요</string>
@@ -168,8 +167,6 @@
     <string name="route_stops">%1$d정거장</string>
     <string name="route_headway">%1$d분마다</string>
     <string name="guide_start">길 안내 시작</string>
-    <string name="guide_start_note">내 위치를 따라가며 화면과 음성으로 알려 줘요</string>
-    <string name="guide_start_terminal">내 위치에서 길 안내 시작</string>
     <string name="guide_restart">길 안내 다시 시작</string>
     <string name="guide_stop">안내 끝내기</string>
     <string name="guide_left">왼쪽으로 가세요</string>
@@ -237,7 +234,7 @@
     <string name="return_headline_late">이제 돌아갈 시간이에요</string>
     <string name="return_headline_early">아직 시간이 있어요</string>
     <string name="return_left">아직 안 가 본 장소: %1$d곳</string>
-    <string name="return_leave_by">마지막 장소에서 떠나야 하는 시각</string>
+    <string name="return_leave_by">늦어도 마지막 장소를 떠나야 하는 시각</string>
     <string name="return_ride">돌아오는 차 출발</string>
     <string name="return_next">여행 마무리하기</string>
     <string name="return_ask_title">여기서 여행을 마칠까요?</string>
@@ -272,31 +269,19 @@
     <string name="booking_bustago">버스타고</string>
     <string name="booking_local">시내버스·BRT·도시철도</string>
     <string name="booking_local_body">예매하지 않아요. 교통카드를 찍고 타요</string>
-    <string name="ride_first">먼저 이 차를 타요</string>
-    <string name="ride_home">타고 갈 차</string>
-    <string name="ride_leaves">%1$s %2$s 출발</string>
-    <string name="ride_to">%1$s행</string>
     <string name="ride_arrives">%1$s 도착 예정</string>
     <string name="course_book_ahead">미리 예매하면 좋아요</string>
-    <string name="book_ahead_title">표를 미리 사 두세요</string>
     <string name="book_ahead_sites">기차·시외버스는 자리가 다 팔릴 수 있어요. 공식 예매처에서 사 둘 수 있어요</string>
     <string name="book_ahead_counter">기차·시외버스는 자리가 다 팔릴 수 있어요. 터미널·역 매표소에서 미리 사 두세요</string>
     <string name="book_ahead_home">돌아오는 표도 함께 사 두면 좋아요</string>
-    <string name="departure_title">어디서 출발해요?</string>
-    <string name="departure_note">대전 안 출발지만 안내해요. 적은 곳과 위치는 길을 찾는 데만 쓰고 저장하지 않아요</string>
     <string name="departure_hint">장소 이름이나 주소 (예: 충남대학교)</string>
-    <string name="departure_find">길 찾기</string>
-    <string name="departure_here">현재 위치로</string>
     <string name="departure_locating">현재 위치를 찾고 있어요</string>
     <string name="departure_finding">길을 찾고 있어요</string>
-    <string name="departure_from_here">출발: 현재 위치</string>
     <string name="departure_lost">현재 위치를 찾지 못했어요. 장소 이름으로 적어 주세요</string>
-    <string name="departure_from">출발: %1$s</string>
     <string name="departure_leave_by">늦어도 %1$s에 출발하세요</string>
-    <string name="departure_arrive_at">%1$s에 %2$s까지 도착해요</string>
-    <string name="departure_arrive_first">1번째 장소에 %1$s까지 도착해요</string>
-    <string name="departure_not_found">그곳을 찾지 못했어요. 대전 안 장소 이름이나 주소로 다시 적어 주세요</string>
-    <string name="departure_too_far">대전 안에서 출발할 때만 길을 알려 드려요</string>
+    <string name="departure_arrive_at">%1$s · %2$s까지 도착</string>
+    <string name="departure_not_found">그곳을 찾지 못했어요. 다른 이름이나 주소로 골라 주세요</string>
+    <string name="departure_too_far">첫 차 타는 곳에서 너무 멀어요. 출발 지역 안에서 골라 주세요</string>
     <string name="departure_unavailable">지금은 길 안내를 받을 수 없어요. 첫 차 시각에 맞춰 출발해 주세요</string>
 
     <!-- Kinds of rides, and where they leave and arrive -->
@@ -321,4 +306,42 @@
     <string name="terminal_okcheon">옥천역</string>
     <string name="terminal_yeongdong">영동역</string>
     <string name="terminal_gimje">김제역</string>
+
+    <!-- Where to start and end, and the stages of the way -->
+    <string name="start_bases">출발과 도착</string>
+    <string name="start_base">출발 위치</string>
+    <string name="end_base">돌아올 위치</string>
+    <string name="base_named">%1$s · %2$s</string>
+    <string name="base_same">출발 위치와 같아요</string>
+    <string name="base_choose">눌러서 골라 주세요</string>
+    <string name="base_here">현재 위치로</string>
+    <string name="base_find">찾기</string>
+    <string name="base_finding">장소를 찾고 있어요</string>
+    <string name="base_not_found">그곳을 찾지 못했어요. 다른 이름이나 주소로 적어 주세요</string>
+    <string name="base_unavailable">지금은 장소를 찾을 수 없어요. 지역만 골라 주세요</string>
+    <string name="base_not_yet">아직 여기서는 출발하거나 돌아올 수 없어요</string>
+    <string name="base_only">%1$s 안에서 골라 주세요</string>
+    <string name="base_regions">지역만 고르기</string>
+    <string name="base_regions_note">지역만 고르면 그 지역의 터미널이나 역부터 시간을 계산해요</string>
+    <string name="base_note">고른 위치는 시간과 길을 찾는 데만 쓰고 서버에 저장하지 않아요</string>
+    <string name="course_change">대전에서 갈아타요</string>
+    <string name="journey_title">첫 장소까지 가는 순서</string>
+    <string name="journey_terminal">%1$s까지 가기</string>
+    <string name="journey_place">첫 번째 장소까지 가기</string>
+    <string name="journey_choose">출발 위치를 고르면 가는 길을 알려 드려요</string>
+    <string name="ride_board">%1$s %2$s 타기</string>
+    <string name="ride_from_to">%1$s → %2$s</string>
+    <string name="ride_change">갈아타기: %1$s에서 내려 %2$s까지 가요</string>
+    <string name="route_leg">%1$s %2$s</string>
+    <string name="route_end_place">다음 장소 도착</string>
+    <string name="guide_go_straight">직진하세요</string>
+    <string name="guide_walk_to_stop">타는 곳까지 걸어가세요</string>
+    <string name="guide_off_after">이만큼 더 가서 내려요</string>
+    <string name="guide_until_end">%1$s까지 가세요</string>
+    <string name="guide_arrive_at">%1$s 도착 예정</string>
+    <string name="return_way">계획한 차로 돌아가는 순서</string>
+    <string name="return_home">돌아올 위치까지 가기</string>
+    <string name="return_no_origin">첫 장소에 도착하면 돌아가는 길을 알려 드려요</string>
+    <string name="return_too_far">내리는 곳에서 너무 멀어요. 도착 지역 안에서 골라 주세요</string>
+    <string name="return_unavailable">지금은 돌아가는 길을 찾을 수 없어요</string>
 </resources>

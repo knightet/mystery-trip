@@ -40,6 +40,9 @@ fun TripPublic.lines(routes: Map<Int, StepRoute>, fromHere: StepRoute? = null): 
     )
 }
 
+/** Before the first ride, along [legs] to it. */
+fun TripPublic.lines(routes: Map<Int, StepRoute>, legs: List<RouteLeg>) = pins.lines(routes).copy(ahead = legs.map(RouteLeg::stretch))
+
 /** While being led along [track]. A straight guess is drawn as well: it is all there is to follow. */
 fun TripPublic.lines(routes: Map<Int, StepRoute>, track: Track) =
     pins.lines(routes).copy(ahead = track.legs.filter { it.path.size > 1 }.map(RouteLeg::stretch))

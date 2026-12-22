@@ -7,12 +7,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -29,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -37,6 +44,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.TripPublic
+import com.taetaeso.mysterytrip.data.nowInSeoul
 import com.taetaeso.mysterytrip.location.LocationAccess
 import com.taetaeso.mysterytrip.location.locationAccess
 import com.taetaeso.mysterytrip.location.positions
@@ -55,6 +63,9 @@ import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import com.taetaeso.mysterytrip.ui.trip.Note
 import com.taetaeso.mysterytrip.ui.trip.TripViewModel
+import com.taetaeso.mysterytrip.ui.trip.icon
+import com.taetaeso.mysterytrip.ui.trip.name
+import java.time.format.DateTimeFormatter
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -84,7 +95,7 @@ fun GuideScreen(model: TripViewModel, trip: TripPublic, guide: Guide) {
 
     val end = when (guide.goal) {
         Goal.PLACE -> stringResource(R.string.guide_next_place)
-        Goal.TERMINAL -> model.departure?.toTerminal?.let { terminal(it) } ?: stringResource(R.string.guide_terminal)
+        Goal.TERMINAL -> trip.ridesOut.firstOrNull()?.let { terminal(it.fromTerminal) } ?: stringResource(R.string.guide_terminal)
     }
     val cue = guide.cue
     val words = cue.words(end)
@@ -102,27 +113,23 @@ fun GuideScreen(model: TripViewModel, trip: TripPublic, guide: Guide) {
             .background(SecretTheme.colors.background)
             .safeDrawingPadding(),
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(cue.icon), null, Modifier.size(52.dp), tint = SecretTheme.colors.accent)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(words.headline, style = Lettering.guide)
-                words.detail?.let { Text(it, style = Lettering.body, color = SecretTheme.colors.textSoft) }
-                if (searching) Note(again, warning = true)
-            }
-        }
+        Banner(cue, words, searching)
+        LegStrip(guide)
         GuideMap(model, trip, guide, Modifier.weight(1f))
         Row(
-            Modifier.padding(start = 18.dp, end = 10.dp),
+            Modifier.padding(start = 18.dp, end = 10.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val left = stringResource(R.string.guide_left_over, duration(guide.track.minutesLeft(guide.along)), far(guide.track.metresLeft(guide.along)))
-            Text(left, Modifier.weight(1f), style = Lettering.cardTitle)
+            val minutes = guide.track.minutesLeft(guide.along)
+            val there = mysteryTripApp().clock.nowInSeoul().plusMinutes(minutes.toLong()).format(HourMinute)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.guide_arrive_at, there), style = Lettering.headline)
+                Text(
+                    stringResource(R.string.guide_left_over, duration(minutes), far(guide.track.metresLeft(guide.along))),
+                    style = Lettering.body,
+                    color = SecretTheme.colors.textSoft,
+                )
+            }
             IconButton({ aloud = !aloud }) {
                 Icon(
                     painterResource(if (aloud) R.drawable.ic_voice else R.drawable.ic_voice_off),
@@ -146,6 +153,83 @@ fun GuideScreen(model: TripViewModel, trip: TripPublic, guide: Guide) {
 }
 
 private val EVERY = 2.seconds
+private val HourMinute = DateTimeFormatter.ofPattern("HH:mm")
+
+/** What to do now, to be read at a glance: the picture, how far, and what. Below it what comes next. */
+@Composable
+private fun Banner(cue: Cue, words: CueWords, searching: Boolean) {
+    val colors = SecretTheme.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.accent),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(cue.icon), null, Modifier.size(64.dp), tint = colors.onAccent)
+            Column(Modifier.weight(1f)) {
+                words.distance?.let { Text(it, style = Lettering.distance, color = colors.onAccent) }
+                Text(words.action, style = if (words.distance == null) Lettering.guide else Lettering.headline, color = colors.onAccent)
+            }
+        }
+        val next = words.next
+        if (next != null || searching) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.accentSoft)
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (searching) Note(stringResource(R.string.guide_again), warning = true)
+                else if (next != null) {
+                    cue.nextIcon?.let { Icon(painterResource(it), null, Modifier.size(22.dp), tint = colors.text) }
+                    Text(next, style = Lettering.cardTitle, color = colors.text)
+                }
+            }
+        }
+    }
+}
+
+/** Every part of the way in one line, with the one being followed lit. */
+@Composable
+private fun LegStrip(guide: Guide) {
+    val legs = guide.track.legs
+    if (legs.size < 2) return
+    val now = guide.track.legAt(guide.along)
+    val colors = SecretTheme.colors
+    val list = rememberLazyListState()
+    LaunchedEffect(now) { list.animateScrollToItem(now) }
+    LazyRow(
+        state = list,
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        itemsIndexed(legs) { index, leg ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (index > 0) Text("›", style = Lettering.cardTitle, color = colors.textOff)
+                val lit = index == now
+                Row(
+                    Modifier
+                        .background(if (lit) colors.accent else colors.quiet, CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .semantics(mergeDescendants = true) { selected = lit },
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val ink = if (lit) colors.onAccent else if (index < now) colors.textOff else colors.text
+                    Icon(painterResource(leg.mode.icon), null, Modifier.size(16.dp), tint = ink)
+                    Text(stringResource(R.string.route_leg, leg.name(), duration(leg.minutes)), style = Lettering.chip, color = ink)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun GuideMap(model: TripViewModel, trip: TripPublic, guide: Guide, modifier: Modifier) {

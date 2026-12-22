@@ -230,8 +230,8 @@ def step_route_from_here(code: str, seq: Seq, body: HereBody, deps: TripDepsDep)
     return trips.step_route(deps, code, seq, here=(body.lat, body.lng))
 
 
-class DepartureBody(BaseModel):
-    """출발지: query 하나, 또는 lat·lng 둘 (계약 DepartureRouteRequest). 저장하지 않는다."""
+class PlaceBody(BaseModel):
+    """위치 하나: query 하나, 또는 lat·lng 둘 (계약 DepartureRouteRequest). 저장하지 않는다."""
 
     model_config = ConfigDict(extra="forbid")
     query: str | None = Field(default=None, min_length=1, max_length=60)
@@ -245,14 +245,33 @@ class DepartureBody(BaseModel):
             raise ValueError("query 하나, 또는 lat·lng 둘 중 하나만")
         return self
 
+    @property
+    def point(self) -> tuple[float, float] | None:
+        return (self.lat, self.lng) if self.query is None else None
+
+
+@router.post("/base-places")
+def base_places(body: PlaceBody, deps: TripDepsDep) -> dict:
+    """출발·도착 위치 찾기 (12/22). 받은 글자·좌표와 결과는 저장하지 않는다."""
+    from app.services.base_places import find_base_places
+
+    return find_base_places(deps.route, query=body.query, here=body.point)
+
 
 @router.post("/trips/{code}/departure-route")
-def departure_route(code: str, body: DepartureBody, deps: TripDepsDep) -> dict:
-    """대전 안 출발지 → 첫 차 타는 곳(대전 시내 코스는 1번 장소) 길 안내 (12/22)."""
+def departure_route(code: str, body: PlaceBody, deps: TripDepsDep) -> dict:
+    """출발지 → 첫 차 타는 곳(출발 지역 안 코스는 1번 장소) 길 안내 (12/22)."""
     from app.services import trips
 
-    origin = (body.lat, body.lng) if body.query is None else None
-    return trips.departure_route(deps, code, query=body.query, origin=origin)
+    return trips.departure_route(deps, code, query=body.query, origin=body.point)
+
+
+@router.post("/trips/{code}/return-route")
+def return_route(code: str, body: PlaceBody, deps: TripDepsDep) -> dict:
+    """돌아오는 차에서 내린 곳 → 고른 도착 위치 길 안내 (12/22)."""
+    from app.services import trips
+
+    return trips.return_route(deps, code, query=body.query, dest=body.point)
 
 
 @router.post("/trips/{code}/advance")

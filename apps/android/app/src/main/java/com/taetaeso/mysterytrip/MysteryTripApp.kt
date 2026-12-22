@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.kakao.vectormap.KakaoMapSdk
 import com.taetaeso.mysterytrip.alert.ReturnAlarm
 import com.taetaeso.mysterytrip.alert.ReturnAlert
+import com.taetaeso.mysterytrip.data.BaseMemory
 import com.taetaeso.mysterytrip.data.Catalog
 import com.taetaeso.mysterytrip.data.CoursePlanner
 import com.taetaeso.mysterytrip.data.FakeTripApi
@@ -32,6 +33,8 @@ class MysteryTripApp : Application() {
     val diary: TripDiary by lazy { TripDiary.on(this) }
 
     val ways = WayMemory()
+
+    val bases = BaseMemory()
 
     val clock: Clock = Clock.systemUTC()
 

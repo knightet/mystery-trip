@@ -147,6 +147,9 @@ def candidates_json(
     return json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
 
 
+HOME = "대전"  # 프롬프트 파일에 적힌 출발 지역
+
+
 def _intensity_row(code: str) -> dict:
     for row in load("intensity.json")["intensities"]:
         if row["code"] == code:
@@ -220,6 +223,9 @@ def render_prompts(
         values["candidates_json"] = extra["candidates_json"]
     system = fill(system_tpl, values)
     user = fill(user_tpl, values)
+    if request.start_region != HOME:  # 대전 밖 출발 (12/22). 대전 출발이면 프롬프트 글자가 그대로다
+        system = system.replace(f"{HOME}에서 출발해", f"{request.start_region}에서 출발해")
+        user = user.replace(f"출발: {HOME} ", f"출발: {request.start_region} ")
     return RenderedPrompt(
         system=system,
         user=user,

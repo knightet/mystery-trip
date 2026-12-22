@@ -19,6 +19,9 @@ data class TripWish(
     val returnAt: LocalTime = LocalTime.of(19, 0),
     val intensity: Intensity = Intensity.NORMAL,
     val revealMode: RevealMode = RevealMode.PARTIAL,
+    val start: Base = Base.Usual,
+    /** Null: back to where the trip started. */
+    val end: Base? = null,
 ) {
     enum class Problem { NOBODY, ALREADY_PAST, RETURNS_BEFORE_LEAVING }
 
@@ -41,6 +44,10 @@ data class TripWish(
         revealMode = revealMode,
         seed = seed,
         lang = lang,
+        startRegion = start.region,
+        endRegion = (end ?: start).region,
+        startPoint = start.spot,
+        endPoint = (end ?: start).spot,
     )
 
     companion object {

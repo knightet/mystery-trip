@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.BookingSite
 import com.taetaeso.mysterytrip.data.model.CourseCard
-import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
@@ -28,21 +27,18 @@ fun CourseCard.bookAhead(): List<BookingSite>? = if (bookingRecommended) outboun
 fun BookAhead(sites: List<BookingSite>) {
     val colors = SecretTheme.colors
     val browser = LocalUriHandler.current
-    PlainCard {
-        Text(stringResource(R.string.book_ahead_title), style = Lettering.cardTitle)
-        Text(
-            stringResource(if (sites.isEmpty()) R.string.book_ahead_counter else R.string.book_ahead_sites),
-            style = Lettering.body,
-            color = colors.textSoft,
-        )
-        if (sites.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                sites.forEach { site ->
-                    // A phone without a browser has nowhere to open it. Then the name is still there to look up.
-                    SideButton(site.siteName, { runCatching { browser.openUri(site.url) } })
-                }
+    Text(
+        stringResource(if (sites.isEmpty()) R.string.book_ahead_counter else R.string.book_ahead_sites),
+        style = Lettering.note,
+        color = colors.textSoft,
+    )
+    if (sites.isNotEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            sites.forEach { site ->
+                // A phone without a browser has nowhere to open it. Then the name is still there to look up.
+                SideButton(site.siteName, { runCatching { browser.openUri(site.url) } })
             }
         }
-        Text(stringResource(R.string.book_ahead_home), style = Lettering.note, color = colors.textSoft)
     }
+    Text(stringResource(R.string.book_ahead_home), style = Lettering.note, color = colors.textSoft)
 }

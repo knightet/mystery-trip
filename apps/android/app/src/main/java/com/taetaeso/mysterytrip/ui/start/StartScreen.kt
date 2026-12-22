@@ -33,7 +33,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
-/** People, budget, date, hours, pace and reveal mode. Region and theme are never asked. */
+/** Where to start and end, people, budget, date, hours, pace and reveal mode. Where the trip goes is never asked. */
 @Composable
 fun StartScreen(onBack: () -> Unit, onNext: () -> Unit) {
     val app = mysteryTripApp()
@@ -49,7 +49,7 @@ fun StartScreen(onBack: () -> Unit, onNext: () -> Unit) {
     )
 }
 
-private enum class Picker { DATE, DEPARTURE, RETURN }
+private enum class Picker { START, END, DATE, DEPARTURE, RETURN }
 
 @Composable
 fun StartForm(
@@ -73,6 +73,10 @@ fun StartForm(
             MainButton(stringResource(R.string.start_next), onNext, Modifier.weight(1f), enabled = problem == null)
         },
     ) {
+        Section(stringResource(R.string.start_bases))
+        BaseField(stringResource(R.string.start_base), wish.start, R.drawable.ic_here, empty = "") { picker = Picker.START }
+        BaseField(stringResource(R.string.end_base), wish.end, R.drawable.ic_home, empty = stringResource(R.string.base_same)) { picker = Picker.END }
+
         Section(stringResource(R.string.start_people))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PeopleCounter(stringResource(R.string.start_men), wish.men, { onChange { copy(men = it) } }, Modifier.weight(1f))
@@ -114,6 +118,10 @@ fun StartForm(
     }
 
     when (picker) {
+        Picker.START -> BasePicker(stringResource(R.string.start_base), onClose = { picker = null }) { onChange { copy(start = it) } }
+        Picker.END -> BasePicker(
+            stringResource(R.string.end_base), same = { onChange { copy(end = null) } }, onClose = { picker = null },
+        ) { onChange { copy(end = it) } }
         Picker.DATE -> DatePick(wish.date, earliest = today, onClose = { picker = null }) { onChange { copy(date = it) } }
         Picker.DEPARTURE -> TimePick(
             stringResource(R.string.start_departure), wish.departAt, onClose = { picker = null },
