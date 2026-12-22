@@ -104,6 +104,12 @@ class TripViewModel(
     /** The guide along the way, while the step it was for is still the open one. */
     val guide: Guide? get() = leading?.takeIf { place == null && it.seq == trip?.heading?.seq }
 
+    /** Where the traveller has been led to so far, by goal and step. Only while the screen is open. */
+    private var guided by mutableStateOf(emptySet<Pair<Goal, Int>>())
+
+    /** The traveller was led to [goal] of the open step before, so the button offers to start again. */
+    fun guidedBefore(goal: Goal): Boolean = trip?.heading?.let { (goal to it.seq) in guided } == true
+
     /** The step last seen to be within reach, and the one the traveller was seen to be on the way to. */
     private var reached by mutableStateOf<Int?>(null)
     private var approaching: Int? = null
@@ -296,6 +302,7 @@ class TripViewModel(
     private fun lead(goal: Goal, seq: Int, track: Track, from: Position, again: Boolean) {
         if (again && guide == null || track.length == 0.0) return
         leading = Guide(goal, seq, track, askedAt = from, retries = if (again) guide?.retries ?: 0 else 0)
+        guided = guided + (goal to seq)
         here?.let { leading = leading?.moved(it) }
     }
 

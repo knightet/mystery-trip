@@ -26,6 +26,9 @@ data class Guide(
 ) {
     val cue: Cue get() = track.cueAt(along)
 
+    /** Which way to go from here, in degrees from north: the map turns so that it points up. */
+    val facing: Double get() = track.facingAt(along)
+
     /**
      * Off the way for long enough to look for another one. Every search makes the next one wait longer: a bus on a
      * street of its own would otherwise use up the searches of everybody.

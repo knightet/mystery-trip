@@ -165,6 +165,7 @@
     <string name="guide_start">Start guidance</string>
     <string name="guide_start_note">Follows you with directions on screen and aloud</string>
     <string name="guide_start_terminal">Guide me from where I am</string>
+    <string name="guide_restart">Start guidance again</string>
     <string name="guide_stop">End guidance</string>
     <string name="guide_left">turn left</string>
     <string name="guide_right">turn right</string>

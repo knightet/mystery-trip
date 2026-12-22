@@ -68,7 +68,8 @@ fun DepartureCard(model: TripViewModel) {
         }
         // Without a ride out of Daejeon the way leads to the first place, and the card below has a button for that.
         if (model.trip?.outboundBus != null) {
-            MainButton(stringResource(R.string.guide_start_terminal), start.ask, Modifier.fillMaxWidth(), enabled = !busy, note = stringResource(R.string.guide_start_note))
+            val startText = if (model.guidedBefore(Goal.TERMINAL)) R.string.guide_restart else R.string.guide_start_terminal
+            MainButton(stringResource(startText), start.ask, Modifier.fillMaxWidth(), enabled = !busy, note = stringResource(R.string.guide_start_note))
         }
         when {
             locating -> Note(stringResource(R.string.departure_locating))

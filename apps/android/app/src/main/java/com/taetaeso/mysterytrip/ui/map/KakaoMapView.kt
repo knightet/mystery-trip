@@ -57,13 +57,14 @@ import com.taetaeso.mysterytrip.location.Position
 import com.taetaeso.mysterytrip.ui.theme.Palette
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import com.taetaeso.mysterytrip.ui.theme.WhereIAm
-import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 /**
  * The only file that talks to the Kakao SDK. Compose it only after the SDK has started.
  *
  * @param follow keeps [here] in the middle, close up, until the traveller moves the map
+ * @param facing while following, the map turns so that this way, in degrees from north, points up
  */
 @Composable
 internal fun KakaoMapView(
@@ -74,6 +75,7 @@ internal fun KakaoMapView(
     onBroken: () -> Unit,
     modifier: Modifier = Modifier,
     follow: Boolean = false,
+    facing: Double? = null,
 ) {
     val context = LocalContext.current
     val colors = SecretTheme.colors
@@ -105,7 +107,7 @@ internal fun KakaoMapView(
                         ready.isPoiVisible = shopNames
                         // Keeps the pins out from under the buttons.
                         ready.setPadding(0, 0, beside, 0)
-                        // North stays up, or there would be no way back to it.
+                        // North stays up, or there would be no way back to it. Only following turns the map.
                         ready.setGestureEnable(GestureType.Rotate, false)
                         ready.setGestureEnable(GestureType.Tilt, false)
                         ready.setOnCameraMoveEndListener { _, _, by -> if (by != GestureType.Unknown) lookingAround = true }
@@ -129,9 +131,12 @@ internal fun KakaoMapView(
         delay(SETTLED) // it is still being pulled larger or smaller
         if (!lookingAround && led == null) map?.showAll(pins, lines, context)
     }
-    LaunchedEffect(map, led, lookingAround) {
+    LaunchedEffect(map, led, lookingAround, facing) {
+        val shown = map ?: return@LaunchedEffect
         if (led != null && !lookingAround) {
-            map?.moveCamera(CameraUpdateFactory.newCenterPosition(LatLng.from(led.lat, led.lng), ON_FOOT), CameraAnimation.from(GLIDE))
+            shown.moveCamera(CameraUpdateFactory.newCenterPosition(LatLng.from(led.lat, led.lng), ON_FOOT), CameraAnimation.from(GLIDE))
+            // The map turns the other way round from a compass, so the way ahead turns up.
+            shown.moveCamera(CameraUpdateFactory.rotateTo(Math.toRadians(-(facing ?: 0.0))), CameraAnimation.from(GLIDE))
         }
     }
     Box(modifier) {
