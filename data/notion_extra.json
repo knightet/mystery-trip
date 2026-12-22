@@ -1,0 +1,61 @@
+{
+ "_note": "노션 밖에서 보강한 장소·교통편 (안건 11: 12/21부터 DB가 원본). 칸 모양은 노션 내보내기(data/raw/notion_*_v0.json)와 같다. 공식 출처(TourAPI·운영사 홈페이지) 값만 적는다. scripts/ingest/notion_extra.py가 notion_import와 같은 규칙으로 넣는다.",
+ "places": [
+  {
+   "u": "tourapi:2905710",
+   "contentid": "2905710",
+   "name": "진주냉면 남가옥",
+   "r": "세종",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__NO__",
+   "stay": 50,
+   "fee": null,
+   "xy": "36.4968084469, 127.2691493252",
+   "stop": null,
+   "hours": "11:00~20:10, 브레이크 16:00~17:00, 라스트오더 19:40, 연중무휴",
+   "last": "19:40 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "대표 메뉴 물냉면 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2905710&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-22",
+   "why": "세종 맛집이 region_min_food(3)에 1곳 모자라 추가. 노션 '검증 완료' 부강옥은 TourAPI(contentid 2678886)에서 빠져 좌표를 받을 수 없었다. 국립세종도서관·세종호수공원과 가깝다. 시간은 TourAPI 평일 값(주말은 20:40까지, 준비시간 없음 — 평일 값이 더 좁아 그대로 씀)."
+  }
+ ],
+ "themes": [
+  {
+   "pool": ["tourapi:2905710"],
+   "r": "세종",
+   "name": "진주냉면 남가옥",
+   "cats": ["맛집·카페"],
+   "tags": null,
+   "comp": ["혼자", "커플", "친구 2~3", "4명 이상"],
+   "act": "1 가벼움",
+   "slots": ["낮", "해 질 녘"],
+   "wx": "__NO__",
+   "rsv": null
+  }
+ ],
+ "transit": [
+  {
+   "seg": "세종 (BRT B2, 오송역~대전월드컵경기장) → 반석역",
+   "r": "세종",
+   "dir": "오는 편",
+   "mode": "BRT",
+   "min": null,
+   "fare": 1700,
+   "first": "04:55 (오송역 출발)",
+   "last": "24:35 (오송역 출발)",
+   "headway": "평일 4~10분, 주말 7~11분",
+   "book": "__NO__",
+   "note": "가는 편(반석역 → 세종 B2)과 같은 노선의 반대 방향. 운행구간 오송역~정부청사~반석역~대전월드컵경기장, 평일 왕복 149회 / 토·일·공휴일 왕복 124.5회, 2025-10-24 시행. 요금은 가는 편과 같은 세종↔대전 교통카드 1,700원",
+   "src": "https://www.sctc.kr/www/conts/view.do?mnucd=140",
+   "chk": "2026-12-22"
+  }
+ ]
+}
