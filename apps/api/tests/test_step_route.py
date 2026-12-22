@@ -330,3 +330,20 @@ def test_walking_step_without_line_joins_neighbours():
     mid = next(i for i, lg in enumerate(r.legs) if lg.mode == "WALK" and 0 < i < len(r.legs) - 1)
     assert r.legs[mid].path == [r.legs[mid - 1].path[-1], r.legs[mid + 1].path[0]]
     assert r.legs[mid].path != [A, B]
+
+
+@pytest.mark.parametrize("names,expected", [
+    (["630", "620", "622", "623", "624"], "630·620·622"),  # 많으면 카카오 순서대로 앞의 3개
+    (["102", "102", "106"], "102·106"),  # 3개 이하면 그대로 (같은 번호는 한 번)
+])
+def test_bus_names_are_limited(names, expected):
+    """12/22 에뮬레이터: 버스가 19개 온 구간에서 앱 카드의 정류장 이름이 세로로 찌그러졌다."""
+    import copy
+
+    body = copy.deepcopy(TRANSIT)
+    bus = next(s for s in body["routes"][0]["steps"] if s["properties"]["type"] == "BUS")
+    bus["properties"]["vehicles"] = [{"name": n} for n in names]
+    svc, _ = service(FakeKakao(transit=body), route_max_bus_names=3)
+    legs = svc.find(A, B).legs
+    assert next(lg.line for lg in legs if lg.mode == "BUS") == expected
+    assert next(lg.line for lg in legs if lg.mode == "SUBWAY") == "1호선"  # 지하철 이름은 그대로

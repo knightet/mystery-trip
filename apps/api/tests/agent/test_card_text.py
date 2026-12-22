@@ -289,9 +289,23 @@ def test_check_cards_format_and_length(daejeon):
     assert any("비어" in p for p in check_cards(empty, 3, "ko", b))
 
 
-def test_limits_defaults_until_rules_json_has_keys():
-    assert card_text.copy_limits() == card_text.COPY_LIMIT_DEFAULTS
-    assert not set(card_text.COPY_LIMIT_DEFAULTS) & set(rules())  # 키가 생기면 rules.json 값이 우선한다
+def test_limits_come_from_rules_json():
+    assert set(card_text.COPY_LIMIT_KEYS) <= set(rules())  # 키가 rules.json에 있어야 한다
+    assert card_text.copy_limits() == {k: int(rules()[k]) for k in card_text.COPY_LIMIT_KEYS}
+    assert card_text.copy_limits() == {
+        "title_max_chars": 20,
+        "summary_max_chars": 45,
+        "title_max_words": 6,
+        "summary_max_words": 18,
+        "copy_max_retries": 2,
+        "copy_deadline_margin_sec": 5,
+        "copy_min_call_sec": 3,
+    }
+
+
+def test_changing_rules_json_value_changes_limits(monkeypatch):
+    monkeypatch.setitem(rules(), "title_max_chars", 7)  # 테스트가 끝나면 원래 값으로 돌아온다
+    assert card_text.copy_limits()["title_max_chars"] == 7
 
 
 # ---------- 마감 ----------

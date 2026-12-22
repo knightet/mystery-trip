@@ -3,6 +3,8 @@ package com.taetaeso.mysterytrip.data
 import com.taetaeso.mysterytrip.data.model.ApiError
 import com.taetaeso.mysterytrip.data.model.ArriveRequest
 import com.taetaeso.mysterytrip.data.model.ArriveResponse
+import com.taetaeso.mysterytrip.data.model.DepartureRoute
+import com.taetaeso.mysterytrip.data.model.DepartureRouteRequest
 import com.taetaeso.mysterytrip.data.model.GenerateRequest
 import com.taetaeso.mysterytrip.data.model.GenerateResponse
 import com.taetaeso.mysterytrip.data.model.HealthResponse
@@ -27,6 +29,8 @@ interface TripApi {
     suspend fun getTrip(code: String): TripPublic
     /** Only for the step that is open. No route is a normal answer: see [StepRoute.available]. */
     suspend fun getStepRoute(code: String, seq: Int): StepRoute
+    /** Before the first ride. The starting point is not stored; no way is a normal answer, see [DepartureRoute.available]. */
+    suspend fun getDepartureRoute(code: String, request: DepartureRouteRequest): DepartureRoute
     suspend fun arriveStep(code: String, seq: Int, request: ArriveRequest = ArriveRequest()): ArriveResponse
 
     /** [photo] is a JPEG or PNG the server judges and throws away at once. */

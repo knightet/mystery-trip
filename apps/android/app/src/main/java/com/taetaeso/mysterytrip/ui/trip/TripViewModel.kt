@@ -13,6 +13,8 @@ import com.taetaeso.mysterytrip.data.attempt
 import com.taetaeso.mysterytrip.data.model.ArriveMethod
 import com.taetaeso.mysterytrip.data.model.ArriveRequest
 import com.taetaeso.mysterytrip.data.model.CourseCard
+import com.taetaeso.mysterytrip.data.model.DepartureRoute
+import com.taetaeso.mysterytrip.data.model.DepartureRouteRequest
 import com.taetaeso.mysterytrip.data.model.Mission
 import com.taetaeso.mysterytrip.data.model.MissionAction
 import com.taetaeso.mysterytrip.data.model.MissionRequest
@@ -66,6 +68,14 @@ class TripViewModel(
     var routes by mutableStateOf(emptyMap<Int, StepRoute>())
         private set
     private var askedFor: Int? = null
+
+    /** The way from where the traveller starts. Like [routes], it is kept only while the screen is open. */
+    var departure by mutableStateOf<DepartureRoute?>(null)
+        private set
+    var departureFailure by mutableStateOf<Failure?>(null)
+        private set
+    var findingDeparture by mutableStateOf(false)
+        private set
 
     /** The step last seen to be within reach, and the one the traveller was seen to be on the way to. */
     private var reached by mutableStateOf<Int?>(null)
@@ -194,6 +204,17 @@ class TripViewModel(
             returnAlertAt = answer.returnAlertAt,
         )
         place = answer.step
+    }
+
+    /** Asks the way from [from] to the first ride. Neither is written anywhere. */
+    fun findDeparture(from: DepartureRouteRequest) {
+        if (findingDeparture) return
+        findingDeparture = true
+        departureFailure = null
+        viewModelScope.launch {
+            departureFailure = attempt { departure = api.getDepartureRoute(code, from) }
+            findingDeparture = false
+        }
     }
 
     private fun working(kind: Work, ask: suspend () -> Unit) {

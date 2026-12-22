@@ -27,6 +27,7 @@ from app import config
 from app.clock import now_kst
 from app.transit.kakao_local import KakaoLocalClient, LocalHit, pick_daejeon
 from app.transit.kakao_route import (
+    LINE_SEP,
     KakaoRouteClient,
     KakaoRouteError,
     KakaoRouteLimit,
@@ -80,6 +81,13 @@ def walk_leg(a: Point, b: Point, rules: dict) -> RawLeg:
 def walk_estimate(a: Point, b: Point, rules: dict) -> RouteResult:
     leg = walk_leg(a, b, rules)
     return RouteResult(available=True, provider=ESTIMATE, total_minutes=leg.minutes, fare=0, legs=[leg])
+
+
+def _limit_buses(legs: list[RawLeg], rules: dict) -> None:
+    """같은 구간을 가는 버스 번호는 카카오가 준 순서대로 앞의 몇 개만 남긴다 (많으면 앱 카드가 찌그러진다)."""
+    for leg in legs:
+        if leg.mode == "BUS" and leg.line:
+            leg.line = LINE_SEP.join(leg.line.split(LINE_SEP)[: rules["route_max_bus_names"]])
 
 
 def _fill_paths(legs: list[RawLeg], origin: Point, dest: Point) -> None:
@@ -220,6 +228,7 @@ class RouteService:
         return self._result(raw, origin, dest, rules)
 
     def _result(self, raw: RawRoute, origin: Point, dest: Point, rules: dict) -> RouteResult:
+        _limit_buses(raw.legs, rules)
         _fill_paths(raw.legs, origin, dest)
         _connect(raw, origin, dest, rules)
         for leg in raw.legs:

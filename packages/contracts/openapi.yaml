@@ -937,7 +937,9 @@ components:
           minimum: 0
         line:
           type: string
-          description: 버스 번호 또는 지하철·열차 노선 이름. 장소 이름이 들어 있으면 ○로 가림 (FULL 여행은 가리지 않음)
+          description: |
+            버스 번호 또는 지하철·열차 노선 이름. 장소 이름이 들어 있으면 ○로 가림 (FULL 여행은 가리지 않음).
+            같은 길을 가는 버스가 여럿이면 카카오가 준 순서대로 rules.json route_max_bus_names개까지만 "·"로 잇는다.
           examples: ['102']
         board_stop:
           type: string
