@@ -1,13 +1,17 @@
 """다시 고르기(A4) 테스트. 가짜 LLM + 가짜 도구, 네트워크·DB 없음."""
 
 import json
+import threading
+import time
 
+import pytest
 from agent_io import PlanDraft, PlanStop, ValidationFailure, ValidationResult
 
-from app.agent.llm import FakeLLMClient
+from app.agent.llm import FakeLLMClient, LLMTransportError
 from app.agent.pipeline import render_trace, run_generation
 from app.agent.prompt import load_templates, prompt_set, unresolved_names
 from app.agent.replan import REPLAN_PROMPT_FILE, dropped_place_ids, replan_plan
+from app.agent.route_order import OrderChoice
 from app.config import rules
 from tests.agent.conftest import answer, disjoint_plans, plan_calls, replan_answer
 from tests.agent.fake_tools import FakeTools
@@ -141,3 +145,65 @@ def test_overlap_after_replan_is_not_kept(request_normal, region_candidates):
     run = run_generation(request_normal, t, client=client)
     assert run.result.ok and run.result.attempts == 3
     assert "너무 겹친다" in client.calls[2]["user"]
+
+
+@pytest.fixture
+def no_reorder(monkeypatch):
+    """검증 호출 수로 실패를 정하는 가짜 도구(_FirstThreeFail)를 위해 순서 바꾸기를 끈다.
+    순서 후보 검증도 호출 수를 늘려, 떨어진 코스가 다시 고르기 전에 순서만 바꿔 통과하기 때문이다."""
+    monkeypatch.setattr(
+        "app.agent.pipeline.choose_order", lambda plan, check, *a, **k: OrderChoice(plan, check, None)
+    )
+
+
+class _FirstThreeFail(FakeTools):
+    """1라운드 초안 3개만 떨어뜨리고, 다시 고른 안은 통과시킨다."""
+
+    def validate_plan(self, plan):
+        self.fail_all = ("RETURN", "SHORTEN_STAY") if len(self.validated) < 3 else None
+        return super().validate_plan(plan)
+
+
+def _server_client(monkeypatch, drafts, redo):
+    """서버처럼 client 없이 부를 때 쓰일 가짜. 다시 고르기면 redo(몇 번째 초안인지)를 돌려준다."""
+
+    def respond(system, user):
+        if FAILED_MARK not in user:
+            return answer(drafts)
+        failed = user.split("떨어진 코스\n")[1].split("실패 이유")[0]
+        return redo(next(i for i, d in enumerate(drafts) if _ids(d)[0] in failed))
+
+    monkeypatch.setattr("app.agent.llm.get_client", lambda: FakeLLMClient(responder=respond))
+
+
+def test_failed_plans_are_replanned_at_the_same_time_and_keep_order(
+    request_normal, region_candidates, monkeypatch, no_reorder
+):
+    drafts = disjoint_plans(region_candidates, REGION, COUNT)
+    together = threading.Barrier(3, timeout=5)  # 셋이 동시에 불려야 풀린다. 차례로 부르면 실패한다
+
+    def redo(i):
+        together.wait()
+        time.sleep(0.05 * (2 - i))  # 답은 뒤 코스부터 온다
+        return replan_answer(drafts[i], [f"{i}번 고침"])
+
+    _server_client(monkeypatch, drafts, redo)
+    run = run_generation(request_normal, _FirstThreeFail(request_normal, region_candidates))
+    assert run.result.ok and run.result.attempts == 2 and run.log.llm_calls == 4
+    assert [[s.place_id for s in p.stops] for p in run.result.plans] == [_ids(d) for d in drafts]
+    assert run.log.replan_notes == ["0번 고침", "1번 고침", "2번 고침"]
+
+
+def test_transport_failure_while_replanning_together_stops_the_run(
+    request_normal, region_candidates, monkeypatch, no_reorder
+):
+    drafts = disjoint_plans(region_candidates, REGION, COUNT)
+
+    def redo(i):
+        if i == 1:
+            raise LLMTransportError("연결 실패")
+        return replan_answer(drafts[i])
+
+    _server_client(monkeypatch, drafts, redo)
+    run = run_generation(request_normal, _FirstThreeFail(request_normal, region_candidates))
+    assert not run.result.ok and run.log.reason == "LLM_UNAVAILABLE"

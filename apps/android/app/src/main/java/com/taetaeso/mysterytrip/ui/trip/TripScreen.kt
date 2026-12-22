@@ -145,7 +145,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
             .safeDrawingPadding(),
     ) {
         HomeButton(onHome, Modifier.padding(start = 18.dp, top = 4.dp, bottom = 4.dp))
-        PlaceMap(trip.pins, lines = trip.lines(model.routes), shopNames = false)
+        PlaceMap(trip.pins, lines = trip.lines(model.routes, model.wayFromHere), shopNames = false, here = model.here)
         // Stays while the pages below turn, and follows the finger: full up to the place looked back at.
         StepBar(
             total = trip.steps.size,
@@ -232,8 +232,8 @@ private fun Heading(
             DepartureCard(model)
         }
         // The route names the bus to take, so the others are only of use without one.
-        val route = model.routes[heading.seq]
-        if (route != null) RouteCard(route) else Buses(heading.busNumbers)
+        if (model.wayAhead == null) Buses(heading.busNumbers)
+        RouteCard(model)
         if (heading.lat != null && heading.lng != null) ArrivalWatch(model)
         FailureText(model.failure)
         LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)

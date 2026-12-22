@@ -146,6 +146,13 @@
     <string name="arrival_watching">It opens by itself when you get close</string>
     <string name="arrival_nearby">It is close by. Once you are there, press the button below</string>
     <string name="route_title">How to get there</string>
+    <string name="route_title_here">The way from where you are</string>
+    <string name="route_from_here">Directions from where I am</string>
+    <string name="route_again">Search again from here</string>
+    <string name="route_here_note">Off the route? Press this. Your location is only used to find the way and is not stored</string>
+    <string name="route_lost">Could not find where you are. Try again in a moment</string>
+    <string name="route_too_far">The next stop is still far away. Try again once you are in the area</string>
+    <string name="route_unavailable">No way found from where you are. Try again in a moment</string>
     <string name="route_walk">Walk</string>
     <string name="route_bus">Bus</string>
     <string name="route_bus_line">Bus %1$s</string>

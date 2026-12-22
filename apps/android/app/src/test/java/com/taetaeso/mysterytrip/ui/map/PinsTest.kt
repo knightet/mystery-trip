@@ -69,6 +69,10 @@ class PinsTest {
         assertNull(lines.dotted)
         assertEquals("the end of the route gets no pin", listOf(1), now.pins.map { it.seq })
 
+        val fromHere = route.copy(legs = route.legs.takeLast(1))
+        assertEquals("asked for, so it goes first", 1, now.lines(mapOf(2 to route), fromHere).ahead.size)
+        assertEquals("none from here", 3, now.lines(mapOf(2 to route), fromHere.copy(available = false, legs = emptyList())).ahead.size)
+
         assertEquals(Lines(dotted = now.way), now.lines(emptyMap()))
         assertEquals("an estimate is no route", Lines(dotted = now.way), now.lines(mapOf(2 to route.copy(provider = "ESTIMATE"))))
     }

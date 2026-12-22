@@ -13,6 +13,7 @@ import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.MissionResponse
 import com.taetaeso.mysterytrip.data.model.RegionsResponse
 import com.taetaeso.mysterytrip.data.model.StepRoute
+import com.taetaeso.mysterytrip.data.model.StepRouteRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -60,6 +61,8 @@ class RealTripApi(baseUrl: String) : TripApi {
     override suspend fun createTrip(request: TripCreateRequest) = ask { createTrip(request) }
     override suspend fun getTrip(code: String) = ask { getTrip(code) }
     override suspend fun getStepRoute(code: String, seq: Int) = ask { getStepRoute(code, seq) }
+    override suspend fun getStepRouteFromHere(code: String, seq: Int, request: StepRouteRequest) =
+        ask { getStepRouteFromHere(code, seq, request) }
     override suspend fun getDepartureRoute(code: String, request: DepartureRouteRequest) = ask { getDepartureRoute(code, request) }
     override suspend fun arriveStep(code: String, seq: Int, request: ArriveRequest) = ask { arriveStep(code, seq, request) }
 
@@ -114,7 +117,10 @@ class RealTripApi(baseUrl: String) : TripApi {
         @GET("trips/{code}/steps/{seq}/route")
         suspend fun getStepRoute(@Path("code") code: String, @Path("seq") seq: Int): StepRoute
 
-        // The starting point goes in the body, so that it is never part of an address that may be logged.
+        // Here and below, the starting point goes in the body, so that it is never part of an address that may be logged.
+        @POST("trips/{code}/steps/{seq}/route")
+        suspend fun getStepRouteFromHere(@Path("code") code: String, @Path("seq") seq: Int, @Body request: StepRouteRequest): StepRoute
+
         @POST("trips/{code}/departure-route")
         suspend fun getDepartureRoute(@Path("code") code: String, @Body request: DepartureRouteRequest): DepartureRoute
 
