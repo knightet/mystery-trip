@@ -10,6 +10,8 @@ import com.taetaeso.mysterytrip.data.model.ReturnBus
 import com.taetaeso.mysterytrip.data.model.ServerTime
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
+import com.taetaeso.mysterytrip.ui.parts.rideMode
+import com.taetaeso.mysterytrip.ui.parts.terminal
 import com.taetaeso.mysterytrip.ui.parts.won
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
@@ -37,10 +39,10 @@ private fun Ride(
     val colors = SecretTheme.colors
     PlainCard {
         Text(stringResource(title), style = Lettering.chip, color = colors.accent)
-        Text(stringResource(R.string.ride_leaves, leaves.inSeoul(), from), style = Lettering.cardTitle)
+        Text(stringResource(R.string.ride_leaves, leaves.inSeoul(), terminal(from)), style = Lettering.cardTitle)
         val facts = listOfNotNull(
-            mode,
-            stringResource(R.string.ride_to, to),
+            rideMode(mode),
+            stringResource(R.string.ride_to, terminal(to)),
             arrives?.let { stringResource(R.string.ride_arrives, it.inSeoul()) },
             fare?.let { stringResource(R.string.per_person, won(it)) },
         )

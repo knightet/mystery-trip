@@ -154,7 +154,7 @@ The app holds only one key, the Kakao native app key. Deployment steps are in [d
 | Kakao Local API | Only `kakao_place_id` and `place_url` are stored | Names, coordinates and directions from Kakao are never stored. The map is shown live in the app |
 | TMAP public transit (SK open API) | Travel times for demo legs | Cached for less than 24 hours. Every other leg uses a distance estimate |
 | Kakao Mobility directions (transit and walking) | Directions for the open step only | Called on the server for each request and never stored. The destination name is never sent, and the last stop to get off at is never shown |
-| MOLIT nationwide bus stop locations (국토교통부_전국 버스정류장 위치정보, data.go.kr 15067528) | Terminal and station coordinates for Gongju, Cheongju and Ganggyeong (`data/terminals.csv`) | Public data. Stop number and collection date are in each row |
+| MOLIT nationwide bus stop locations (국토교통부_전국 버스정류장 위치정보, data.go.kr 15067528) | Terminal and station coordinates for Gongju, Cheongju, Ganggyeong, Yeongdong, Muju and Gimje (`data/terminals.csv`) | Public data. Stop number and collection date are in each row |
 | OpenStreetMap | Terminal and station coordinates for Buyeo, Geumsan and Okcheon, entered by the team where the MOLIT file has no matching stop (`data/terminals.csv`) | © OpenStreetMap contributors, ODbL |
 | Public holidays | Entered by hand (`db/seed/holidays.sql`) | |
 

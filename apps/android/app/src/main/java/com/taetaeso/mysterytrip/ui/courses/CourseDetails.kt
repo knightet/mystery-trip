@@ -30,7 +30,9 @@ import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.duration
+import com.taetaeso.mysterytrip.ui.parts.rideMode
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
+import com.taetaeso.mysterytrip.ui.parts.terminal
 import com.taetaeso.mysterytrip.ui.parts.won
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
@@ -105,7 +107,7 @@ fun CourseDialog(
                     FactChip(card.perPerson())
                     if (stops.isNotEmpty()) FactChip(stringResource(R.string.course_stops, stops.size))
                     card.outboundBus?.let {
-                        FactChip(stringResource(R.string.course_outbound, it.departAt.inSeoul(), it.fromTerminal, it.mode))
+                        FactChip(stringResource(R.string.course_outbound, it.departAt.inSeoul(), terminal(it.fromTerminal), rideMode(it.mode)))
                     }
                     card.returnTime?.let { FactChip(stringResource(R.string.course_return, it.inSeoul())) }
                     if (card.bookingRecommended) FactChip(stringResource(R.string.course_book_ahead))

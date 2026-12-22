@@ -36,6 +36,21 @@ def runs_on(route: TransitRoute, day: date, default_minutes: int | None = None) 
     return sorted(out, key=lambda r: (r.depart, r.arrive))
 
 
+def ride_window(
+    start: datetime, end: datetime, outbound: TransitRoute | None, inbound: TransitRoute | None
+) -> tuple[datetime, datetime]:
+    """[start, end] 안에서 실제로 쓸 수 있는 시간: 타게 될 첫 차의 출발 ~ 제시간에 닿는 마지막 차의 도착.
+
+    시각표가 없거나 맞는 차가 없으면 그쪽은 그대로 둔다."""
+    day = start.astimezone(KST).date()
+    out = [r.depart for r in runs_on(outbound, day) if r.depart >= start] if outbound else []
+    first = min(out, default=start)
+    ride = outbound.minutes if outbound else None  # 오는 편 시간을 모르면 가는 편으로 (검증 엔진과 같게)
+    back = [r.arrive for r in runs_on(inbound, day, ride) if r.arrive <= end] if inbound else []
+    last = max(back, default=end)
+    return (first, last) if first < last else (start, end)
+
+
 def fare_at(route: TransitRoute, depart: datetime) -> int | None:
     """그 시각에 떠나는 차의 요금. 시각표에 없는 시각이면 노선 요금."""
     at = depart.astimezone(KST)

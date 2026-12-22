@@ -3,8 +3,16 @@ package com.taetaeso.mysterytrip.ui.trip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -15,20 +23,63 @@ import com.taetaeso.mysterytrip.data.model.RouteLeg
 import com.taetaeso.mysterytrip.data.model.RouteMode
 import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.ui.parts.FactChip
+import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
+import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.duration
 import com.taetaeso.mysterytrip.ui.parts.won
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
-/** What to walk and what to ride to the next place. Where to get off for good is left out by the server. */
+/**
+ * What to walk and what to ride to the next place. Where to get off for good is left out by the server.
+ * It starts at the last place visited until the traveller asks for the way from where they are.
+ */
 @Composable
-fun RouteCard(route: StepRoute) {
-    PlainCard {
-        Text(stringResource(R.string.route_title), style = Lettering.chip, color = SecretTheme.colors.accent)
-        RouteDetails(route.totalMinutes, route.fare, route.legs, route.attribution)
+fun RouteCard(model: TripViewModel) {
+    val here = rememberLocate(model::findWayFromHere)
+    val busy = model.findingWay || here.locating
+    val fromHere = model.wayFromHere
+    val route = model.wayAhead
+    // An answer may bring the map in above, which pushes this card out of sight.
+    val card = remember { BringIntoViewRequester() }
+    var waiting by remember { mutableStateOf(false) }
+    LaunchedEffect(model.findingWay) {
+        if (model.findingWay) waiting = true
+        else if (waiting) {
+            waiting = false
+            delay(SETTLED)
+            card.bringIntoView()
+        }
+    }
+    PlainCard(Modifier.bringIntoViewRequester(card)) {
+        val title = if (fromHere?.available == true) R.string.route_title_here else R.string.route_title
+        Text(stringResource(title), style = Lettering.chip, color = SecretTheme.colors.accent)
+        if (route != null) RouteDetails(route.totalMinutes, route.fare, route.legs, route.attribution)
+        SideButton(
+            stringResource(if (fromHere == null) R.string.route_from_here else R.string.route_again),
+            here.ask,
+            Modifier.fillMaxWidth(),
+            enabled = !busy,
+        )
+        when {
+            here.locating -> Note(stringResource(R.string.departure_locating))
+            model.findingWay -> Note(stringResource(R.string.departure_finding))
+            here.lost -> Note(stringResource(R.string.route_lost), warning = true)
+            fromHere?.available == false -> Note(stringResource(fromHere.reasonText()), warning = true)
+            else -> Note(stringResource(R.string.route_here_note))
+        }
+        FailureText(model.wayFailure)
     }
 }
+
+/** Until the map has its place on the screen. */
+private val SETTLED = 150.milliseconds
+
+/** Why there is no way from where the traveller is. */
+fun StepRoute.reasonText(): Int = if (reason == "TOO_FAR") R.string.route_too_far else R.string.route_unavailable
 
 /** How long, how much, and each part of the way, for a card that has its own title. */
 @Composable

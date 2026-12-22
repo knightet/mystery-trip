@@ -5,6 +5,9 @@ name,lat,lng,source,checked_at,note
 강경역,36.156500,127.015130,https://www.data.go.kr/data/15067528/fileData.do,2026-12-22,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 TSB290000020 '강경역' (역 앞 정류장. 논산 가는 편 도착역)
 금산터미널,36.105346,127.490793,https://www.openstreetmap.org/way/530738532,2026-12-22,팀 직접 입력: 국토부 버스정류장 위치정보의 '금산시내버스터미널'은 약 590m 떨어진 다른 곳이라 OpenStreetMap 터미널 건물 중심 좌표를 씀 (© OpenStreetMap contributors ODbL). 금산 가는 편 도착
 옥천역,36.297748,127.565349,https://www.openstreetmap.org/node/368636272,2026-12-22,팀 직접 입력: 국토부 버스정류장 위치정보에 옥천역 정류장이 없어 OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 옥천 가는 편 도착
+영동역,36.172061,127.785081,https://www.data.go.kr/data/15067528/fileData.do,2026-12-22,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 TSB277000395 '영동역' (역 앞 정류장. 영동 가는 편 도착역)
+무주터미널,36.004759,127.664219,https://www.data.go.kr/data/15067528/fileData.do,2026-12-22,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 TSB314000406 '무주공용버스터미널' (무주 가는 편 도착 터미널)
+김제역,35.793291,126.902902,https://www.data.go.kr/data/15067528/fileData.do,2026-12-22,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 TSB311001517 '김제역2승강장' (역 앞 정류장. 김제 가는 편 도착역)
 대전복합터미널,36.350391,127.436688,https://www.openstreetmap.org/way/74275070,2026-12-22,팀 직접 입력: OpenStreetMap '대전복합터미널 서관'(amenity=bus_station) 좌표. 동관(way/249380643)과 약 130m. 시외버스가 서관·동관 중 어디서 떠나는지는 확인 안 함 (© OpenStreetMap contributors ODbL). 대전 안 출발 길 안내 도착점 (첫 차 타는 곳)
 대전서남부터미널,36.312605,127.388254,https://www.openstreetmap.org/way/817304923,2026-12-22,팀 직접 입력: OpenStreetMap '대전서남부터미널'(amenity=bus_station) 좌표 (© OpenStreetMap contributors ODbL). 대전 안 출발 길 안내 도착점 (첫 차 타는 곳)
 서대전역,36.322477,127.403122,https://www.openstreetmap.org/node/6006354021,2026-12-22,팀 직접 입력: OpenStreetMap 역 노드 '서대전'(railway=station) 좌표 (© OpenStreetMap contributors ODbL). 대전 안 출발 길 안내 도착점 (첫 차 타는 곳)

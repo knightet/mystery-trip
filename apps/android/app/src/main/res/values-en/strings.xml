@@ -28,6 +28,14 @@
     <string name="last_ride_show">View</string>
     <string name="stamps">Stamps: %1$d</string>
     <string name="back">Back</string>
+    <string name="home">Home</string>
+    <string name="past_hint">Swipe right to look back at the places before</string>
+    <string name="past_seq">Stop %1$d</string>
+    <string name="past_arrived">Arrived %1$s</string>
+    <string name="past_skipped">Skipped without a visit</string>
+    <string name="past_stamp">Stamp collected</string>
+    <string name="past_note">Your note</string>
+    <string name="past_back">Back to where you are heading</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="try_again">Try again</string>
@@ -121,7 +129,7 @@
     <string name="hat_seen_spoken">Hat %1$s, %2$s, look again</string>
     <string name="course_name">%1$s · %2$s</string>
     <string name="course_stops">Stops: %1$d</string>
-    <string name="course_outbound">%1$s %3$s from %2$s</string>
+    <string name="course_outbound">%1$s · %3$s from %2$s</string>
     <string name="course_return">Ride back at %1$s</string>
     <string name="course_cost_note">Transport and admission only</string>
     <string name="course_close">Other hats</string>
@@ -138,6 +146,13 @@
     <string name="arrival_watching">It opens by itself when you get close</string>
     <string name="arrival_nearby">It is close by. Once you are there, press the button below</string>
     <string name="route_title">How to get there</string>
+    <string name="route_title_here">The way from where you are</string>
+    <string name="route_from_here">Directions from where I am</string>
+    <string name="route_again">Search again from here</string>
+    <string name="route_here_note">Off the route? Press this. Your location is only used to find the way and is not stored</string>
+    <string name="route_lost">Could not find where you are. Try again in a moment</string>
+    <string name="route_too_far">The next stop is still far away. Try again once you are in the area</string>
+    <string name="route_unavailable">No way found from where you are. Try again in a moment</string>
     <string name="route_walk">Walk</string>
     <string name="route_bus">Bus</string>
     <string name="route_bus_line">Bus %1$s</string>
@@ -259,4 +274,27 @@
     <string name="departure_not_found">Could not find that place. Try a place name or address in Daejeon</string>
     <string name="departure_too_far">The way is shown only from places in Daejeon</string>
     <string name="departure_unavailable">No directions right now. Leave in time for the first ride</string>
+
+    <!-- Kinds of rides, and where they leave and arrive -->
+    <string name="mode_intercity">Intercity bus</string>
+    <string name="mode_express">Express bus</string>
+    <string name="mode_train">Train</string>
+    <string name="mode_city_bus">City bus</string>
+    <string name="mode_brt">BRT</string>
+    <string name="mode_subway">Subway</string>
+    <string name="terminal_daejeon">Daejeon Station</string>
+    <string name="terminal_daejeon_east">Daejeon Station East Plaza</string>
+    <string name="terminal_seodaejeon">Seodaejeon Station</string>
+    <string name="terminal_banseok">Banseok Station</string>
+    <string name="terminal_daejeon_complex">Daejeon Terminal Complex</string>
+    <string name="terminal_daejeon_seonambu">Daejeon Seonambu Bus Terminal</string>
+    <string name="terminal_gongju">Gongju Bus Terminal</string>
+    <string name="terminal_buyeo">Buyeo Intercity Bus Terminal</string>
+    <string name="terminal_cheongju">Cheongju Intercity Bus Terminal</string>
+    <string name="terminal_geumsan">Geumsan Bus Terminal</string>
+    <string name="terminal_muju">Muju Bus Terminal</string>
+    <string name="terminal_ganggyeong">Ganggyeong Station</string>
+    <string name="terminal_okcheon">Okcheon Station</string>
+    <string name="terminal_yeongdong">Yeongdong Station</string>
+    <string name="terminal_gimje">Gimje Station</string>
 </resources>
