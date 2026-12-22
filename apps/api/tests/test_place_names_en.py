@@ -6,7 +6,7 @@ import pytest
 
 from app.repo.place_names import english_name, english_parts, load_names, shown_name
 from app.services.cards import safe_title
-from app.services.step_content import _leaks
+from app.services.step_content import _leaks, template_tags
 from tests.test_generate import body
 from tests.test_trips import client, repo  # noqa: F401
 
@@ -79,3 +79,8 @@ def test_korean_title_becomes_english_in_an_english_trip():
     for mode in ("FULL", "PARTIAL", "RANDOM"):
         assert safe_title("무주 자연·풍경 산책", "무주", 1, [], mode, "en") == "Muju Mystery Course 2"
         assert safe_title("무주 자연·풍경 산책", "무주", 1, [], mode) == "무주 자연·풍경 산책"
+
+
+def test_template_tags_are_english_in_an_english_trip(repo):  # noqa: F811
+    bakery = next(p for p in repo.places("대전") if p.name == "성심당 본점")
+    assert template_tags(bakery, "en") == ["Food & Cafe"]
