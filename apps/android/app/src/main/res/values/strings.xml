@@ -13,6 +13,7 @@
     <string name="map_failed">지도를 불러오지 못했어요. 나머지는 그대로 볼 수 있어요</string>
     <string name="map_way">점선은 다음 장소가 있는 방향이에요</string>
     <string name="map_order">점선은 실제 길이 아니라 다녀온 순서예요</string>
+    <string name="map_away">손잡이를 내리면 지도가 나와요</string>
     <string name="map_closer">지도 확대</string>
     <string name="map_farther">지도 축소</string>
     <string name="map_whole">전체 보기</string>

@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -41,7 +42,9 @@ import com.taetaeso.mysterytrip.ui.guide.GuideScreen
 import com.taetaeso.mysterytrip.ui.map.PlaceMap
 import com.taetaeso.mysterytrip.ui.map.lines
 import com.taetaeso.mysterytrip.ui.map.pins
+import com.taetaeso.mysterytrip.ui.map.rememberMapSize
 import com.taetaeso.mysterytrip.ui.map.showsPlaces
+import com.taetaeso.mysterytrip.ui.map.watchFinger
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.FrameBody
 import com.taetaeso.mysterytrip.ui.parts.HomeButton
@@ -137,6 +140,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     // A place just left behind: back to the way ahead.
     LaunchedEffect(past.size) { pager.scrollToPage(past.size) }
     val show: (Int) -> Unit = { page -> scope.launch { pager.animateScrollToPage(page) } }
+    val map = rememberMapSize(closes = true)
     // Fills as the traveller gets closer, if the phone may say where it is; half full otherwise.
     val ahead by animateFloatAsState(trip.finishedSteps + (model.wayGone ?: 0.5f), label = "ahead")
 
@@ -144,6 +148,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
         Modifier
             .fillMaxSize()
             .background(SecretTheme.colors.background)
+            .watchFinger(map)
             .safeDrawingPadding(),
     ) {
         HomeButton(onHome, Modifier.padding(start = 18.dp, top = 4.dp, bottom = 4.dp))
@@ -151,7 +156,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
         val toStart = model.departure?.takeIf { it.available && !it.isEstimate && trip.finishedSteps == 0 && stageNow(trip.ridesOut) == 0 }
         val lines = if (toStart != null && model.wayFromHere?.available != true) trip.lines(model.routes, toStart.legs)
         else trip.lines(model.routes, model.wayFromHere)
-        PlaceMap(trip.pins, lines = lines, shopNames = trip.showsPlaces, here = model.here)
+        PlaceMap(trip.pins, lines = lines, shopNames = trip.showsPlaces, here = model.here, size = map)
         // Stays while the pages below turn, and follows the finger: full up to the place looked back at.
         StepBar(
             total = trip.steps.size,
@@ -164,7 +169,8 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
             pager,
             Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .nestedScroll(map.scroll),
             beyondViewportPageCount = 1,
             key = { if (it < past.size) past[it].seq else AHEAD },
             verticalAlignment = Alignment.Top,
