@@ -1,10 +1,12 @@
 """대전 안 출발 길 안내: POST /trips/{code}/departure-route (12/22)."""
 
+import copy
 import json
 import logging
 from datetime import datetime, timedelta
 
 import httpx
+import pytest
 
 from app import config
 from app.repo.places import TransitRoute
@@ -175,3 +177,17 @@ def test_region_course_goes_to_terminal(client, registry, monkeypatch):  # noqa:
 
     client.trips.terminal_points = {}  # 터미널 좌표가 없으면
     assert post(client, code, {"query": QUERY}).json()["reason"] == "NO_COORDS"
+
+
+@pytest.mark.parametrize("mode,shown", [("FULL", True), ("PARTIAL", False), ("RANDOM", False)])
+def test_first_place_name_masked_unless_full(client, monkeypatch, mode, shown):  # noqa: F811
+    """1번 장소 이름이 든 정류장 글자: FULL 여행만 그대로, 나머지는 ○ (StepRoute와 같은 규칙, #96)."""
+    body = copy.deepcopy(TRANSIT)
+    bus = next(st for st in body["routes"][0]["steps"] if st["properties"]["type"] == "BUS")
+    bus["properties"]["stops"][0]["name"] = "이응노미술관 앞"
+    monkeypatch.setattr("tests.test_departure.TRANSIT", body)
+    client.trips.route, _ = service()
+    code = start(client, mode)["share_code"]
+    route = post(client, code, {"query": QUERY}).json()
+    board = next(lg["board_stop"] for lg in route["legs"] if lg["mode"] == "BUS")
+    assert ("이응노" in board) is shown, board

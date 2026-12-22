@@ -493,7 +493,8 @@ def departure_route(deps: TripDeps, code: str, query: str | None = None,
     else:
         result = deps.route.find(origin, dest)
 
-    out_body = serialize_route(first, result)  # 정류장·노선 글자의 1번 장소 이름은 ○로 가린다
+    # 정류장·노선 글자의 1번 장소 이름은 ○로 가린다 (FULL 여행은 이미 보이므로 그대로, #96)
+    out_body = serialize_route(first, result, trip.reveal_mode)
     del out_body["seq"]
     leave_by = (arrive_by - timedelta(minutes=result.total_minutes)
                 if result.available and arrive_by is not None and result.total_minutes is not None else None)
