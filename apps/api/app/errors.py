@@ -59,12 +59,16 @@ MESSAGES: dict[str, tuple[int, str, str]] = {
                         "The photo is too large. Please upload one under {mb} MB."),
     "PHOTO_UNSUPPORTED_TYPE": (422, "jpg·png 사진만 올릴 수 있어요.",
                                "Only jpg or png photos can be uploaded."),
-    "PHOTO_REQUIRED": (422, "사진을 붙여 보내거나 건너뛰기를 눌러 주세요.",
-                       "Please attach a photo or tap skip."),
-    "PHOTO_JUDGE_FAILED": (502, "사진을 확인하지 못했어요. 이번 미션은 건너뛰기를 눌러 주세요.",
-                           "We couldn't check the photo. Please skip this mission."),
-    "PHOTO_JUDGE_UNAVAILABLE": (502, "사진 확인 기능을 준비하고 있어요. 이번 미션은 건너뛰기를 눌러 주세요.",
-                                "Photo checking isn't ready yet. Please skip this mission."),
+    # 미션 화면에는 '건너뛰기' 버튼이 없다. 안 해도 다음으로 갈 수 있다고 말한다
+    "PHOTO_REQUIRED": (422, "사진을 골라 주세요. 미션은 건너뛰고 다음으로 가도 괜찮아요.",
+                       "Please choose a photo. You can also move on without this mission."),
+    "PHOTO_JUDGE_FAILED": (502, "사진을 확인하지 못했어요. 다시 보내 보거나 건너뛰고 다음으로 가도 괜찮아요.",
+                           "We couldn't check the photo. Try sending it again, or just move on."),
+    # 응답 코드로는 쓰지 않는다. PHOTO_JUDGE_FAILED 중 AI가 '애매함'이라고 답했을 때의 문구 (ApiError say)
+    "PHOTO_UNCLEAR": (502, "사진만으로는 알아보기 어려워요. 더 밝고 가깝게 다시 찍어 주세요.",
+                      "We can't quite tell from this photo. Please take a brighter, closer one."),
+    "PHOTO_JUDGE_UNAVAILABLE": (502, "사진 확인을 준비하고 있어요. 미션은 건너뛰고 다음으로 가도 괜찮아요.",
+                                "Photo checking isn't ready yet. You can move on without this mission."),
     # ---- B10: 주소·메서드가 틀린 요청 (FastAPI 기본 {"detail": ...} 대신)
     "BAD_REQUEST": (400, "요청을 처리할 수 없어요. 앱을 최신으로 바꿔 다시 시도해 주세요.",
                     "We couldn't process this request. Please update the app and try again."),
@@ -78,8 +82,12 @@ MESSAGES: dict[str, tuple[int, str, str]] = {
 
 
 class ApiError(Exception):
-    def __init__(self, code: str, detail: str = "", *, status: int | None = None, **fmt):
+    def __init__(self, code: str, detail: str = "", *, status: int | None = None,
+                 say: str | None = None, **fmt):
+        """say: 코드는 그대로 두고 문구만 MESSAGES의 다른 것을 쓸 때."""
         default_status, ko, en = MESSAGES[code]
+        if say is not None:
+            _, ko, en = MESSAGES[say]
         super().__init__(f"{code}: {detail}" if detail else code)
         self.code, self.status = code, status or default_status
         self.message_ko, self.message_en = ko.format(**fmt), en.format(**fmt)

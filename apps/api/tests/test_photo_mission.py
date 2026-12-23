@@ -74,7 +74,7 @@ def test_photo_judge_timeout_then_skip(client, monkeypatch):  # noqa: F811
     code, base, mid = at_photo_step(client)
     r = send(client, base, mid)
     assert (r.status_code, r.json()["code"]) == (502, "PHOTO_JUDGE_FAILED")
-    assert "건너뛰기" in r.json()["message_ko"]
+    assert "건너뛰" in r.json()["message_ko"] and "다시 찍어" not in r.json()["message_ko"]
     assert client.trips.trips.load(code).step(2).status == "ARRIVED"  # 그대로라 건너뛸 수 있다
     r = send(client, base, mid, data=None, action="SKIP")  # multipart로 건너뛰기
     assert r.status_code == 200 and r.json()["result"] == "SKIPPED"
@@ -91,7 +91,21 @@ def test_photo_judge_error_and_unavailable(client, caplog):  # noqa: F811
     client.trips.photo_judge = None  # A6-1이 아직 없을 때
     r = send(client, base, mid)
     assert (r.status_code, r.json()["code"]) == (502, "PHOTO_JUDGE_UNAVAILABLE")
-    assert "준비" in r.json()["message_ko"] and "건너뛰기" in r.json()["message_ko"]
+    assert "준비" in r.json()["message_ko"] and "건너뛰" in r.json()["message_ko"]
+
+
+def test_unclear_photo_asks_to_take_it_again(client, registry):  # noqa: F811
+    """AI가 애매하다고 하면 다시 찍으라고 하고, 다시 보낸 사진으로 도장을 받을 수 있다."""
+    from app.agent.llm import LLMError
+
+    client.trips.photo_judge = FakeJudge(LLMError("unclear", "사진만으로 판정하기 애매하다"))
+    code, base, mid = at_photo_step(client)
+    r = send(client, base, mid)
+    assert (r.status_code, r.json()["code"]) == (502, "PHOTO_JUDGE_FAILED")
+    assert "다시 찍어" in r.json()["message_ko"]
+    valid(registry, "Error", r.json())
+    client.trips.photo_judge = FakeJudge(True)
+    assert send(client, base, mid).json()["result"] == "PASSED"
 
 
 def test_photo_size_and_type_checks(client, registry):  # noqa: F811
