@@ -43,7 +43,7 @@ from app.repo.trips import StepRecord, TripRecord
 from app.services import trips
 from app.services.cards import name_parts
 from app.services.chat_text import RULES, say
-from app.services.step_content import build_step_content
+from app.services.step_content import build_step_content, without_repeats
 from app.services.tools import CourseTools, build_tools, current_snapshot
 from app.services.trips import TripDeps, can_chat, distance_m, trip_ref
 from app.validator import validate
@@ -413,11 +413,14 @@ def apply(deps: TripDeps, code: str, change_id: str) -> dict:
 
 def _new_steps(deps: TripDeps, trip: TripRecord, rest: Rest, stops: list[PlanStop],
                check: ValidationResult, now: datetime) -> list[StepRecord]:
-    """남은 단계를 이어지는 번호로 다시 만든다. 태그·미션은 새로 온 장소에만 만든다."""
+    """남은 단계를 이어지는 번호로 다시 만든다. 태그·미션은 새 장소에만, 남는 장소와 안 겹치게 만든다."""
     old = {s.place_id: s for s in rest.steps}
     new = [rest.tools.data.places[s.place_id] for s in stops if s.place_id not in old]
     content = build_step_content(new, trip.male_count + trip.female_count, trip.lang, deps.tags_fn,
                                  timeout=config.rules()["chat_tags_timeout_sec"]) if new else []
+    staying = {s.place_id for s in stops}
+    kept = [m for s in trip.steps if s.status not in AHEAD or s.place_id in staying for m in s.missions]
+    content = without_repeats(content, new, kept, trip.lang)
     made = {p.id: StepRecord(
         seq=0, place_id=p.id, status="LOCKED", planned_arrive_at=None, planned_leave_at=None, tags=tags,
         missions=missions, name=p.name, category=p.categories[0], lat=p.lat, lng=p.lng,
