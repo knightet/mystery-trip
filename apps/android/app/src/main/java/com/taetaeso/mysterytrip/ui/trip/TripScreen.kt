@@ -22,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,12 +46,12 @@ import com.taetaeso.mysterytrip.ui.map.pins
 import com.taetaeso.mysterytrip.ui.map.rememberMapSize
 import com.taetaeso.mysterytrip.ui.map.showsPlaces
 import com.taetaeso.mysterytrip.ui.map.watchFinger
-import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.FrameBody
 import com.taetaeso.mysterytrip.ui.parts.HomeButton
 import com.taetaeso.mysterytrip.ui.parts.KeywordTags
 import com.taetaeso.mysterytrip.ui.parts.LastRideBanner
 import com.taetaeso.mysterytrip.ui.parts.LockedCard
+import com.taetaeso.mysterytrip.ui.parts.LockedCards
 import com.taetaeso.mysterytrip.ui.parts.NumberBadge
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.StepBar
@@ -140,7 +141,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     // A place just left behind: back to the way ahead.
     LaunchedEffect(past.size) { pager.scrollToPage(past.size) }
     val show: (Int) -> Unit = { page -> scope.launch { pager.animateScrollToPage(page) } }
-    val map = rememberMapSize(closes = true)
+    val map = key(heading.seq) { rememberMapSize(closes = true) }
     // Fills as the traveller gets closer, if the phone may say where it is; half full otherwise.
     val ahead by animateFloatAsState(trip.finishedSteps + (model.wayGone ?: 0.5f), label = "ahead")
 
@@ -177,9 +178,16 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
         ) { page ->
             val step = past.getOrNull(page)
             if (step != null) PastPlace(step, model.notes[step.seq], model, onBack = { show(past.size) })
-            else Heading(model, trip, heading, onWayHome, onPast = { seq -> show(past.indexOfFirst { it.seq == seq }) })
+            // Another place to head for is read from the top, with its map, wherever the page was left.
+            else key(heading.seq) {
+                Heading(
+                    model, trip, heading, onWayHome,
+                    onPast = { seq -> show(past.indexOfFirst { it.seq == seq }) },
+                    onSkip = { asking = true },
+                )
+            }
         }
-        GoButtons(model, trip, onSkip = { asking = true })
+        GoButtons(model, trip)
     }
 
     if (asking) {
@@ -217,6 +225,10 @@ private fun PagerState.filled(past: List<TripStep.Revealed>, ahead: Float): Floa
     return at(before) + (at(before + 1) - at(before)) * (position - before)
 }
 
+/**
+ * What the traveller needs now comes first: what kind of place it is and how to get there. Below that is what can
+ * wait, and at the very end the way to give this place up.
+ */
 @Composable
 private fun Heading(
     model: TripViewModel,
@@ -224,6 +236,7 @@ private fun Heading(
     heading: TripStep.Open,
     onWayHome: () -> Unit,
     onPast: (Int) -> Unit,
+    onSkip: () -> Unit,
 ) {
     FrameBody(
         headline = stringResource(R.string.trip_heading, heading.seq),
@@ -234,17 +247,18 @@ private fun Heading(
         modifier = Modifier.fillMaxSize(),
         topGap = BELOW_BAR,
     ) {
-        if (trip.finishedSteps > 0) {
-            Text(stringResource(R.string.past_hint), style = Lettering.note, color = SecretTheme.colors.textSoft)
-        }
+        Text(stringResource(R.string.trip_tags), style = Lettering.note, color = SecretTheme.colors.textSoft)
         KeywordTags(heading.tags)
         // The route names the bus to take, so the others are only of use without one.
         if (model.wayAhead == null && model.departure?.available != true) Buses(heading.busNumbers)
         if (trip.finishedSteps == 0) JourneyCard(model, trip) else RouteCard(model)
         if (heading.lat != null && heading.lng != null) ArrivalWatch(model)
-        FailureText(model.failure)
         LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
         NotificationsOffCard()
+        if (trip.finishedSteps > 0) {
+            Text(stringResource(R.string.past_hint), style = Lettering.note, color = SecretTheme.colors.textSoft)
+        }
+        val secret = trip.steps.filter { it is TripStep.Locked && it.name == null }
         trip.steps.forEach { step ->
             when (step) {
                 is TripStep.Revealed -> PlainCard(Modifier.clickable { onPast(step.seq) }) {
@@ -253,9 +267,13 @@ private fun Heading(
                         Text(step.name, Modifier.padding(start = 12.dp), style = Lettering.cardTitle)
                     }
                 }
-                is TripStep.Locked -> LockedCard(step.seq, name = step.name)
+                is TripStep.Locked -> if (step !in secret) LockedCard(step.seq, name = step.name)
                 is TripStep.Open -> Unit // that is what the rest of the screen is about
             }
+        }
+        if (secret.size == 1) LockedCard(secret.single().seq) else if (secret.isNotEmpty()) LockedCards(secret.size)
+        TextButton(onSkip, Modifier.align(Alignment.CenterHorizontally), enabled = model.work == TripViewModel.Work.NONE) {
+            Text(stringResource(R.string.trip_skip_this), style = Lettering.cardTitle)
         }
     }
 }

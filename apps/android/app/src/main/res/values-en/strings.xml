@@ -2,6 +2,7 @@
 <resources>
     <!-- Shared parts -->
     <string name="step_locked">Stop %1$d is still a secret</string>
+    <string name="steps_locked">%1$d more stops are still secret</string>
     <string name="step_planned">Stop %1$d · %2$s</string>
     <string name="step_progress">%1$d of %2$d stops behind you</string>
     <string name="last_ride_later">We are watching the last ride home</string>
@@ -31,7 +32,7 @@
     <string name="stamps">Stamps: %1$d</string>
     <string name="back">Back</string>
     <string name="home">Home</string>
-    <string name="past_hint">Swipe right to look back at the places before</string>
+    <string name="past_hint">Places behind you. Tap one or swipe right to look back</string>
     <string name="past_seq">Stop %1$d</string>
     <string name="past_arrived">Arrived %1$s</string>
     <string name="past_skipped">Skipped without a visit</string>
@@ -88,7 +89,7 @@
     <string name="start_note">Tell us a little. We pick the course and keep the destination secret.</string>
     <string name="start_next">Get my courses</string>
     <string name="start_title">Your trip</string>
-    <string name="start_people">People</string>
+    <string name="start_people">How many are you?</string>
     <string name="start_men">Men</string>
     <string name="start_women">Women</string>
     <string name="count_people">%1$d</string>
@@ -97,20 +98,19 @@
     <string name="problem_nobody">Choose at least one person</string>
     <string name="start_budget">Budget per person</string>
     <string name="start_budget_is">Budget per person %1$s</string>
-    <string name="start_date">Date</string>
+    <string name="start_date">When do you go?</string>
     <string name="date_today">Today</string>
     <string name="date_tomorrow">Tomorrow</string>
     <string name="date_days_ahead">Days from now: %1$d</string>
-    <string name="start_hours">Hours</string>
     <string name="start_departure">Start time</string>
     <string name="start_return">Back by</string>
     <string name="problem_past">That time has already passed. Change the time or the date</string>
     <string name="problem_return">You need to come back after you leave</string>
-    <string name="start_pace">Pace</string>
+    <string name="start_pace">How busy should the day be?</string>
     <string name="pace_hard">See as much as we can</string>
     <string name="pace_normal">A bit of everything</string>
     <string name="pace_relaxed">Take it slow</string>
-    <string name="start_reveal">How much to reveal</string>
+    <string name="start_reveal">How much do you want to know?</string>
     <string name="reveal_full">Tell us the whole course</string>
     <string name="reveal_partial">Only the region and kinds of places</string>
     <string name="reveal_random">Only the region</string>
@@ -126,13 +126,14 @@
 
     <!-- Courses -->
     <string name="courses_headline">Pick one hat</string>
+    <string name="courses_how">Tap a hat to see its course. You can open all three before you choose</string>
     <string name="courses_next">Go with this course</string>
     <string name="courses_title">Choose a course</string>
     <string name="courses_full">You see the name of every place</string>
     <string name="courses_partial">You see the region and the kinds of places</string>
     <string name="courses_random">You see only the region</string>
     <string name="courses_fallback">Nothing matched exactly, so these are sample courses</string>
-    <string name="courses_redraw">Draw again (%1$d)</string>
+    <string name="courses_redraw">Draw again (%1$d left)</string>
     <string name="courses_redrawing">Shuffling the hats</string>
     <string name="hat_name">Hat %1$s</string>
     <string name="hat_spoken">Hat %1$s, look inside</string>
@@ -149,6 +150,7 @@
     <string name="trip_heading">On the way to stop %1$d</string>
     <string name="trip_heading_name">Heading for %1$s</string>
     <string name="trip_planned_arrival">You should be there around %1$s</string>
+    <string name="trip_tags">What the next stop is like</string>
     <string name="trip_buses">Buses stopping nearby: %1$s</string>
     <string name="trip_buses_more">Buses stopping nearby: %1$s and %2$d more</string>
     <string name="trip_arrived">I\'m here</string>
@@ -202,17 +204,18 @@
     <string name="guide_note">If you leave the route, your location is sent to find a new one. It is not stored</string>
     <string name="map_follow">Follow my position</string>
     <string name="trip_skip">Skip</string>
+    <string name="trip_skip_this">Skip this stop</string>
     <string name="trip_skip_title">Skip this stop?</string>
     <string name="trip_skip_text">The tags of the next stop open right away. You cannot come back to this one</string>
     <string name="place_revealed">Revealed: stop %1$d</string>
     <string name="place_alight_stop">Get off at %1$s</string>
     <string name="place_next">Next stop</string>
     <string name="place_finish">To the end of the trip</string>
-    <string name="mission_optional">Missions are up to you</string>
-    <string name="mission_skip">Skip the mission and go on</string>
-    <string name="mission_skip_title">Skip the missions?</string>
-    <string name="mission_skip_text">The next place\'s tags open. The missions left here cannot be done later</string>
-    <string name="mission_skip_yes">Skip</string>
+    <string name="mission_optional">Do the mission for a stamp, or just go on without it</string>
+    <string name="mission_choose">Pick one mission for a stamp, or just go on without it</string>
+    <string name="mission_skip_title">Go on without a mission?</string>
+    <string name="mission_skip_text">The missions here cannot be done later</string>
+    <string name="mission_skip_yes">Go on</string>
     <string name="mission_photo">Photo mission</string>
     <string name="mission_find">Find it</string>
     <string name="mission_quiz">Quiz</string>
@@ -325,7 +328,7 @@
     <string name="terminal_tongyeong">Tongyeong Bus Terminal</string>
 
     <!-- Where to start and end, and the stages of the way -->
-    <string name="start_bases">Start and end</string>
+    <string name="start_bases">Where do you start?</string>
     <string name="start_base">Starting point</string>
     <string name="end_base">Return point</string>
     <string name="base_named">%1$s · %2$s</string>

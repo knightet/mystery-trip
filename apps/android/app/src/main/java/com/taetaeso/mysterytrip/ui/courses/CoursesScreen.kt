@@ -56,6 +56,7 @@ private fun HatChoice(model: CoursesViewModel, offer: GenerateResponse, catalog:
         title = stringResource(R.string.courses_title),
         onBack = onBack,
         headline = stringResource(if (redrawing) R.string.courses_redrawing else R.string.courses_headline),
+        note = if (redrawing) null else stringResource(R.string.courses_how),
         buttons = {
             SideButton(
                 stringResource(R.string.courses_redraw, model.redrawsLeft),

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,7 +67,7 @@ fun RouteCard(model: TripViewModel) {
  * buttons it says what the search for the way came to, as the card about it may be out of sight.
  */
 @Composable
-fun GoButtons(model: TripViewModel, trip: TripPublic, onSkip: () -> Unit) {
+fun GoButtons(model: TripViewModel, trip: TripPublic) {
     val rides = trip.ridesOut
     val goal = if (trip.finishedSteps == 0 && rides.isNotEmpty() && stageNow(rides) == 0) Goal.TERMINAL else Goal.PLACE
     val start = rememberLocate { model.startGuide(goal, it) }
@@ -80,12 +81,12 @@ fun GoButtons(model: TripViewModel, trip: TripPublic, onSkip: () -> Unit) {
             refused != null -> Note(stringResource(refused), warning = true)
         }
         FailureText(model.wayFailure)
+        FailureText(model.failure)
     }
     FrameButtons {
         val idle = model.work == TripViewModel.Work.NONE
         val guideText = stringResource(if (model.guidedBefore(goal)) R.string.guide_restart else R.string.guide_start)
         val arrived = stringResource(R.string.trip_arrived)
-        SideButton(stringResource(R.string.trip_skip), onSkip, enabled = idle)
         if (model.nearby) {
             MainButton(arrived, model::arrive, Modifier.weight(1f), enabled = idle)
         } else {
@@ -102,17 +103,22 @@ fun WayToPlace(model: TripViewModel) {
     val busy = model.findingWay || here.locating
     val fromHere = model.wayFromHere
     val route = model.wayAhead
-    SideButton(
-        stringResource(if (fromHere == null) R.string.route_from_here else R.string.route_again),
-        here.ask,
-        Modifier.fillMaxWidth(),
-        enabled = !busy,
-    )
+    if (route != null) RouteDetails(route.totalMinutes, route.fare, route.legs, route.attribution, stringResource(R.string.route_end_place))
     when {
         here.locating -> Note(stringResource(R.string.departure_locating))
         here.lost -> Note(stringResource(R.string.route_lost), warning = true)
     }
-    if (route != null) RouteDetails(route.totalMinutes, route.fare, route.legs, route.attribution, stringResource(R.string.route_end_place))
+    // With a way to follow, looking for another is not what comes next, so it looks like less.
+    if (route != null) {
+        TextButton(here.ask, enabled = !busy) { Text(stringResource(R.string.route_again), style = Lettering.cardTitle) }
+    } else {
+        SideButton(
+            stringResource(if (fromHere == null) R.string.route_from_here else R.string.route_again),
+            here.ask,
+            Modifier.fillMaxWidth(),
+            enabled = !busy,
+        )
+    }
 }
 
 /** Until the map has its place on the screen. */
