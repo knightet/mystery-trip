@@ -48,7 +48,8 @@ internal fun GoingOnCard(
         attempt {
             val now = app.tripApi.getTrip(code)
             value = now
-            app.returnAlert.watch(now)
+            // It may have been deleted while the server was being asked.
+            if (app.diary.trips.any { it.code == code }) app.returnAlert.watch(now)
             onSeen(now)
         }
     }

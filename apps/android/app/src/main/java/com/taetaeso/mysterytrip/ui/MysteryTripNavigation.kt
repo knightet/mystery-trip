@@ -95,7 +95,7 @@ private fun Screens(diary: TripDiary, wayHome: String?, onWayHomeShown: () -> Un
             SecretTheme(Night) { BookingGuideScreen(onBack = { nav.popBackStack() }) }
         }
         composable<Start> {
-            SecretTheme(Night) { StartScreen(onBack = goHome, onNext = { nav.navigate(Generating) }) }
+            SecretTheme(Night) { StartScreen(onBack = { nav.popBackStack() }, onNext = { nav.navigate(Generating) }) }
         }
         composable<Generating> {
             // Going back from the courses returns to the form, not to the waiting screen.
