@@ -88,10 +88,11 @@ fun GoButtons(model: TripViewModel, trip: TripPublic) {
         val idle = model.work == TripViewModel.Work.NONE
         val guideText = stringResource(if (model.guidedBefore(goal)) R.string.guide_restart else R.string.guide_start)
         val arrived = stringResource(R.string.trip_arrived)
+        val arrive = rememberArrive(model)
         if (model.nearby) {
-            MainButton(arrived, model::arrive, Modifier.weight(1f), enabled = idle)
+            MainButton(arrived, arrive, Modifier.weight(1f), enabled = idle)
         } else {
-            SideButton(arrived, model::arrive, enabled = idle)
+            SideButton(arrived, arrive, enabled = idle)
             MainButton(guideText, start.ask, Modifier.weight(1f), enabled = !searching && !start.locating)
         }
     }

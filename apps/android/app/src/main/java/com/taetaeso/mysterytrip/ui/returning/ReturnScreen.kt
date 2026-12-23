@@ -78,12 +78,15 @@ private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard
         ),
         note = if (left == 0) null else stringResource(R.string.return_left, left),
         buttons = {
-            MainButton(
-                stringResource(R.string.return_next),
-                { if (left == 0) model.finish() else asking = true },
-                Modifier.weight(1f),
-                enabled = !model.working,
-            )
+            val end = { if (left == 0) model.finish() else asking = true }
+            val endText = stringResource(R.string.return_next)
+            if (done || late) {
+                MainButton(endText, end, Modifier.weight(1f), enabled = !model.working)
+            } else {
+                // Most have only come to see the times.
+                SideButton(endText, end, enabled = !model.working)
+                MainButton(stringResource(R.string.return_back), onBack, Modifier.weight(1f))
+            }
         },
     ) {
         PlainCard {

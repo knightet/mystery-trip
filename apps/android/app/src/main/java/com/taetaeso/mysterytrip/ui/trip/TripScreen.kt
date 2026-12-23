@@ -38,6 +38,7 @@ import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.data.model.inSeoul
+import com.taetaeso.mysterytrip.data.nowInSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.guide.GuideScreen
 import com.taetaeso.mysterytrip.ui.map.PlaceMap
@@ -56,11 +57,14 @@ import com.taetaeso.mysterytrip.ui.parts.NumberBadge
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.StepBar
 import com.taetaeso.mysterytrip.ui.parts.WaitingScreen
+import com.taetaeso.mysterytrip.ui.parts.dayText
 import com.taetaeso.mysterytrip.ui.parts.isPast
+import com.taetaeso.mysterytrip.ui.parts.leaveIn
 import com.taetaeso.mysterytrip.ui.theme.Day
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.Night
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import java.time.LocalDate
 import kotlin.math.floor
 import kotlinx.coroutines.launch
 
@@ -238,9 +242,11 @@ private fun Heading(
     onPast: (Int) -> Unit,
     onSkip: () -> Unit,
 ) {
+    val days = trip.daysUntil(mysteryTripApp().clock.nowInSeoul().toLocalDate())
     FrameBody(
-        headline = stringResource(R.string.trip_heading, heading.seq),
+        headline = if (days > 0) leaveIn(days) else stringResource(R.string.trip_heading, heading.seq),
         note = listOfNotNull(
+            if (days > 0) dayText(LocalDate.parse(trip.tripDate)) else null,
             heading.name?.let { stringResource(R.string.trip_heading_name, it) },
             stringResource(R.string.trip_planned_arrival, heading.plannedArriveAt.inSeoul()),
         ).joinToString("\n"),
