@@ -37,11 +37,12 @@ class ReturnAlarmReceiver : BroadcastReceiver() {
         )
         val open = PendingIntent.getActivity(
             context,
-            0,
+            code.hashCode(), // another trip must not change where this one leads
             MainActivity.wayHome(context, code),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         manager.notify(
+            code,
             NOTIFICATION,
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_clock)
