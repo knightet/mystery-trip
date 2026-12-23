@@ -300,7 +300,7 @@ def test_themes_are_assigned_by_composition_when_llm_reverses_order(request_norm
     req = request_normal.model_copy(update={"seed": seed})
     weekday = "월화수목금토일"[req.trip_date.weekday()]
     t = FakeTools(request=req, candidates=cands, closed_on={weekday: closed})
-    r = run_generation(req, t, client=client)
+    r = run_generation(req, t, client=client, quick_repair=False)
     # 떨어진 코스만 다시 고른다 (새 조합 호출 없이 다시 고르기 1번)
     assert r.result.ok and r.result.attempts == 2 and len(plan_calls(client)) == 2
     assert "아래 코스가 검증에서 떨어졌다" in client.calls[1]["user"]

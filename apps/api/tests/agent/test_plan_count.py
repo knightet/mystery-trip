@@ -75,7 +75,7 @@ def test_one_plan_is_replanned_until_it_passes(request_monday, region_candidates
     client = FakeLLMClient(
         responses=[answer(first), replan_answer(redo, ["월요일 휴관이라 교체"]), _cards(1)]
     )
-    run = run_generation(request_monday, t, client=client, plan_count=1)
+    run = run_generation(request_monday, t, client=client, plan_count=1, quick_repair=False)
     assert run.result.ok and run.result.attempts == 2 and len(run.result.plans) == 1
     assert [s.place_id for s in run.result.plans[0].stops if s.place_id == closed] == []
     assert len(plan_calls(client)) == 2  # 처음 조합 1번 + 그 코스만 다시 고르기 1번

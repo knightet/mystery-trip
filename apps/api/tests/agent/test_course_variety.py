@@ -51,7 +51,7 @@ def _fixed(places):
 
 def _run(request, cands, client, tools=None, **kw):
     tools = tools or FakeTools(request=request, candidates=cands)
-    return run_generation(request, tools, client=client, **kw)
+    return run_generation(request, tools, client=client, quick_repair=False, **kw)
 
 
 def _in_all(plans):
