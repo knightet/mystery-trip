@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
+from urllib.parse import quote
 
 from agent_io import PlanDraft, RevealMode, ValidationResult
 
@@ -57,11 +58,24 @@ def safe_title(title: str, region: str, index: int, names: list[str], mode: Reve
     return title
 
 
-def booking_sites(from_terminal: str, mode: str, cfg: dict | None = None) -> list[dict]:
-    """출발 터미널·역 + 교통수단의 공식 예매처 (config/booking.json). 확인 못 한 곳은 빈 목록."""
+def booking_sites(ride: dict, party: int = 1, cfg: dict | None = None) -> list[dict]:
+    """이 차표를 인터넷으로 살 수 있는 공식 예매처 (config/booking.json). 확인 못 한 구간은 빈 목록.
+
+    search_url이 있는 곳은 역·날짜·시각·인원이 채워진 화면으로 바로 연다 (prefilled)."""
     cfg = cfg if cfg is not None else config.load("booking.json")
-    return [{"site_name": s["site_name"], "url": s["url"]} for s in cfg["sites"]
-            if s["from_terminal"] == from_terminal and s["mode"] == mode]
+    a, b, out = ride["from_terminal"], ride["to_terminal"], []
+    for s in cfg["sites"]:
+        names, pairs = s["stations"], s.get("pairs")
+        if s["mode"] != ride["mode"] or a not in names or b not in names or (pairs and [a, b] not in pairs):
+            continue
+        url, search = s["url"], s.get("search_url")
+        if search:
+            at = datetime.fromisoformat(ride["depart_at"]).astimezone(KST)
+            url = search.format_map({"from": quote(names[a]), "to": quote(names[b]), "date": f"{at:%Y%m%d}",
+                                     "hour": f"{at:%H}0000", "party": party})
+        out.append({"site_name": s["site_name"], "url": url, "from_station": names[a], "to_station": names[b],
+                    "prefilled": bool(search)})
+    return out
 
 
 def needs_booking(mode: str | None, cfg: dict | None = None) -> bool:
@@ -70,11 +84,11 @@ def needs_booking(mode: str | None, cfg: dict | None = None) -> bool:
     return mode in cfg["booking_modes"]
 
 
-def _with_booking(bus: dict | None, cfg: dict) -> dict | None:
+def _with_booking(bus: dict | None, party: int, cfg: dict) -> dict | None:
     """카드의 첫 차에 공식 예매처를 붙인다 (계약 #79 OutboundBus.booking_sites)."""
     if bus is None:
         return None
-    return {**bus, "booking_sites": booking_sites(bus["from_terminal"], bus["mode"], cfg)}
+    return {**bus, "booking_sites": booking_sites(bus, party, cfg)}
 
 
 def outbound_bus(check: ValidationResult, outbound: TransitRoute | None) -> dict | None:
@@ -124,16 +138,20 @@ def return_bus(check: ValidationResult, inbound: TransitRoute | None) -> dict | 
             "fare": fare_at(inbound, leg.start_at)}
 
 
-def ride_list(check: ValidationResult, routes: list[TransitRoute]) -> list[dict]:
-    """계약 Ride 목록: 타는 순서대로 (갈아타면 두 번). 카드·여행의 outbound_rides·return_rides가 함께 쓴다."""
-    out = []
+def ride_list(check: ValidationResult, routes: list[TransitRoute], party: int = 1) -> list[dict]:
+    """계약 Ride 목록: 타는 순서대로 (갈아타면 두 번). 카드·여행의 outbound_rides·return_rides가 함께 쓴다.
+    booking_sites는 미리 살 만한 차(기차·시외버스)에만 있다."""
+    out, cfg = [], config.load("booking.json")
     for r in routes:
         a, b = terminal_key(r.from_terminal), terminal_key(r.to_terminal)
         leg = next((t for t in check.timeline if t.kind == "MOVE" and t.from_id == a and t.to_id == b), None)
         if leg is not None:
-            out.append({"mode": leg.mode or r.mode, "from_terminal": r.from_terminal,
-                        "to_terminal": r.to_terminal, "depart_at": _iso(leg.start_at),
-                        "arrive_at": _iso(leg.end_at), "fare": fare_at(r, leg.start_at)})
+            ride = {"mode": leg.mode or r.mode, "from_terminal": r.from_terminal,
+                    "to_terminal": r.to_terminal, "depart_at": _iso(leg.start_at),
+                    "arrive_at": _iso(leg.end_at), "fare": fare_at(r, leg.start_at)}
+            if needs_booking(ride["mode"], cfg):
+                ride["booking_sites"] = booking_sites(ride, party, cfg)
+            out.append(ride)
     return out
 
 
@@ -149,9 +167,11 @@ def serialize_card(
     first: TransitRoute | None = None,
     last: TransitRoute | None = None,
     risk_flags: Sequence[str] = (),
+    party: int = 1,
 ) -> dict:
     """계약 CourseCard (openapi). check는 이 plan의 통과한 ValidationResult.
     first·last는 대전에서 갈아탈 때만 있다 (validator/rides.py). 카드의 첫 차는 맨 먼저 타는 차다.
+    party는 예매 화면에 채울 인원이다.
     영어(lang=en)면 장소 이름은 '영어 · 한국어'다 (shown_name)."""
     stops = [(i, s, places[s.place_id]) for i, s in enumerate(plan.stops, start=1)]
     names = [p.name for _, _, p in stops]
@@ -175,8 +195,8 @@ def serialize_card(
     going = [r for r in (first, outbound) if r is not None]
     returning = [r for r in (inbound, last) if r is not None]
     board = going[0] if going else None
-    out_bus = _with_booking(outbound_bus(check, board), booking)
-    outbound_rides = ride_list(check, going)
+    out_bus = _with_booking(outbound_bus(check, board), party, booking)
+    outbound_rides = ride_list(check, going, party)
     card.update({
         "cost": {
             "transit": check.cost.transit,
@@ -189,7 +209,7 @@ def serialize_card(
         "depart_terminal": board.from_terminal if board else f"{plan.region} 시내",
         "outbound_bus": out_bus,
         "outbound_rides": outbound_rides,
-        "return_rides": ride_list(check, returning),
+        "return_rides": ride_list(check, returning, party),
         "return_time": _iso(ret_leg.start_at) if ret_leg is not None else None,
         "leave_last_place_by": _iso(check.leave_last_place_by),
         "return_alert_at": _iso(check.return_alert_at),

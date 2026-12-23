@@ -251,7 +251,12 @@ private fun Heading(
         KeywordTags(heading.tags)
         // The route names the bus to take, so the others are only of use without one.
         if (model.wayAhead == null && model.departure?.available != true) Buses(heading.busNumbers)
-        if (trip.finishedSteps == 0) JourneyCard(model, trip) else RouteCard(model)
+        if (trip.finishedSteps == 0) {
+            JourneyCard(model, trip)
+            TicketsCard(trip)
+        } else {
+            RouteCard(model)
+        }
         if (heading.lat != null && heading.lng != null) ArrivalWatch(model)
         LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
         NotificationsOffCard()

@@ -283,9 +283,12 @@
     <string name="booking_local_body">No booking. Tap a transport card as you get on</string>
     <string name="ride_arrives">arrives %1$s</string>
     <string name="course_book_ahead">Best booked ahead</string>
-    <string name="book_ahead_sites">Trains and intercity buses can sell out. You can buy the ticket on an official site</string>
-    <string name="book_ahead_counter">Trains and intercity buses can sell out. Buy the ticket at the terminal or station counter early</string>
-    <string name="book_ahead_home">Getting the ticket home too is a good idea</string>
+    <string name="tickets_title">Buy tickets ahead</string>
+    <string name="tickets_out">Ticket there</string>
+    <string name="tickets_home">Ticket home</string>
+    <string name="book_ahead_filled">Opens with the stations, day and time filled in. Pick a train to book it</string>
+    <string name="book_ahead_pick">On the site, choose: %1$s → %2$s, %3$s %4$s</string>
+    <string name="book_ahead_counter">This ticket may not be sold online. Buy it at the terminal counter as soon as you get there</string>
     <string name="departure_hint">Place name or address (e.g. Chungnam National University)</string>
     <string name="departure_locating">Finding where you are</string>
     <string name="departure_finding">Finding the way</string>

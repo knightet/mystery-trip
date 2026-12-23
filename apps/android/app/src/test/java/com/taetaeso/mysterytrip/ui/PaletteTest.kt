@@ -3,6 +3,7 @@ package com.taetaeso.mysterytrip.ui
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.taetaeso.mysterytrip.ui.theme.Day
+import com.taetaeso.mysterytrip.ui.theme.Destination
 import com.taetaeso.mysterytrip.ui.theme.Night
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,6 +29,7 @@ class PaletteTest {
                 "accent on background" to (p.accent to p.background),
                 "text on accent" to (p.onAccent to p.accent),
                 "text on secret" to (p.onSecret to p.secret),
+                "number on the destination" to (Color.White to Destination),
             )
             pairs.forEach { (name, colors) ->
                 val ratio = contrast(colors.first, colors.second)

@@ -60,7 +60,6 @@ fun JourneyCard(model: TripViewModel, trip: TripPublic) {
     var open by rememberSaveable(now) { mutableIntStateOf(now) }
     PlainCard {
         Text(stringResource(R.string.journey_title), style = Lettering.chip, color = SecretTheme.colors.accent)
-        val book = model.course?.bookAhead()
         val stage: @Composable (Int, Int, Boolean, @Composable () -> Unit, @Composable () -> Unit) -> Unit = { index, icon, last, head, body ->
             OnRail(icon, last, Modifier.clickable(enabled = open != index) { open = index }, lit = index == now) {
                 head()
@@ -72,8 +71,7 @@ fun JourneyCard(model: TripViewModel, trip: TripPublic) {
             stage(index + 1, R.drawable.ic_ride, false, {
                 changeText(rides.getOrNull(index - 1), ride)?.let { Note(it) }
                 RideText(ride)
-                if (index == 0 && book != null && open != 1) Text(stringResource(R.string.course_book_ahead), style = Lettering.chip, color = SecretTheme.colors.accent)
-            }) { if (index == 0 && book != null) BookAhead(book) }
+            }) {}
         }
         if (rides.isNotEmpty()) {
             stage(rides.size + 1, R.drawable.ic_flag, true, {

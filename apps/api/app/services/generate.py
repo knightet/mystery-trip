@@ -30,6 +30,7 @@ from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field, replace
 from datetime import datetime
+from functools import partial
 from typing import Any, Protocol
 
 from agent_io import GenerateRequest, PlanDraft, PlanResult, PlanStop
@@ -40,7 +41,9 @@ from app.clock import KST
 from app.errors import ApiError
 from app.reachability import Reach, judge, stretch
 from app.repo.examples import ExampleRepo
+from app.services.ahead import ContentAhead
 from app.services.cards import serialize_card
+from app.services.step_content import TagsFn, build_step_content
 from app.services.tools import CourseTools, build_tools, current_snapshot
 from app.timetable import ride_window
 from app.validator.engine import TravelFn, earliest_departure, latest_arrival
@@ -154,6 +157,8 @@ class GenerateDeps:
     pipeline_name: str = "agent"
     travel: TravelFn | None = None
     timeout_sec: float | None = None  # None이면 rules.json generate_timeout_sec
+    tags_fn: TagsFn | None = None  # ahead와 함께 있으면 카드마다 태그·미션을 미리 만든다
+    ahead: ContentAhead | None = None
 
 
 def _check_request(request: GenerateRequest) -> None:
@@ -235,6 +240,16 @@ def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list
     if not out.reach:
         out.reach = passed
     return out
+
+
+def _prepare(deps: GenerateDeps, gid: str, request: GenerateRequest, plans: list, places: dict) -> None:
+    """카드마다 태그·미션을 뒤에서 만들기 시작한다 (services/ahead.py). 응답은 기다리지 않는다."""
+    if deps.ahead is None or deps.tags_fn is None:
+        return
+    party = request.male_count + request.female_count
+    for i, plan in enumerate(plans):
+        stops = [places[s.place_id] for s in plan.stops]
+        deps.ahead.start(gid, i, partial(build_step_content, stops, party, request.lang, deps.tags_fn))
 
 
 def _window(data) -> tuple[datetime, datetime]:
@@ -527,10 +542,12 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     places = {p.id: p for p in snap.places(verified_only=False)}
     cards = [serialize_card(i, plan, check, request.reveal_mode, places, t.data.outbound, t.data.inbound,
                             request.lang, first=t.data.first, last=t.data.last,
-                            risk_flags=reach[t.region].risk_flags)
+                            risk_flags=reach[t.region].risk_flags,
+                            party=request.male_count + request.female_count)
              for i, (plan, check, t) in enumerate(ordered)]
     row.update(plans=_dump(p for p, _, _ in ordered), checks=_dump(c for _, c, _ in ordered),
                attempts=attempts, fallback=fallback, duration_ms=int((time.monotonic() - t0) * 1000))
     gid = deps.store.save(row)
+    _prepare(deps, gid, request, [p for p, _, _ in ordered], places)
     return {"generation_id": gid, "reveal_mode": request.reveal_mode, "cards": cards,
             "attempts": attempts, "fallback": sample}
