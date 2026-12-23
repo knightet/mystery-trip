@@ -1,0 +1,31 @@
+{
+  "_note": "trip_chat.v2 확인용 새 문장 8개 (12/23). 단계와 expect 읽는 법은 chat_cases.json과 같다. 101~103은 힘들어도 바꿔 달라면 SWAP, 104~106은 되물은 뒤의 짧은 답, 107~108은 바뀌면 안 되는 경우다. 기대값은 LLM을 부르기 전에 정했다.",
+  "enough": 7,
+  "steps": [
+    { "seq": 2, "status": "OPEN", "category": "자연·풍경", "tags": ["숲길", "호수"] },
+    { "seq": 3, "status": "LOCKED", "category": "역사·유산" },
+    { "seq": 4, "status": "LOCKED", "category": "맛집·카페" }
+  ],
+  "cases": [
+    { "id": 101, "message": "다리가 너무 아파. 다음 장소는 다른 데로 바꿔 줘", "expect": { "kind": "CHANGE", "action": "SWAP", "seq": 2 } },
+    { "id": 102, "message": "지쳐서 오래는 못 걸어. 덜 걷는 곳으로 바꿔 줄래?", "expect": { "kind": "CHANGE", "action": "SWAP", "nearer": true } },
+    { "id": 103, "lang": "en", "message": "I'm exhausted. Please swap the next stop for somewhere close by.", "expect": { "kind": "CHANGE", "action": "SWAP", "seq": 2, "nearer": true } },
+    { "id": 104, "message": "공짜인 곳", "history": [
+        { "role": "USER", "text": "다른 걸 해 보고 싶어" },
+        { "role": "GUIDE", "text": "어떻게 바꿔 드릴까요? 아직 안 간 장소를 다른 곳으로 바꾸거나, 한 곳을 뺄 수 있어요." } ],
+      "expect": { "kind": "CHANGE", "action": "SWAP", "free_only": true } },
+    { "id": 105, "lang": "en", "message": "Something indoors.", "history": [
+        { "role": "USER", "text": "Can we change the plan a bit?" },
+        { "role": "GUIDE", "text": "How should we change it? I can swap a stop you haven't reached yet, or drop one." } ],
+      "expect": { "kind": "CHANGE", "action": "SWAP", "indoor": true } },
+    { "id": 106, "message": "그냥 하나 빼 줘", "history": [
+        { "role": "USER", "text": "남은 일정을 손보고 싶어" },
+        { "role": "GUIDE", "text": "어떻게 바꿔 드릴까요? 아직 안 간 장소를 다른 곳으로 바꾸거나, 한 곳을 뺄 수 있어요." } ],
+      "expect": { "kind": "CHANGE", "action": "DROP" } },
+    { "id": 107, "message": "아 오늘 진짜 힘드네", "expect": { "kind": "CHANGE", "action": "DROP" } },
+    { "id": 108, "message": "응", "history": [
+        { "role": "USER", "text": "일정을 좀 손보고 싶어" },
+        { "role": "GUIDE", "text": "어떻게 바꿔 드릴까요? 아직 안 간 장소를 다른 곳으로 바꾸거나, 한 곳을 뺄 수 있어요." } ],
+      "expect": { "kind": "UNCLEAR" } }
+  ]
+}
