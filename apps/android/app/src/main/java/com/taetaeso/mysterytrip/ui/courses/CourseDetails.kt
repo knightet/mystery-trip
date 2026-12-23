@@ -1,5 +1,6 @@
 package com.taetaeso.mysterytrip.ui.courses
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.taetaeso.mysterytrip.R
@@ -27,7 +30,6 @@ import com.taetaeso.mysterytrip.data.Catalog
 import com.taetaeso.mysterytrip.data.Failure
 import com.taetaeso.mysterytrip.data.model.CourseCard
 import com.taetaeso.mysterytrip.data.model.inSeoul
-import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.SideButton
@@ -100,23 +102,33 @@ fun CourseDialog(
                     )
                     Text(card.title, style = Lettering.note, color = colors.textSoft)
                 }
-                if (stops.isNotEmpty()) StopFlow(stops)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    FactChip(stringResource(R.string.about, duration(card.durationMin)))
-                    FactChip(card.perPerson())
-                    if (stops.isNotEmpty()) FactChip(stringResource(R.string.course_stops, stops.size))
-                    card.outboundBus?.let {
-                        FactChip(stringResource(R.string.course_outbound, it.departAt.inSeoul(), terminal(it.fromTerminal), rideMode(it.mode)))
+                if (stops.isNotEmpty()) {
+                    Column {
+                        Text(stringResource(R.string.course_stops, stops.size), style = Lettering.chip, color = colors.accent)
+                        // Each in its own text, so that a line never ends in the middle of one.
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            stops.forEachIndexed { index, stop ->
+                                Text(if (index < stops.lastIndex) "$stop →" else stop, style = Lettering.cardTitle)
+                            }
+                        }
                     }
-                    if (card.outboundRides.orEmpty().size > 1 || card.returnRides.orEmpty().size > 1) {
-                        FactChip(stringResource(R.string.course_change))
-                    }
-                    card.returnTime?.let { FactChip(stringResource(R.string.course_return, it.inSeoul())) }
-                    if (card.bookingRecommended) FactChip(stringResource(R.string.course_book_ahead))
                 }
+                HorizontalDivider(color = colors.line)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CourseFact(R.string.course_time, stringResource(R.string.about, duration(card.durationMin)))
+                    CourseFact(R.string.course_cost, card.perPerson())
+                    card.outboundBus?.let {
+                        CourseFact(
+                            R.string.course_ride,
+                            stringResource(R.string.course_outbound, it.departAt.inSeoul(), terminal(it.fromTerminal), rideMode(it.mode)),
+                        )
+                    }
+                    card.returnTime?.let { CourseFact(R.string.course_return, it.inSeoul()) }
+                }
+                if (card.outboundRides.orEmpty().size > 1 || card.returnRides.orEmpty().size > 1) {
+                    Text(stringResource(R.string.course_change), style = Lettering.note)
+                }
+                if (card.bookingRecommended) Text(stringResource(R.string.course_book_ahead), style = Lettering.note, color = colors.accent)
                 ExtraCost(card.cost, menuHint = true)
                 FailureText(failure)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,23 +140,16 @@ fun CourseDialog(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Plain text, as nothing here can be pressed. */
 @Composable
-private fun StopFlow(stops: List<String>) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        stops.forEachIndexed { index, stop ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (index > 0) Text("→", style = Lettering.chip, color = SecretTheme.colors.textSoft)
-                FactChip(stop)
-            }
-        }
-    }
+private fun CourseFact(@StringRes name: Int, value: String) = Row(
+    Modifier
+        .fillMaxWidth()
+        .semantics(mergeDescendants = true) {},
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    Text(stringResource(name), style = Lettering.body, color = SecretTheme.colors.textSoft)
+    Text(value, Modifier.weight(1f), style = Lettering.cardTitle, textAlign = TextAlign.End)
 }
 
 /** One line per hat looked into, to compare them without opening the hats again. */

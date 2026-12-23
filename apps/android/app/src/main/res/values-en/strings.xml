@@ -64,6 +64,7 @@
     <string name="home_start_note">Your day of mystery begins here</string>
     <string name="home_going_on">Journey under way</string>
     <string name="home_going_on_note">Your trip is still going on</string>
+    <string name="home_leave_on">%1$s · %2$s</string>
     <string name="home_at_place">You are at stop %1$d</string>
     <string name="home_all_passed">All stops are behind you</string>
     <string name="home_go_on">Continue</string>
@@ -141,13 +142,17 @@
     <string name="hat_seen_spoken">Hat %1$s, %2$s, look again</string>
     <string name="course_name">%1$s · %2$s</string>
     <string name="course_stops">Stops: %1$d</string>
+    <string name="course_time">Time</string>
+    <string name="course_cost">Cost</string>
+    <string name="course_ride">Ride there</string>
     <string name="course_outbound">%1$s · %3$s from %2$s</string>
-    <string name="course_return">Ride back at %1$s</string>
-    <string name="course_cost_note">Transport and admission only</string>
+    <string name="course_return">Ride back</string>
     <string name="course_close">Other hats</string>
 
     <!-- Trip -->
     <string name="trip_heading">On the way to stop %1$d</string>
+    <string name="trip_leave_tomorrow">You leave tomorrow</string>
+    <string name="trip_leave_later">You leave in %1$d days</string>
     <string name="trip_heading_name">Heading for %1$s</string>
     <string name="trip_planned_arrival">You should be there around %1$s</string>
     <string name="trip_tags">What the next stop is like</string>
@@ -158,6 +163,11 @@
     <string name="arrival_switched_off">Location is off on this phone. With it on, the place opens when you get there</string>
     <string name="arrival_watching">The next stop opens by itself when you get there</string>
     <string name="arrival_nearby">The next stop is close by. Once you are there, press “I\'m here”</string>
+    <string name="arrive_ask_title">Are you really there?</string>
+    <string name="arrive_ask_far">You do not seem to be near the next stop yet. Once it is open, it cannot be hidden again</string>
+    <string name="arrive_ask_text">Once a place is open, it cannot be hidden again</string>
+    <string name="arrive_ask_yes">I\'m here</string>
+    <string name="arrive_ask_no">Not yet</string>
     <string name="route_title">How to get there</string>
     <string name="route_title_here">The way from where you are</string>
     <string name="route_from_here">Directions from where I am</string>
@@ -249,6 +259,7 @@
     <string name="return_leave_last">At the latest, for the last ride</string>
     <string name="return_ride">Ride home leaves at</string>
     <string name="return_next">Finish the trip</string>
+    <string name="return_back">Keep going</string>
     <string name="return_ask_title">Finish the trip here?</string>
     <string name="return_ask_text">The remaining stops (%1$d) are skipped and all names are revealed. This cannot be undone</string>
 

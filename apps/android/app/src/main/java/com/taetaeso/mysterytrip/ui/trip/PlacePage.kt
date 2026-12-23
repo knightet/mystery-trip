@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -113,7 +115,9 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
                 },
             )
         }
-        Row(
+        // Whoever is writing an answer wants to send it. The button to move on would be the only one above the keyboard.
+        val writing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        if (!writing) Row(
             Modifier
                 .windowInsetsPadding(sides)
                 .padding(horizontal = 18.dp, vertical = 12.dp),
