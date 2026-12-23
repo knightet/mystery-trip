@@ -7,16 +7,18 @@ import uuid
 from datetime import date, datetime, timedelta
 
 import pytest
-from agent_io import ChatIntent, GenerateRequest, ValidationResult
+from agent_io import ChatIntent, GenerateRequest, StepTagsMissions, ValidationResult
 from fastapi.testclient import TestClient
 
 from app import config
+from app.agent import tags
 from app.agent.llm import LLMError
 from app.main import app
 from app.repo.trips import MemoryTripRepo
 from app.routes import get_trip_deps
 from app.services import build_tools, trip_change
 from app.services.generate import MemoryGenerationStore
+from app.services.step_content import without_repeats
 from app.services.trips import TripDeps
 from app.transit import build_travel_service
 from tests.test_generate import body, plan, registry, walk  # noqa: F401
@@ -309,6 +311,48 @@ def test_apply_swap(trip, registry):  # noqa: F811
     assert (t.change_count, t.pending_change) == (1, None)
     assert new.name not in done.text
     assert [s["name"].split()[0] for s in finish(trip)["steps"]][-1] == new.name.split()[0]
+
+
+def mission(type_, prompt):
+    return {"mission_id": str(uuid.uuid4()), "type": type_, "prompt": prompt, "skippable": True}
+
+
+def same_for_all(steps, party, lang, forbidden=None):
+    """새 장소만 받으면 앞에서 낸 문장을 모르는 A6."""
+    return [StepTagsMissions(seq=s.seq, tags=["하나", "둘"], missions=[
+        mission("기록", tags.RECORD_TEMPLATES[0]["ko"]), mission("게임", tags.GAME_TEMPLATES[0]["ko"])])
+        for s in steps]
+
+
+@pytest.mark.parametrize(("games_before", "games_after"), [(0, 1), (1, 2), (2, 2)])
+def test_swapped_place_does_not_repeat_missions(trip, games_before, games_after):
+    """새 장소의 미션은 이미 간 곳·남는 곳과 겹치지 않고, 게임은 코스에 2개까지다."""
+    steps = record(trip).steps
+    for i, s in enumerate(steps[:2]):
+        s.missions[:] = [mission("기록", tags.RECORD_TEMPLATES[i]["ko"])]
+        if i < games_before:
+            s.missions.append(mission("게임", tags.GAME_TEMPLATES[i]["ko"]))
+    trip.trips.tags_fn = same_for_all
+    assert do(trip, say(trip, wish(seq=3, indoor=True))).status_code == 200
+    after = record(trip).steps
+    for kind, count in (("게임", games_after), ("기록", 3)):
+        texts = [m["prompt"] for s in after for m in s.missions if m["type"] == kind]
+        assert len(texts) == len(set(texts)) == count
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_without_repeats_in_both_languages(repo, lang):  # noqa: F811
+    place = next(p for p in repo.places() if "이응노" in p.name)
+    game, note = tags.GAME_TEMPLATES[0][lang], tags.RECORD_TEMPLATES[0][lang]
+    new = [(["a"], [mission("기록", note), mission("게임", game)])]
+    kept = [mission("기록", note), mission("게임", game)]
+    [(_, got)] = without_repeats(new, [place], kept, lang)
+    assert got[0]["prompt"] in {t[lang] for t in tags.RECORD_TEMPLATES} - {note}
+    assert got[1]["prompt"] in {t[lang] for t in tags.GAME_TEMPLATES} - {game}
+    # 게임이 이미 두 개면 뺀다. 게임뿐이던 장소에도 미션은 하나 남는다
+    full = [mission("게임", t[lang]) for t in tags.GAME_TEMPLATES[1:3]]
+    [(_, got)] = without_repeats([(["a"], [mission("게임", game)])], [place], full, lang)
+    assert [m["type"] for m in got] == ["기록"]
 
 
 @pytest.mark.parametrize("seq", [2, 3])

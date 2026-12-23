@@ -166,6 +166,41 @@ def _from_agent(got: StepTagsMissions, place: Place) -> tuple[list[str], list[di
     return tags, missions
 
 
+def _same(text: str) -> str:
+    return "".join(text.split()).lower()
+
+
+def without_repeats(content: list[tuple[list[str], list[dict]]], places: list[Place], kept: list[dict],
+                    lang: str = "ko") -> list[tuple[list[str], list[dict]]]:
+    """일정 중간에 새로 온 장소(places)의 미션을 이미 있는 미션(kept)과 겹치지 않게 한다 (대화로 일정 바꾸기).
+
+    A6는 한 번에 받은 장소끼리만 겹치지 않게 하므로, 새 장소만 만들면 앞뒤 장소와 겹칠 수 있다.
+    게임은 코스 전체에서 A6의 MAX_GAMES개까지만 두고, 같은 게임·기록은 안 쓴 문장으로 바꾼다."""
+    try:
+        from app.agent import tags as a6
+    except ImportError:
+        return content
+    used = {_same(m["prompt"]) for m in kept}
+    games = sum(m["type"] == "게임" for m in kept)
+    out = []
+    for place, (tags, missions) in zip(places, content, strict=True):
+        quiet = a6.is_quiet_place(step_material(1, place), forbidden_words(place))
+        spares = {"게임": a6.GAME_TEMPLATES,
+                  "기록": a6.QUIET_RECORD_TEMPLATES if quiet else a6.RECORD_TEMPLATES}
+        fixed = []
+        for m in missions:
+            if m["type"] == "게임" and games >= a6.MAX_GAMES:
+                continue
+            if m["type"] in spares and _same(m["prompt"]) in used:
+                spare = next((t[lang] for t in spares[m["type"]] if _same(t[lang]) not in used), m["prompt"])
+                m = {**m, "prompt": spare}
+            games += m["type"] == "게임"
+            used.add(_same(m["prompt"]))
+            fixed.append(m)
+        out.append((tags, fixed or [_mission("기록", GENERIC_RECORD.get(lang, GENERIC_RECORD["ko"]))]))
+    return out
+
+
 def _accepts_forbidden(fn: TagsFn) -> bool:
     """fn이 forbidden 인자를 받나 (A6 make_tags_missions는 받고, 예전 꼴의 함수는 안 받는다)."""
     try:
