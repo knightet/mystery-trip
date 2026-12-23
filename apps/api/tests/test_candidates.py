@@ -168,24 +168,22 @@ def test_demo_region_drops_regions_without_enough_data(repo, monkeypatch):
     monkeypatch.delenv("DEMO_REGION")
     assert ready_regions(repo, rules()) == ["대전"]
 
-def test_card_regions_three_patterns():
+def test_card_regions_are_always_different():
+    """모자 3개는 늘 서로 다른 지역이다 (12/23). 갈 수 있는 지역이 모자랄 때만 겹친다."""
     from app.candidates import ALL_DIFF, ONE_OFF, SAME, card_regions
 
     regions = ["공주", "대전", "부여", "청주"]
-    seen = {}
+    orders = set()
     for seed in range(60):
         pattern, slots = card_regions(regions, seed)
-        assert len(slots) == 3 and set(slots) <= set(regions)
-        assert len(set(slots)) == {SAME: 1, ONE_OFF: 2, ALL_DIFF: 3}[pattern]
-        assert regions[0] in slots  # 첫 지역(region_order가 seed로 고른 지역)은 늘 들어간다
+        assert pattern == ALL_DIFF and sorted(slots) == ["공주", "대전", "부여"]  # 앞의 세 지역
         assert card_regions(regions, seed) == (pattern, slots)  # 같은 seed → 같은 결과
-        seen.setdefault(pattern, set()).add(tuple(slots))
-    assert set(seen) == {SAME, ONE_OFF, ALL_DIFF}
-    odd = {next(i for i, r in enumerate(s) if s.count(r) == 1) for s in seen[ONE_OFF]}
-    assert len(odd) > 1  # 다른 지역 모자가 늘 같은 자리가 아니다
+        orders.add(tuple(slots))
+    assert len(orders) > 1  # 모자 순서는 섞인다
 
-    assert {card_regions(["대전"], s)[0] for s in range(30)} == {SAME}
-    assert {card_regions(["대전", "부여"], s)[0] for s in range(30)} == {SAME, ONE_OFF}
+    assert card_regions(["대전"], 1) == (SAME, ["대전"] * 3)
+    pattern, slots = card_regions(["대전", "부여"], 1)
+    assert pattern == ONE_OFF and sorted(slots) == ["대전", "대전", "부여"]
     with pytest.raises(NoRegionAvailable):
         card_regions([], 1)
 

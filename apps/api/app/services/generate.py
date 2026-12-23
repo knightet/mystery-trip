@@ -4,7 +4,7 @@
 → build_tools → 파이프라인 run_generation(request, tools, deadline_sec=남은 시간) (generate_timeout_sec 안에)
 → 통과한 코스를 서버가 한 번 더 검증
 → 모자라면 예시 코스(fallback_ready) 중 그날 통과하는 것으로 채움 (fallback=true)
-모자 3개의 지역은 card_regions가 정한다 (모두 같음 / 2개 같고 1개 다름 / 모두 다름, 12/22 기본안 변경).
+모자 3개의 지역은 card_regions가 정한다 (늘 서로 다른 지역. 갈 수 있는 지역이 3곳보다 적을 때만 겹친다).
 → 같은 지역 묶음마다 위를 한 번씩, 묶음들은 동시에. 묶음이 모자라면 아직 안 쓴 다음 지역으로
   그 묶음을 다시 (시간 안에서). 파이프라인이 plan_count를 받으면 묶음에 필요한 코스 수를 넘긴다.
 → serialize_card → generations 기록.
@@ -244,13 +244,18 @@ def _record_log(row: dict, glog: Any) -> None:
                  getattr(glog, "reason_ko", None) or "", getattr(glog, "llm_calls", None), notes)
 
 
+def _plan_key(plan: PlanDraft) -> frozenset[str]:
+    """같은 코스인지 볼 때 쓰는 값: 장소 묶음 (순서는 상관없다)."""
+    return frozenset(s.place_id for s in plan.stops)
+
+
 def _pick(tools: CourseTools, plans: list[PlanDraft], picked: list, seen: set,
           limit: int = CARD_COUNT) -> None:
     """서버가 한 번 더 검증해 통과한 것만, 같은 장소 묶음은 한 번만 (limit개까지)."""
     for plan in plans:
         if len(picked) >= limit:
             return
-        key = frozenset(s.place_id for s in plan.stops)
+        key = _plan_key(plan)
         if plan.region != tools.region or key in seen:
             continue
         check = tools.validate_plan(plan)
@@ -300,15 +305,16 @@ def _for_ai(request: GenerateRequest, tools: CourseTools) -> tuple[GenerateReque
 
 
 def _without_ai(deps: GenerateDeps, request: GenerateRequest, snap, regions: list[str],
-                need: int, reach: dict[str, Reach]) -> _Attempt | None:
-    """시간이 다 됐을 때: 예시 코스와 임시 조합기로 채운다 (검증 통과한 것만). 못 채우면 None."""
+                need: int, reach: dict[str, Reach], used: list[PlanDraft] | None = None) -> _Attempt | None:
+    """시간이 다 됐을 때: 예시 코스와 임시 조합기로 채운다 (검증 통과한 것만). 못 채우면 None.
+    used는 이미 다른 모자에 들어간 코스다 (같은 코스를 또 고르지 않는다)."""
     from app.services.stub_planner import stub_generate_courses
 
     for region in regions:
         out = _Attempt(region=region, fallback=True)
         fitted = _fitted(request, reach[region])
         out.tools = build_tools(snap, fitted, region=region, travel=deps.travel)
-        got: set = set()
+        got: set = {_plan_key(p) for p in used or []}
         _pick(out.tools, _examples(deps, region), out.picked, got, limit=need)
         if len(out.picked) < need:
             _pick(out.tools, stub_generate_courses(fitted, out.tools).plans, out.picked, got, limit=need)
@@ -426,12 +432,16 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         if failed:  # 한 묶음이라도 끝내 못 채우면 응답은 NO_COURSE라 더 해 볼 필요가 없다
             break
         pending = retry
-    # 오류 화면 대신 준비된 코스를 준다. 대전 밖 출발은 갈 수 있는 지역이 적어 바꿔 볼 지역이 모자랄 때도
-    if timed_out or ai_down or not _round_trip_from_hub(request):
+    # 오류 화면 대신 준비된 코스를 준다. 대전 밖 출발은 갈 수 있는 지역이 적어 바꿔 볼 지역이 모자랄 때도.
+    # 다른 모자는 채웠는데 한 지역만 못 채웠을 때도 (일정이 짧아 갈 수 있는 지역이 3곳뿐이면 바꿀 지역이 없다)
+    if timed_out or ai_down or done or not _round_trip_from_hub(request):
         for g in want:
             if g in done:
                 continue
-            o = _without_ai(deps, request, snap, [current[g], *spare], want[g], reach)
+            used = [p for picked, _ in done.values() for p, _ in picked]
+            # 그 지역도 남은 지역도 안 되면 이미 채운 지역에서 다른 코스를 고른다 (지역은 겹친다)
+            again = list(dict.fromkeys(t.region for _, t in done.values()))
+            o = _without_ai(deps, request, snap, [current[g], *spare, *again], want[g], reach, used)
             if o is None:
                 break
             if o.region in spare:
