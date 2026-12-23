@@ -65,6 +65,7 @@ import com.taetaeso.mysterytrip.ui.trip.Note
 import com.taetaeso.mysterytrip.ui.trip.TripViewModel
 import com.taetaeso.mysterytrip.ui.trip.icon
 import com.taetaeso.mysterytrip.ui.trip.name
+import com.taetaeso.mysterytrip.ui.trip.rememberArrive
 import java.time.format.DateTimeFormatter
 import kotlin.time.Duration.Companion.seconds
 
@@ -144,9 +145,17 @@ fun GuideScreen(model: TripViewModel, trip: TripPublic, guide: Guide) {
             Text(stringResource(R.string.guide_note), style = Lettering.note, color = SecretTheme.colors.textSoft)
         }
         FrameButtons {
-            SideButton(stringResource(R.string.guide_stop), model::stopGuide, Modifier.weight(1f))
-            if (guide.goal == Goal.PLACE) {
-                MainButton(stringResource(R.string.trip_arrived), model::arrive, Modifier.weight(1f), enabled = model.work == TripViewModel.Work.NONE)
+            val idle = model.work == TripViewModel.Work.NONE
+            val stop = stringResource(R.string.guide_stop)
+            val arrived = stringResource(R.string.trip_arrived)
+            val arrive = rememberArrive(model)
+            if (guide.goal == Goal.PLACE && model.nearby) {
+                SideButton(stop, model::stopGuide)
+                MainButton(arrived, arrive, Modifier.weight(1f), enabled = idle)
+            } else {
+                // In the same place as before the guide, so that a second tap on its button does not open the secret.
+                if (guide.goal == Goal.PLACE) SideButton(arrived, arrive, enabled = idle)
+                SideButton(stop, model::stopGuide, Modifier.weight(1f))
             }
         }
     }

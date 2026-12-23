@@ -201,7 +201,8 @@ def serialize_card(
         "cost": {
             "transit": check.cost.transit,
             "admission": check.cost.admission,
-            "total": check.cost.transit + check.cost.admission,  # 식비는 카드에 없다 (안건 6)
+            # 예산과 견주는 값은 transit뿐이다. 식비는 카드에 없다
+            "total": check.cost.transit + check.cost.admission,
             "is_estimate": check.cost.is_estimate,
         },
         "duration_min": int((tl[-1].end_at - tl[0].start_at).total_seconds() // 60) if tl else 0,

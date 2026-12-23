@@ -258,13 +258,15 @@ def _window(data) -> tuple[datetime, datetime]:
 
 
 def _run_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools,
-                  timeout: float, need: int = CARD_COUNT) -> tuple[PlanResult, Any]:
-    """(PlanResult, 파이프라인 기록 또는 None). 시간 제한은 파이프라인에도 넘기고 여기서도 막는다."""
-    remaining = max(timeout, 0.001)
+                  wait: float, deadline: float, need: int = CARD_COUNT) -> tuple[PlanResult, Any]:
+    """(PlanResult, 파이프라인 기록 또는 None). 여기서는 wait초까지만 기다린다.
+
+    파이프라인에는 전체 제한까지 남은 시간(deadline)을 알린다. wait를 알리면 카드 제목을 쓸 시간이 모자란다고
+    보고 제목을 만들지 않는다 (12/23: 코스를 5초에 골라도 제목이 모두 기본 문구였다)."""
     pool = ThreadPoolExecutor(max_workers=1)
-    fut = pool.submit(_call_pipeline, deps, request, tools, remaining, need)
+    fut = pool.submit(_call_pipeline, deps, request, tools, max(deadline, 0.001), need)
     try:
-        out = fut.result(timeout=remaining)
+        out = fut.result(timeout=max(wait, 0.001))
     except FutureTimeout:
         raise
     except Exception:  # 파이프라인 오류는 예시 코스로 채운다 (로그만)
@@ -306,9 +308,10 @@ def _too_alike(plan: PlanDraft, others: list[PlanDraft], food: set[str]) -> bool
 
 
 def _pick(tools: CourseTools, plans: list[PlanDraft], picked: list, seen: set,
-          limit: int = CARD_COUNT, apart_from: list[PlanDraft] | None = None) -> None:
+          limit: int = CARD_COUNT, apart_from: list[PlanDraft] | None = None, tidy: bool = False) -> None:
     """서버가 한 번 더 검증해 통과한 것만, 같은 장소 묶음은 한 번만 (limit개까지).
-    apart_from(다른 모자의 코스)을 주면 그 코스들이나 여기서 고른 코스와 많이 겹치는 것도 넘긴다."""
+    apart_from(다른 모자의 코스)을 주면 그 코스들이나 여기서 고른 코스와 많이 겹치는 것도 넘긴다.
+    tidy면 이동이 가장 짧은 순서로 바꾼다 (AI 코스는 파이프라인이 이미 했고, 카드 글도 그 순서로 썼다)."""
     food = {c.place_id for c in tools.candidates.candidates if FOOD in c.categories}
     for plan in plans:
         if len(picked) >= limit:
@@ -319,6 +322,11 @@ def _pick(tools: CourseTools, plans: list[PlanDraft], picked: list, seen: set,
         if apart_from is not None and _too_alike(plan, [*apart_from, *(p for p, _ in picked)], food):
             continue
         check = tools.validate_plan(plan)
+        if tidy:
+            from app.agent.route_order import choose_order  # agent가 이 모듈을 가져다 써서 여기서 부른다
+
+            best = choose_order(plan, check, tools.data.places, tools.validate_plan)
+            plan, check = best.plan, best.check
         if check.passed:
             picked.append((plan, check))
             seen.add(key)
@@ -377,11 +385,12 @@ def _without_ai(deps: GenerateDeps, request: GenerateRequest, snap, regions: lis
         out.tools = build_tools(snap, fitted, region=region, travel=deps.travel)
         got: set = {_plan_key(p) for p in used or []}
         ready = _examples(deps, region)
-        _pick(out.tools, ready, out.picked, got, limit=need, apart_from=used or [])
+        _pick(out.tools, ready, out.picked, got, limit=need, apart_from=used or [], tidy=True)
         if len(out.picked) < need:
             made = options.ready.get(region) or stub_generate_courses(fitted, out.tools).plans
-            _pick(out.tools, made, out.picked, got, limit=need, apart_from=used or [])
-            _pick(out.tools, [*ready, *made], out.picked, got, limit=need)  # 겹치는 것밖에 없으면 그것이라도
+            _pick(out.tools, made, out.picked, got, limit=need, apart_from=used or [], tidy=True)
+            # 겹치는 것밖에 없으면 그것이라도
+            _pick(out.tools, [*ready, *made], out.picked, got, limit=need, tidy=True)
         if len(out.picked) == need:
             samples = {_plan_key(p) for p in ready}
             out.sample = any(_plan_key(p) in samples for p, _ in out.picked)
@@ -398,13 +407,13 @@ def _examples(deps: GenerateDeps, region: str) -> list[PlanDraft]:
 
 
 def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str, need: int,
-                left: float, max_retries: int) -> _Attempt:
+                wait: float, deadline: float, max_retries: int) -> _Attempt:
     """한 지역에서 need개를 채워 본다: 파이프라인 → 서버 재검증 → 모자라면 예시 코스."""
     out = _Attempt(region=region)
     tools = build_tools(snap, request, region=region, travel=deps.travel)
     out.tools = tools
     try:
-        result, out.glog = _run_pipeline(deps, *_for_ai(request, tools), left, need)
+        result, out.glog = _run_pipeline(deps, *_for_ai(request, tools), wait, deadline, need)
     except FutureTimeout:
         out.timed_out = True
         return out
@@ -415,8 +424,8 @@ def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str,
     if len(out.picked) < need:
         before = len(out.picked)
         ready = _examples(deps, tools.region)
-        _pick(tools, ready, out.picked, got, limit=need, apart_from=[])
-        _pick(tools, ready, out.picked, got, limit=need)  # 겹치는 것밖에 없으면 그것이라도
+        _pick(tools, ready, out.picked, got, limit=need, apart_from=[], tidy=True)
+        _pick(tools, ready, out.picked, got, limit=need, tidy=True)  # 겹치는 것밖에 없으면 그것이라도
         out.fallback = out.sample = len(out.picked) == need and len(out.picked) > before
     out.ok = len(out.picked) == need
     out.short = f"{tools.region} 통과 {len(out.picked)}/{need}개 (파이프라인 ok={result.ok})"
@@ -469,14 +478,15 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     sample = False
     attempts, fallback, short, timed_out, ai_down = 1, False, "", False, False
     while pending:
-        left = ai_wait - (time.monotonic() - t0)
-        if left <= 0:
+        spent = time.monotonic() - t0
+        if spent >= ai_wait:
             timed_out = True
             break
         pool = ThreadPoolExecutor(max_workers=len(pending))
         try:
             futs = {g: pool.submit(_try_region, deps, _fitted(request, reach[current[g]]), snap, current[g],
-                                   want[g], left, rules["max_retries"]) for g in pending}
+                                   want[g], ai_wait - spent, timeout - spent, rules["max_retries"])
+                    for g in pending}
             outs = {g: futs[g].result() for g in pending}
         finally:
             pool.shutdown(wait=False, cancel_futures=True)

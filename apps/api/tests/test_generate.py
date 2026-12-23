@@ -769,3 +769,32 @@ def test_snapshot_cache_keeps_the_old_one_when_the_db_is_down(repo, monkeypatch)
             break
         time.sleep(0.01)
     assert cache.get(repo) is first
+
+
+def test_ai_still_has_time_to_write_the_titles(client, monkeypatch):
+    """AI를 짧게 기다려도 파이프라인에는 카드 제목까지 쓸 마감을 준다 (12/23)."""
+    import sys
+    import types
+
+    from app import config
+
+    seen = {}
+    fake = types.ModuleType("fake_titles_pipeline")
+
+    def generate_courses(request, tools):
+        raise AssertionError("run_generation이 있으면 이건 부르지 않는다")
+
+    def run_generation(request, tools, *, deadline_sec=None):
+        seen["deadline"] = deadline_sec
+        return stub_generate_courses(request, tools)
+
+    generate_courses.__module__ = fake.__name__
+    fake.generate_courses, fake.run_generation = generate_courses, run_generation
+    monkeypatch.setitem(sys.modules, fake.__name__, fake)
+    client.deps.pipeline, client.deps.pipeline_name = generate_courses, "agent"
+    assert client.post("/api/v1/courses/generate", json=body()).status_code == 200
+    r = config.rules()
+    # card_text.py: 남은 시간을 부를 수 있는 횟수로 나눠 copy_min_call_sec보다 적으면 만들지 않는다
+    calls = (1 + r["copy_max_retries"]) * (1 + r["llm_transport_retries"])
+    left = seen["deadline"] - r["ai_wait_sec"] - r["copy_deadline_margin_sec"]  # 늦게 골라도
+    assert left / calls >= r["copy_min_call_sec"]

@@ -30,6 +30,11 @@ fun duration(minutes: Int): String {
 fun dayText(date: LocalDate): String =
     date.format(DateTimeFormatter.ofPattern(stringResource(R.string.day_pattern), Locale.forLanguageTag(screenLanguage())))
 
+/** When a trip begins that is [days] ahead. */
+@Composable
+fun leaveIn(days: Int): String =
+    if (days == 1) stringResource(R.string.trip_leave_tomorrow) else stringResource(R.string.trip_leave_later, days)
+
 /** What to tell the traveller. The server writes its own messages. */
 @Composable
 fun Failure.message(): String = when {

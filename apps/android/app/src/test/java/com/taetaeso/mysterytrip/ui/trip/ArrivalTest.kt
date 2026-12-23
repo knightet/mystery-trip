@@ -13,6 +13,7 @@ import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.location.Position
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -62,6 +63,35 @@ class ArrivalTest {
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `it is far away only when the phone is known to be`() = runTest {
+        val model = depart()
+        assertFalse(model.farAway)
+        model.at(5_000)
+        assertTrue(model.farAway)
+        // It may be within reach, for all the phone knows.
+        model.at(300, accuracy = 250)
+        assertFalse(model.farAway)
+
+        val there = depart()
+        there.at(20)
+        assertFalse(there.farAway)
+        assertTrue(there.nearby)
+    }
+
+    @Test
+    fun `the days until the trip count down to its day and end with the first place`() = runTest {
+        val model = depart()
+        val trip = model.trip!!
+        val day = LocalDate.parse(trip.tripDate)
+        assertEquals(3, trip.daysUntil(day.minusDays(3)))
+        assertEquals(1, trip.daysUntil(day.minusDays(1)))
+        assertEquals(0, trip.daysUntil(day))
+        assertEquals(0, trip.daysUntil(day.plusDays(1)))
+        model.arrive()
+        assertEquals(0, model.trip!!.daysUntil(day.minusDays(1)))
+    }
 
     @Test
     fun `the step bar fills as the traveller gets closer, but not to the end`() = runTest {

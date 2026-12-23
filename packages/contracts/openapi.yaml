@@ -608,6 +608,7 @@ components:
         budget_per_person:
           type: integer
           minimum: 0
+          description: 1인 교통비 예산(원). 입장료와 식비는 넣지 않는다 (12/23 결정).
         trip_date:
           type: string
           format: date
@@ -737,7 +738,7 @@ components:
       type: object
       additionalProperties: false
       required: [transit, admission, total, is_estimate]
-      description: total = transit + admission. 식비는 카드에 없다.
+      description: 1인 예산과 견주는 값은 transit(교통비)뿐이다. admission은 따로 드는 돈. total = transit + admission. 식비는 카드에 없다.
       properties:
         transit:
           type: integer

@@ -41,7 +41,7 @@ res.excluded     # [{place_id, name, reason}] 뺀 장소와 이유 (로그·프�
 
 - 지역 고르기 (decisions.md 기본안): 환경변수 `DEMO_REGION`이 있으면 그 지역. 없으면 켜진 지역 중 `seed`로 하나.
   켜진 지역 = 검증완료 `region_min_verified`곳 이상 + 맛집·카페 `region_min_food`곳 이상 (rules.json). 하나도 없으면 `NoRegionAvailable`.
-- 후보 조건: status='검증완료', 좌표 있음, 머무는 시간 있음, 이용료가 1인 예산 이하, 그날 휴무 아님, 그날 운영시간을 앎.
+- 후보 조건: status='검증완료', 좌표 있음, 머무는 시간 있음, 이용료를 앎(맛집·카페는 0으로 봄. 예산과는 견주지 않음), 그날 휴무 아님, 그날 운영시간을 앎.
   - 맛집·카페는 이용료 빈칸을 0원(입장료 없음)으로 본다. 다른 장소는 빈칸이면 뺀다.
   - 휴무 규칙을 모르는 장소(open_all_year NULL)는 넣되 점수를 0.3 낮춘다 (결정 전 임시).
 - `Candidate.open_windows`: 그날 여는 구간 (KST). 브레이크 타임이면 구간이 2개. `last_entry_at`이 없으면 그 구간의 닫는 시각까지.

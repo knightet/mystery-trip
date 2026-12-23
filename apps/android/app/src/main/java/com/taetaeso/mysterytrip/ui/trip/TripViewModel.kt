@@ -32,6 +32,8 @@ import com.taetaeso.mysterytrip.location.Position
 import com.taetaeso.mysterytrip.ui.guide.Goal
 import com.taetaeso.mysterytrip.ui.guide.Guide
 import com.taetaeso.mysterytrip.ui.guide.Track
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.launch
 
 /** The trip while it is going on: either on the way to a secret place, or at [place]. */
@@ -129,6 +131,13 @@ class TripViewModel(
 
     /** The place is close by, but it is up to the traveller to open it. */
     val nearby: Boolean get() = reached != null && reached == trip?.heading?.seq
+
+    /** The phone was last seen too far from the open step to be there. False when nobody knows. */
+    val farAway: Boolean get() {
+        val heading = trip?.heading ?: return false
+        val seen = here ?: return false
+        return seen.distanceTo(heading.lat ?: return false, heading.lng ?: return false) > arrivalRadius + seen.accuracy
+    }
 
     /** How far each step was, in metres, when the traveller was first seen on the way to it. Gone with the screen. */
     private var setOff by mutableStateOf(emptyMap<Int, Double>())
@@ -421,6 +430,11 @@ val TripPublic.behind: List<TripStep.Revealed>
 /** How many stops are behind the traveller, visited or not. */
 val TripPublic.finishedSteps: Int
     get() = steps.count { it.status == StepStatus.DONE || it.status == StepStatus.SKIPPED }
+
+/** How many days until the trip begins. 0 from its day on, and once the traveller has been to a place. */
+fun TripPublic.daysUntil(today: LocalDate): Int =
+    if (finishedSteps > 0 || steps.any { it is TripStep.Revealed }) 0
+    else ChronoUnit.DAYS.between(today, LocalDate.parse(tripDate)).toInt().coerceAtLeast(0)
 
 /** How many places are still secret. */
 val TripPublic.secretsLeft: Int

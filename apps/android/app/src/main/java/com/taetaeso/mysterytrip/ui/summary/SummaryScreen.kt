@@ -24,6 +24,7 @@ import com.taetaeso.mysterytrip.data.model.SummaryStep
 import com.taetaeso.mysterytrip.data.model.TripSummary
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
+import com.taetaeso.mysterytrip.ui.courses.ExtraCost
 import com.taetaeso.mysterytrip.ui.courses.perPerson
 import com.taetaeso.mysterytrip.ui.map.PlaceMap
 import com.taetaeso.mysterytrip.ui.map.lines
@@ -88,6 +89,7 @@ private fun Memories(summary: TripSummary, ways: Map<Int, StepRoute>, kept: Past
                     )
                     Text(course.perPerson(), style = Lettering.cardTitle)
                 }
+                ExtraCost(course.cost)
             }
         }
         Section(stringResource(R.string.summary_places))
