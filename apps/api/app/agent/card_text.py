@@ -9,6 +9,7 @@
   넣지 않는다 (분위기 말 제목을 따라 쓰게 된다).
 - 장소가 무엇인지는 공개 방식에 따라 다르게 준다. FULL: 장소 이름(화면에 다 보인다)과 종류,
   PARTIAL: 종류(흔한 시설 낱말, 카페·식당·먹을 곳)만, RANDOM: 아무것도 주지 않는다.
+  PARTIAL은 지역이 보여서, 그 지역에 하나뿐인 시설이면 종류도 주지 않고 글에도 못 쓰게 한다 (lone_types).
   어느 쪽이든 답에 장소 이름을 그대로 쓰면 금지어 검사에서 걸린다.
 """
 
@@ -20,6 +21,7 @@ import logging
 import random
 import re
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Literal
@@ -86,6 +88,14 @@ FACILITY_WORDS = (
     "박물관", "미술관", "기념관", "문학관", "과학관", "공원", "수목원", "향교", "서원", "전망대",
     "저수지", "계곡", "산성", "마을",
 )  # fmt: skip
+# 위 낱말의 영어 (영어 글에 하나뿐인 시설이 드러나는지 볼 때 쓴다)
+FACILITY_WORDS_EN = {
+    "박물관": "museum", "미술관": "art museum|art gallery|gallery", "기념관": "memorial hall|memorial",
+    "문학관": "literature museum|literary museum", "과학관": "science museum|science cent(?:er|re)",
+    "공원": "park", "수목원": "arboretum|botanical garden", "향교": "confucian school",
+    "서원": "confucian academy", "전망대": "observatory|observation deck|lookout",
+    "저수지": "reservoir", "계곡": "valley|gorge", "산성": "fortress", "마을": "village",
+}  # fmt: skip
 # 맛집·카페는 이름에 이 낱말이 있을 때만 카페·식당이라고 한다 (모르면 '먹을 곳')
 CAFE_WORDS = ("카페", "커피", "찻집")
 RESTAURANT_WORDS = (
@@ -231,11 +241,14 @@ def _focus(stops: list[Candidate], limit: int = 2) -> list[str]:
     return sorted(counts, key=lambda k: -counts[k])[:limit]  # sorted는 안정 정렬
 
 
-def _clean_material(text: str | None, banned: Banned) -> str | None:
-    """태그 재료를 ' | ' 조각으로 나눠, 금지어가 든 조각은 지우고 나머지만 보낸다."""
+def _clean_material(text: str | None, banned: Banned, lone: frozenset[str] = frozenset()) -> str | None:
+    """태그 재료를 ' | ' 조각으로 나눠, 금지어나 하나뿐인 시설 종류가 든 조각은 지우고 나머지만 보낸다."""
     if not text:
         return None
-    kept = [s.strip() for s in text.split("|") if s.strip() and not find_banned(s, banned)]
+    kept = [
+        s.strip() for s in text.split("|")
+        if s.strip() and not find_banned(s, banned) and not _lone_hits(s, lone)
+    ]
     return " | ".join(kept) or None
 
 
@@ -247,6 +260,21 @@ def place_type(c: Candidate) -> str | None:
         return "식당" if any(w in c.name for w in RESTAURANT_WORDS) else EAT_PLACE
     head = _PARENS.sub("", c.name).strip()
     return next((w for w in FACILITY_WORDS if head.endswith(w)), None)
+
+
+def lone_types(candidates: list[Candidate]) -> frozenset[str]:
+    """후보 중 한 곳뿐인 시설 종류. 지역이 보이는 카드에서는 '남원 + 미술관'만으로 어디인지 알게 된다."""
+    counts = Counter((c.region, place_type(c)) for c in candidates)
+    return frozenset(t for (_, t), n in counts.items() if n == 1 and t in FACILITY_WORDS)
+
+
+def _lone_hits(text: str, lone: frozenset[str]) -> list[str]:
+    """text에 든 하나뿐인 시설 종류 (한국어·영어)."""
+    flat = _norm(text)
+    hits = [t for t in lone if t in flat]
+    for t in lone:
+        hits += [m.group(0) for m in re.finditer(rf"\b(?:{FACILITY_WORDS_EN[t]})s?\b", text, re.IGNORECASE)]
+    return sorted(set(hits))
 
 
 def _is_quiet(c: Candidate) -> bool:
@@ -266,6 +294,7 @@ def plans_for_copy(
     lang: str = "ko",
 ) -> list[dict]:
     by_id = {c.place_id: c for c in candidates}
+    lone = lone_types(candidates) if reveal_mode == "PARTIAL" else frozenset()
     out: list[dict] = []
     for i, plan in enumerate(plans):
         picks = [by_id[s.place_id] for s in plan.stops if s.place_id in by_id]
@@ -274,9 +303,9 @@ def plans_for_copy(
                 "categories": c.categories,
                 "hidden_level": c.hidden_level,
                 "indoor": c.indoor,
-                **({"tag_material": m} if (m := _clean_material(c.tag_material, banned)) else {}),
+                **({"tag_material": m} if (m := _clean_material(c.tag_material, banned, lone)) else {}),
                 **({"name": c.name} if reveal_mode == "FULL" else {}),
-                **({"type": t} if reveal_mode != "RANDOM" and (t := place_type(c)) else {}),
+                **({"type": t} if reveal_mode != "RANDOM" and (t := place_type(c)) and t not in lone else {}),
             }
             for c in picks
         ]
@@ -317,8 +346,10 @@ def _too_long(text: str, lang: str, max_chars: int, max_words: int) -> bool:
     return len(text) > max_chars
 
 
-def check_cards(out: CardTextOutput, count: int, lang: str, banned: Banned) -> list[str]:
-    """코드 검사: cards 길이·index, 금지어, 길이, 언어. 문제 한 줄씩 (없으면 빈 목록)."""
+def check_cards(
+    out: CardTextOutput, count: int, lang: str, banned: Banned, lone: frozenset[str] = frozenset()
+) -> list[str]:
+    """코드 검사: cards 길이·index, 금지어·하나뿐인 시설(lone), 길이, 언어. 문제 한 줄씩 (없으면 빈 목록)."""
     lim = copy_limits()
     problems: list[str] = []
     if len(out.cards) != count:
@@ -334,7 +365,7 @@ def check_cards(out: CardTextOutput, count: int, lang: str, banned: Banned) -> l
             if not text.strip():
                 problems.append(f"{where}가 비어 있다")
                 continue
-            hits = find_banned(text, banned)
+            hits = [*find_banned(text, banned), *_lone_hits(text, lone)]
             if hits:
                 problems.append(f"{where}에 쓰면 안 되는 이름이 있다: {', '.join(hits)} (지우고 다른 말로)")
             if _too_long(text, lang, mc, mw):
@@ -461,6 +492,10 @@ def _make(
     lang = request.lang
     count = len(plans)
     banned = build_banned(candidates)
+    # 이 코스들에 든 곳만 막는다. 코스에 없는 시설 말까지 막으면 멀쩡한 글도 다시 쓰게 된다
+    used = {s.place_id for p in plans for s in p.stops}
+    here = {place_type(c) for c in candidates if c.place_id in used}
+    lone = lone_types(candidates) & here if request.reveal_mode == "PARTIAL" else frozenset()
     plans_json = json.dumps(
         plans_for_copy(
             plans, candidates, banned, reveal_mode=request.reveal_mode, seed=seed, lang=lang
@@ -507,7 +542,7 @@ def _make(
             if out.kind in ("config", "transport"):  # 다시 물어도 소용없다
                 return fallback(problems, calls)
         else:
-            problems = check_cards(out, count, lang, banned)
+            problems = check_cards(out, count, lang, banned, lone)
             if not problems:
                 ordered = sorted(out.cards, key=lambda c: c.index)
                 return CardCopyResult(cards=ordered, source="llm", calls=calls, unresolved=unresolved)
