@@ -304,6 +304,14 @@
     <string name="terminal_okcheon">Okcheon Station</string>
     <string name="terminal_yeongdong">Yeongdong Station</string>
     <string name="terminal_gimje">Gimje Station</string>
+    <string name="terminal_boryeong">Boryeong Bus Terminal</string>
+    <string name="terminal_yesan">Yesan Bus Terminal</string>
+    <string name="terminal_jeongeup">Jeongeup Station</string>
+    <string name="terminal_namwon">Namwon Station</string>
+    <string name="terminal_miryang">Miryang Station</string>
+    <string name="terminal_jecheon">Jecheon Station</string>
+    <string name="terminal_andong">Andong Bus Terminal</string>
+    <string name="terminal_tongyeong">Tongyeong Bus Terminal</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">Start and end</string>

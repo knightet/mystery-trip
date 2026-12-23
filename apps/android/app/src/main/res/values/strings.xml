@@ -307,6 +307,14 @@
     <string name="terminal_okcheon">옥천역</string>
     <string name="terminal_yeongdong">영동역</string>
     <string name="terminal_gimje">김제역</string>
+    <string name="terminal_boryeong">보령종합터미널</string>
+    <string name="terminal_yesan">예산종합터미널</string>
+    <string name="terminal_jeongeup">정읍역</string>
+    <string name="terminal_namwon">남원역</string>
+    <string name="terminal_miryang">밀양역</string>
+    <string name="terminal_jecheon">제천역</string>
+    <string name="terminal_andong">안동터미널</string>
+    <string name="terminal_tongyeong">통영종합버스터미널</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">출발과 도착</string>
