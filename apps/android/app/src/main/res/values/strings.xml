@@ -100,8 +100,8 @@
     <string name="count_less">%1$s 한 명 빼기</string>
     <string name="count_more">%1$s 한 명 더하기</string>
     <string name="problem_nobody">한 명 이상 골라 주세요</string>
-    <string name="start_budget">1인 예산</string>
-    <string name="start_budget_is">1인 예산 %1$s</string>
+    <string name="start_budget">1인 교통비 예산</string>
+    <string name="start_budget_is">1인 교통비 예산 %1$s</string>
     <string name="start_date">언제 떠나나요?</string>
     <string name="date_today">오늘</string>
     <string name="date_tomorrow">내일</string>
@@ -150,7 +150,6 @@
     <string name="course_ride">가는 차</string>
     <string name="course_outbound">%1$s %2$s 출발 %3$s</string>
     <string name="course_return">돌아오는 차</string>
-    <string name="course_cost_note">교통비와 입장료만 더한 금액이에요</string>
     <string name="course_close">다른 모자 보기</string>
 
     <!-- Trip -->
@@ -272,7 +271,7 @@
     <string name="summary_headline_partly">여행 끝!</string>
     <string name="summary_visited">%1$s, %2$s에서 %3$d곳을 다녀왔어요</string>
     <string name="summary_badge">%1$s 배지</string>
-    <string name="summary_cost">교통비와 입장료</string>
+    <string name="summary_cost">교통비</string>
     <string name="summary_places">이날의 장소</string>
     <string name="summary_notes">남긴 기록</string>
     <string name="summary_stamp">도장 받음</string>

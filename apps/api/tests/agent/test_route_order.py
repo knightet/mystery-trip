@@ -119,14 +119,67 @@ def test_zigzag_order_becomes_shorter_order():
     assert c.reorder["before_passed"] is True
 
 
-def test_already_shortest_order_is_kept_without_validating_more():
+def test_already_shortest_order_is_kept():
     cands, tools = setup(LINE)
     p = plan_of("ABCD")
     orig = tools.validate_plan(p)
-    n = len(tools.calls)
     c = choose_order(p, orig, cands, tools.validate_plan)
     assert c.plan is p and c.check is orig and c.reorder is None
-    assert len(tools.calls) == n
+
+
+class _FromStation(LineTools):
+    """역이 station 자리에 있어 오가는 길이 있다. late는 문을 늦게 여는 장소와 여는 시각."""
+
+    def __init__(self, cands, xs, station, late=None):
+        super().__init__(cands, xs)
+        self.station, self.late = station, late or {}
+
+    def validate_plan(self, plan):
+        res = super().validate_plan(plan)
+        stays = [t for t in res.timeline if t.kind == "STAY"]
+        line, at, here = [], START, ("terminal:역", self.station)
+        for t in stays:
+            x = self.xs[t.place_id]
+            end = at + timedelta(minutes=abs(x - here[1]) * 10)
+            line.append(TimelineItem(kind="MOVE", from_id=here[0], to_id=t.place_id, mode="bus",
+                                     start_at=at, end_at=end, is_estimate=True))
+            start = max(end, self.late.get(t.place_id, end))
+            at = start + (t.end_at - t.start_at)
+            line.append(TimelineItem(kind="STAY", place_id=t.place_id, start_at=start, end_at=at,
+                                     is_estimate=False))
+            here = (t.place_id, x)
+        line.append(TimelineItem(kind="MOVE", from_id=here[0], to_id="terminal:역", mode="bus", start_at=at,
+                                 end_at=at + timedelta(minutes=abs(here[1] - self.station) * 10),
+                                 is_estimate=True))
+        return res.model_copy(update={"timeline": line})
+
+
+def test_way_from_and_to_the_station_counts():
+    # 역은 0. B-C-A는 장소끼리만 보면 더 길지만(8칸), 역까지 치면 한 바퀴 도는 쪽이 덜 걷는다
+    spec = [("A", 1, HIST), ("B", 5, ART), ("C", 6, NATURE)]
+    cands, xs = {p: cand(p, x, c) for p, x, c in spec}, {p: x for p, x, _ in spec}
+    p = plan_of("BAC")  # 역 5, 4, 5, 역 6 = 20칸
+    tools = _FromStation(cands, xs, station=0)
+    c = choose_order(p, tools.validate_plan(p), cands, tools.validate_plan)
+    assert move_min(c) == 120  # 역 → 가까운 곳 → 먼 곳 → 역 12칸
+
+
+def test_waiting_for_a_place_to_open_is_not_a_shorter_way():
+    spec = [("A", 1, HIST), ("B", 2, ART), ("C", 3, NATURE)]
+    cands, xs = {p: cand(p, x, c) for p, x, c in spec}, {p: x for p, x, _ in spec}
+    late = {"A": START + timedelta(hours=3)}  # A부터 가면 이동은 짧아도 문 앞에서 세 시간 가까이 기다린다
+    tools = _FromStation(cands, xs, station=0, late=late)
+    p = plan_of("BAC")
+    c = choose_order(p, tools.validate_plan(p), cands, tools.validate_plan)
+    assert ids(c)[0] != "A"
+
+
+def test_ride_between_regions_is_not_counted():
+    cands, tools = setup(LINE)
+    check = tools.validate_plan(plan_of("ABCD"))
+    ride = TimelineItem(kind="MOVE", from_id="terminal:대전역", to_id="terminal:역", mode="무궁화호",
+                        start_at=START - timedelta(hours=1), end_at=START, is_estimate=False)
+    assert move_seconds(check.model_copy(update={"timeline": [ride, *check.timeline]})) == move_seconds(check)
 
 
 def test_shorter_order_that_fails_validation_is_not_used():

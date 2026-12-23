@@ -55,8 +55,8 @@ private fun CourseCard.stops(catalog: Catalog): List<String> {
 
 @Composable
 fun CourseCard.perPerson(): String {
-    val amount = won(cost.total)
-    return stringResource(R.string.per_person, if (cost.isEstimate) stringResource(R.string.about, amount) else amount)
+    val amount = won(cost.transit)
+    return stringResource(R.string.transport_each, if (cost.isEstimate) stringResource(R.string.about, amount) else amount)
 }
 
 /** What came out of a hat. */
@@ -129,7 +129,7 @@ fun CourseDialog(
                     Text(stringResource(R.string.course_change), style = Lettering.note)
                 }
                 if (card.bookingRecommended) Text(stringResource(R.string.course_book_ahead), style = Lettering.note, color = colors.accent)
-                Text(stringResource(R.string.course_cost_note), style = Lettering.note, color = colors.textSoft)
+                ExtraCost(card.cost, menuHint = true)
                 FailureText(failure)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SideButton(stringResource(R.string.course_close), onClose, Modifier.weight(1f), enabled = !leaving)
