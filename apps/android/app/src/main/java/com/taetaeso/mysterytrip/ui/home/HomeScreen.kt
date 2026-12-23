@@ -35,16 +35,21 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.attempt
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
+import com.taetaeso.mysterytrip.data.nowInSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.NumberBadge
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.StepBar
+import com.taetaeso.mysterytrip.ui.parts.dayText
+import com.taetaeso.mysterytrip.ui.parts.leaveIn
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import com.taetaeso.mysterytrip.ui.trip.daysUntil
 import com.taetaeso.mysterytrip.ui.trip.finishedSteps
 import com.taetaeso.mysterytrip.ui.trip.heading
+import java.time.LocalDate
 
 /**
  * Where the app opens: the language, what it is about, the way into a trip, and the trips that are over.
@@ -153,8 +158,10 @@ private fun GoingOn(code: String, region: String?, onGoOn: () -> Unit) {
 @Composable
 private fun progress(trip: TripPublic?): String {
     val heading = trip?.heading
+    val days = trip?.daysUntil(mysteryTripApp().clock.nowInSeoul().toLocalDate()) ?: 0
     return when {
         trip == null -> stringResource(R.string.home_going_on_note)
+        days > 0 -> stringResource(R.string.home_leave_on, dayText(LocalDate.parse(trip.tripDate)), leaveIn(days))
         heading != null -> stringResource(R.string.trip_heading, heading.seq)
         trip.status == TripStatus.FINISHED -> stringResource(R.string.home_all_passed)
         else -> stringResource(R.string.home_at_place, trip.currentSeq)
