@@ -88,7 +88,7 @@ def _last_ride(route: TransitRoute, end: datetime, ride_min: int, rules: dict) -
     return leave, fare
 
 
-def _levels(requested: str) -> list[dict]:
+def levels(requested: str) -> list[dict]:
     """고른 강도부터 장소가 적은 쪽으로."""
     rows = config.load("intensity.json")["intensities"]
     top = next(r["place_count"] for r in rows if r["code"] == requested)
@@ -149,10 +149,10 @@ def judge(data: ValidationData, complete: bool = True) -> Reach:
     def fits(n: int, move: int) -> bool:
         return local >= n * stay + (n + 1) * move
 
-    levels = _levels(request.intensity)
-    if fits(levels[0]["place_count"], rules["reach_move_min"]):
+    rows = levels(request.intensity)
+    if fits(rows[0]["place_count"], rules["reach_move_min"]):
         return Reach(region, "EASY", request.intensity, f"현지에서 {local}분 쓸 수 있다", **known)
-    row = next((x for x in levels[1:] if fits(x["place_count"], rules["reach_move_min"])), levels[-1])
+    row = next((x for x in rows[1:] if fits(x["place_count"], rules["reach_move_min"])), rows[-1])
     if fits(row["place_count"], rules["reach_move_min_low"]):
         why = f"현지에서 {local}분뿐이라 {row['place_count']}곳만 간다"
         fewer = row["code"] != request.intensity
@@ -167,5 +167,5 @@ def stretch(reach: Reach, requested: str) -> Reach | None:
     코스가 정말 되는지는 부르는 쪽이 규칙 조합기와 검증 엔진으로 확인해야 한다."""
     if reach.ok or not reach.tight:
         return None
-    lightest = _levels(requested)[-1]["code"]
+    lightest = levels(requested)[-1]["code"]
     return replace(reach, grade="HARD", intensity=lightest, fewer_stops=lightest != requested)

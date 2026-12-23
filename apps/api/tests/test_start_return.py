@@ -243,7 +243,8 @@ def test_only_places_one_can_get_back_from(wide, client):  # noqa: F811
     # 세종은 걸리는 시간을 몰라 빠지고, 공주는 이 데이터에 장소가 없어 코스가 안 나온다
     assert list(_reachable(client.deps, request("공주", **day), wide, regions).reach) == ["대전", "부여"]
     short = {**day, "start": "08:30", "end": "13:00"}
-    assert list(_reachable(client.deps, request("공주", **short), wide, regions).reach) == ["공주"]
+    # 시간이 짧아 공주 안만 되는데 장소가 없다 → 비어 있다 (AI를 기다리지 않고 바로 NO_COURSE)
+    assert list(_reachable(client.deps, request("공주", **short), wide, regions).reach) == []
     poor = {**day, "budget": 20000}
     assert list(_reachable(client.deps, request("공주", **poor), wide, regions).reach) == ["대전"]
 
@@ -269,7 +270,7 @@ def test_a_region_with_one_course_is_enough(wide, client, monkeypatch):  # noqa:
 
     assert left("공주", "대전", "부여", "세종") == ["대전", "부여", "세종"]  # 순서는 그대로
     assert left("대전", "공주", "부여") == ["부여", "대전"]  # 2곳이면 모자 둘을 맡을 수 있는 지역이 앞
-    assert left("공주") == ["공주"]  # 하나도 안 나오면 판정만 본다
+    assert left("공주") == []  # 하나도 안 나오면 AI에 맡기지 않는다
 
 
 def test_ai_is_told_the_region_of_the_last_ride_but_never_the_point(wide):
