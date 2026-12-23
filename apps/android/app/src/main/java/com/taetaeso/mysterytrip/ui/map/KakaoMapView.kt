@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
@@ -57,6 +58,7 @@ import com.kakao.vectormap.route.RouteLineSegment
 import com.kakao.vectormap.route.RouteLineStyle
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.location.Position
+import com.taetaeso.mysterytrip.ui.theme.Destination
 import com.taetaeso.mysterytrip.ui.theme.Palette
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import com.taetaeso.mysterytrip.ui.theme.WhereIAm
@@ -201,6 +203,9 @@ private fun MapButton(@DrawableRes icon: Int, name: String, onClick: () -> Unit)
 private const val CLOSE = 15
 private const val ON_FOOT = 17
 private const val PIN_DP = 30
+private const val GOAL_TALL = 1.35f
+/** The pin for where to go stands on its spot, so it needs its whole height above it. */
+private const val ROOM_DP = PIN_DP * GOAL_TALL + 6
 private const val NAME_DP = 13
 private const val ME_DP = 20
 private const val ME = "me"
@@ -252,20 +257,21 @@ private fun KakaoMap.show(pins: List<Pin>, lines: Lines, context: Context, color
     labelManager?.layer?.run {
         removeAll()
         pins.forEach { pin ->
-            val (back, digit) = when {
-                pin.ahead -> colors.accent to colors.onAccent
-                pin.visited -> colors.secret to Color.White
-                else -> colors.textOff to Color.White
-            }
-            val picture = drawPin(pin.seq, back, digit, context, (PIN_DP * density).toInt())
+            val size = (PIN_DP * density).toInt()
             // The picture already has the size of this screen.
-            val style = LabelStyle.from(picture).setApplyDpScale(false).setAnchorPoint(0.5f, 0.5f)
+            val style = if (pin.ahead) goalStyle(pin.seq.toString(), context, size)
+            else LabelStyle.from(drawPin(pin.seq, if (pin.visited) colors.secret else colors.textOff, context, size))
+                .setApplyDpScale(false).setAnchorPoint(0.5f, 0.5f)
             val label = LabelOptions.from(pin.position()).setClickable(false)
             if (pin.ahead) {
                 style.setTextStyles((NAME_DP * density).toInt(), Color.Black.toArgb(), (EDGE_DP * density).toInt(), Color.White.toArgb())
                 label.setTexts(LabelTextBuilder().apply { pin.nameLines.forEach { addTextLine(it, 0) } })
             }
             addLabel(label.setStyles(LabelStyles.from(style)))
+        }
+        lines.bareGoal(pins)?.let { goal ->
+            val style = goalStyle(null, context, (PIN_DP * density).toInt())
+            addLabel(LabelOptions.from(goal.position()).setClickable(false).setStyles(LabelStyles.from(style)))
         }
     }
 }
@@ -300,12 +306,48 @@ private fun KakaoMap.showAll(pins: List<Pin>, lines: Lines, context: Context) {
     val points = seen(pins, lines).map { it.position() }
     moveCamera(
         if (points.size == 1) CameraUpdateFactory.newCenterPosition(points.first(), CLOSE)
-        else CameraUpdateFactory.fitMapPoints(points.toTypedArray(), (PIN_DP * density).toInt(), CLOSE),
+        else CameraUpdateFactory.fitMapPoints(points.toTypedArray(), (ROOM_DP * density).toInt(), CLOSE),
     )
 }
 
+/** The point of the pin stands on the spot. */
+private fun goalStyle(digit: String?, context: Context, size: Int): LabelStyle =
+    LabelStyle.from(drawGoal(digit, context, size)).setApplyDpScale(false).setAnchorPoint(0.5f, 1f)
+
+/** The red pin people know from other maps, with [digit] in it or a white dot. */
+private fun drawGoal(digit: String?, context: Context, size: Int): Bitmap = createBitmap(size, (size * GOAL_TALL).toInt()).also { picture ->
+    val canvas = Canvas(picture)
+    val middle = size / 2f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    fun drop(radius: Float, color: Color) {
+        paint.color = color.toArgb()
+        val tip = picture.height - (middle - radius) * 1.6f
+        canvas.drawPath(
+            Path().apply {
+                moveTo(middle - radius * 0.85f, middle + radius * 0.53f)
+                lineTo(middle, tip)
+                lineTo(middle + radius * 0.85f, middle + radius * 0.53f)
+                close()
+            },
+            paint,
+        )
+        canvas.drawCircle(middle, middle, radius, paint)
+    }
+    drop(middle, Color.White)
+    drop(middle * 0.87f, Destination)
+    paint.color = Color.White.toArgb()
+    if (digit == null) canvas.drawCircle(middle, middle, middle * 0.32f, paint) else canvas.drawDigit(digit, context, size, paint)
+}
+
+private fun Canvas.drawDigit(digit: String, context: Context, size: Int, paint: Paint) {
+    paint.textAlign = Paint.Align.CENTER
+    paint.textSize = size * 0.5f
+    paint.typeface = ResourcesCompat.getFont(context, R.font.pretendard_bold)
+    drawText(digit, size / 2f, size / 2f - (paint.ascent() + paint.descent()) / 2, paint)
+}
+
 /** A round marker with the order of the place in it. */
-private fun drawPin(seq: Int, color: Color, digit: Color, context: Context, size: Int): Bitmap = createBitmap(size, size).also { picture ->
+private fun drawPin(seq: Int, color: Color, context: Context, size: Int): Bitmap = createBitmap(size, size).also { picture ->
     val canvas = Canvas(picture)
     val middle = size / 2f
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -313,9 +355,6 @@ private fun drawPin(seq: Int, color: Color, digit: Color, context: Context, size
     canvas.drawCircle(middle, middle, middle, paint)
     paint.color = color.toArgb()
     canvas.drawCircle(middle, middle, middle * 0.87f, paint)
-    paint.color = digit.toArgb()
-    paint.textAlign = Paint.Align.CENTER
-    paint.textSize = size * 0.5f
-    paint.typeface = ResourcesCompat.getFont(context, R.font.pretendard_bold)
-    canvas.drawText(seq.toString(), middle, middle - (paint.ascent() + paint.descent()) / 2, paint)
+    paint.color = Color.White.toArgb()
+    canvas.drawDigit(seq.toString(), context, size, paint)
 }

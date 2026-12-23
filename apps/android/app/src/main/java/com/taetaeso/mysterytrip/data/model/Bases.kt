@@ -26,6 +26,8 @@ data class BasePlace(
  * in Daejeon.
  *
  * @param arriveAt null only for the ride home of a server that does not send the list of rides
+ * @param bookingSites official places to buy this ticket ahead. Empty: only at the counter. Null: no need to, or an
+ * older server
  */
 @Serializable
 data class Ride(
@@ -35,6 +37,7 @@ data class Ride(
     @SerialName("depart_at") val departAt: ServerTime,
     @SerialName("arrive_at") val arriveAt: ServerTime?,
     val fare: Int?,
+    @SerialName("booking_sites") val bookingSites: List<BookingSite>? = null,
 )
 
 /**

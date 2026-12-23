@@ -1,44 +1,63 @@
 package com.taetaeso.mysterytrip.ui.trip
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
-import com.taetaeso.mysterytrip.data.model.BookingSite
-import com.taetaeso.mysterytrip.data.model.CourseCard
+import com.taetaeso.mysterytrip.data.model.Ride
+import com.taetaeso.mysterytrip.data.model.Seoul
+import com.taetaeso.mysterytrip.data.model.TripPublic
+import com.taetaeso.mysterytrip.data.model.inSeoul
+import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
+import com.taetaeso.mysterytrip.ui.parts.dayText
+import com.taetaeso.mysterytrip.ui.parts.isPast
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 
-/** Where to buy the first ticket: official sites, or none for the counter. Null when it need not be booked. */
-fun CourseCard.bookAhead(): List<BookingSite>? = if (bookingRecommended) outboundBus?.bookingSites.orEmpty() else null
+/** A ticket to see to before the day, and whether it is for the way there or back. */
+data class Ticket(val ride: Ride, @param:StringRes val way: Int)
 
-/**
- * The first ride is a train or an intercity bus, which can sell out. The sites open in the browser; nothing is
- * booked from here.
- *
- * @param sites the official ones the server knows. None: the ticket is bought at the counter
- */
+/** Every train and intercity bus of the trip, there and back. A ride without booking sites at all needs no ticket ahead. */
+val TripPublic.tickets: List<Ticket>
+    get() = (ridesOut.map { Ticket(it, R.string.tickets_out) } + ridesHome.map { Ticket(it, R.string.tickets_home) })
+        .filter { it.ride.bookingSites != null }
+
+/** The tickets there and back in one place, as long as they can still be used. */
 @Composable
-fun BookAhead(sites: List<BookingSite>) {
-    val colors = SecretTheme.colors
-    val browser = LocalUriHandler.current
-    Text(
-        stringResource(if (sites.isEmpty()) R.string.book_ahead_counter else R.string.book_ahead_sites),
-        style = Lettering.note,
-        color = colors.textSoft,
-    )
-    if (sites.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            sites.forEach { site ->
-                // A phone without a browser has nowhere to open it. Then the name is still there to look up.
-                SideButton(site.siteName, { runCatching { browser.openUri(site.url) } })
-            }
+fun TicketsCard(trip: TripPublic) {
+    val left = trip.tickets.filterNot { it.ride.departAt.isPast() }
+    if (left.isEmpty()) return
+    PlainCard {
+        Text(stringResource(R.string.tickets_title), style = Lettering.chip, color = SecretTheme.colors.accent)
+        left.forEachIndexed { index, (ride, way) ->
+            if (index > 0) HorizontalDivider(color = SecretTheme.colors.line)
+            Text(stringResource(way), style = Lettering.note, color = SecretTheme.colors.textSoft)
+            RideText(ride)
+            BookAhead(ride)
         }
     }
-    Text(stringResource(R.string.book_ahead_home), style = Lettering.note, color = colors.textSoft)
+}
+
+/** Where to buy the ticket for [ride]. The sites open in the browser; nothing is booked from here. */
+@Composable
+fun BookAhead(ride: Ride) {
+    val sites = ride.bookingSites ?: return
+    val browser = LocalUriHandler.current
+    if (sites.isEmpty()) Note(stringResource(R.string.book_ahead_counter))
+    sites.forEach { site ->
+        // A phone without a browser has nowhere to open it. Then the name is still there to look up.
+        SideButton(site.siteName, { runCatching { browser.openUri(site.url) } }, Modifier.fillMaxWidth())
+        if (site.prefilled) {
+            Note(stringResource(R.string.book_ahead_filled))
+        } else if (site.fromStation != null && site.toStation != null) {
+            val day = dayText(ride.departAt.atZoneSameInstant(Seoul).toLocalDate())
+            Note(stringResource(R.string.book_ahead_pick, site.fromStation, site.toStation, day, ride.departAt.inSeoul()))
+        }
+    }
 }

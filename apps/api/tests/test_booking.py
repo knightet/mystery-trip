@@ -1,6 +1,10 @@
 """예매 안내: 카드 booking_recommended와 outbound_bus.booking_sites (config/booking.json)."""
 
+import json
+from urllib.parse import parse_qsl, urlsplit
+
 from app import config
+from app.paths import REPO_ROOT
 from app.services.cards import booking_sites, needs_booking
 from tests.test_generate import (  # noqa: F401
     DAY,
@@ -17,23 +21,62 @@ from tests.test_generate import (  # noqa: F401
 )
 
 
+def ride(mode, a, b, at="2026-12-24T09:12:00+09:00"):
+    return {"mode": mode, "from_terminal": a, "to_terminal": b, "depart_at": at}
+
+
 def test_booking_sites_from_config():
     cfg = config.load("booking.json")
-    assert booking_sites("대전복합터미널", "시외버스", cfg) == [
-        {"site_name": "티머니 시외버스 통합예매", "url": "https://txbus.t-money.co.kr/"}]
-    assert [s["site_name"] for s in booking_sites("서대전역", "KTX·열차", cfg)] == ["코레일 승차권예매"]
-    assert booking_sites("대전서남부터미널", "시외버스", cfg) == []  # 공식 예매처 확인 못 함 → 매표소 안내
-    assert booking_sites("대전복합터미널", "KTX·열차", cfg) == []  # 수단이 다르면 없음
+    assert booking_sites(ride("시외버스", "대전복합터미널", "보령종합터미널"), 2, cfg) == [
+        {"site_name": "티머니 시외버스 통합예매", "url": "https://txbus.t-money.co.kr/",
+         "from_station": "대전복합", "to_station": "보령(대천)", "prefilled": False}]
+    # 같은 두 터미널이라도 돌아오는 표는 창구에서만 파는 구간이 있다 (좌석 비지정 노선)
+    assert booking_sites(ride("시외버스", "대전복합터미널", "공주종합버스터미널"), 2, cfg)
+    assert booking_sites(ride("시외버스", "공주종합버스터미널", "대전복합터미널"), 2, cfg) == []
+    assert booking_sites(ride("시외버스", "대전서남부터미널", "부여시외버스터미널"), 2, cfg) == []
+    assert booking_sites(ride("KTX·열차", "대전복합터미널", "공주종합버스터미널"), 2, cfg) == []  # 수단
     assert needs_booking("시외버스", cfg) and needs_booking("KTX·열차", cfg)
     assert not needs_booking("BRT", cfg) and not needs_booking(None, cfg)
 
 
 def test_sites_use_only_allowed_keys():
     cfg = {"booking_modes": ["시외버스"],
-           "sites": [{"from_terminal": "A", "mode": "시외버스", "site_name": "x", "url": "https://x/",
+           "sites": [{"mode": "시외버스", "site_name": "x", "url": "https://x/",
+                      "stations": {"A": "a", "B": "b"},
                       "source": "s", "checked_at": "2026-12-22"}]}
     # 출처 칸(source·checked_at)은 응답에 없음
-    assert booking_sites("A", "시외버스", cfg) == [{"site_name": "x", "url": "https://x/"}]
+    assert booking_sites(ride("시외버스", "A", "B"), 1, cfg) == [
+        {"site_name": "x", "url": "https://x/", "from_station": "a", "to_station": "b", "prefilled": False}]
+    assert booking_sites(ride("시외버스", "A", "C"), 1, cfg) == []
+
+
+def test_train_link_opens_with_the_ride_filled_in(registry):  # noqa: F811
+    out, = booking_sites(ride("KTX·열차", "서대전역", "정읍역"), 3)
+    back, = booking_sites(ride("KTX·열차", "정읍역", "서대전역", "2026-12-24T18:40:00+09:00"), 3)
+    assert out["prefilled"] and out["site_name"] == "코레일 승차권예매"
+    url = urlsplit(out["url"])
+    assert url.scheme == "https" and url.netloc == "www.korail.com" and out["url"].isascii()
+    assert dict(parse_qsl(url.query)) == {
+        "txtGoStart": "서대전", "txtGoEnd": "정읍", "txtGoAbrdDt": "20261224", "txtGoHour": "090000",
+        "txtPsgFlg_1": "3"}
+    assert dict(parse_qsl(urlsplit(back["url"]).query))["txtGoHour"] == "180000"
+    assert component_validator(registry, "BookingSite").is_valid(out)
+
+
+def test_every_train_station_in_the_timetable_can_be_booked():
+    used = [r for f in ("transit_timetable.json", "direct_routes.json")
+            for r in rows(json.loads((REPO_ROOT / "db" / "seed" / f).read_text("utf-8")))]
+    trains = {(r["from_terminal"], r["to_terminal"]) for r in used if r["mode"] == "KTX·열차"}
+    assert len(trains) > 20
+    assert [t for t in trains if not booking_sites(ride("KTX·열차", *t))] == []
+
+
+def rows(data):
+    """시간표 파일 안에서 터미널이 있는 줄만."""
+    if isinstance(data, dict):
+        found = [data] if {"mode", "from_terminal", "to_terminal"} <= set(data) else []
+        return found + [r for v in data.values() for r in rows(v)]
+    return [r for v in data for r in rows(v)] if isinstance(data, list) else []
 
 
 def test_buyeo_card_recommends_booking(client, repo, monkeypatch, registry):  # noqa: F811
@@ -51,7 +94,9 @@ def test_buyeo_card_recommends_booking(client, repo, monkeypatch, registry):  # 
         bus = card["outbound_bus"]
         assert bus["mode"] == "시외버스" and bus["from_terminal"] == "대전서남부터미널"
         assert card["booking_recommended"] is True
-        assert bus["booking_sites"] == []  # 서남부터미널 예매처는 아직 확인 못 함
+        assert bus["booking_sites"] == []  # 부여 버스는 좌석 비지정: 창구에서만 산다
+        for r in card["outbound_rides"] + card["return_rides"]:
+            assert r["booking_sites"] == []
 
 
 def test_daejeon_card_needs_no_booking(client, repo):  # noqa: F811

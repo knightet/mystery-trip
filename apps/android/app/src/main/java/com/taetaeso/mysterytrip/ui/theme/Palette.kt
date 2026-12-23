@@ -10,6 +10,9 @@ private val Pink = Color(0xFFD89DC5)
 /** The traveller on the map, by night and by day. Nothing else is blue. */
 val WhereIAm = Color(0xFF2F7BFF)
 
+/** Where the way leads, on the map. Nothing else there is red. */
+val Destination = Color(0xFFD32F2F)
+
 /** Every colour a screen may use. Screens never write a colour value themselves. */
 @Immutable
 data class Palette(

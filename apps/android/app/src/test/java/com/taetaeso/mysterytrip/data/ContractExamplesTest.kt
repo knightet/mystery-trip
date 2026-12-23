@@ -199,7 +199,7 @@ class ContractExamplesTest {
         assertEquals("공주" to "대전", trip.startRegion to trip.endRegion)
 
         val older = trip.copy(outboundRides = null, returnRides = null)
-        assertEquals(trip.ridesOut.take(1), older.ridesOut)
+        assertEquals(trip.ridesOut.take(1).map { it.copy(bookingSites = null) }, older.ridesOut)
         assertEquals("16:30", older.ridesHome.single().departAt.inSeoul())
         assertNull(older.ridesHome.single().arriveAt)
     }

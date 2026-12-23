@@ -709,6 +709,14 @@ components:
           type: [integer, 'null']
           minimum: 0
           description: 1인 요금. 모르면 null
+        booking_sites:
+          type: array
+          description: |
+            이 차표를 인터넷으로 미리 살 수 있는 공식 예매처 (12/23). 가는 차와 돌아오는 차 모두에 있다.
+            빈 목록 = 인터넷으로 살 수 있는지 확인 못 했거나 창구에서만 파는 표 → 앱은 창구에서 사라고 안내한다.
+            키가 없으면 미리 살 필요가 없는 차(BRT)이거나 이 칸을 넣기 전 서버다.
+          items:
+            $ref: '#/components/schemas/BookingSite'
     CardPlace:
       type: object
       additionalProperties: false
@@ -765,7 +773,7 @@ components:
         booking_sites:
           type: array
           description: |
-            이 차표를 미리 살 수 있는 공식 예매처 (출발 터미널·역 + 교통수단 기준, config/booking.json).
+            이 차표를 미리 살 수 있는 공식 예매처 (구간 + 교통수단 기준, config/booking.json).
             공식 페이지에서 확인한 곳만 준다. 빈 목록이면 앱은 링크 없이 '터미널·역 매표소에서 구매'로 안내한다.
             키가 없어도 빈 목록과 같은 뜻이다 (이 칸을 넣기 전 서버 응답과 호환).
           items:
@@ -784,6 +792,16 @@ components:
           format: uri
           pattern: '^https://'
           examples: ['https://txbus.t-money.co.kr/']
+        from_station:
+          type: string
+          description: 출발지를 그 예매처가 부르는 이름 (우리 이름과 다르다)
+          examples: [대전복합]
+        to_station:
+          type: string
+          examples: [보령(대천)]
+        prefilled:
+          type: boolean
+          description: true면 url이 역·날짜·시각·인원이 채워진 화면을 연다. 없거나 false면 첫 화면이라 직접 골라야 한다
     ReturnBus:
       type: object
       additionalProperties: false

@@ -242,7 +242,8 @@ private fun LegStrip(guide: Guide) {
 
 @Composable
 private fun GuideMap(model: TripViewModel, trip: TripPublic, guide: Guide, modifier: Modifier) {
-    val pins = remember(trip) { trip.pins }
+    // On the way to the terminal that is where to go, not the place after it.
+    val pins = remember(trip, guide.goal) { trip.pins.filterNot { it.ahead && guide.goal == Goal.TERMINAL } }
     val lines = remember(trip, guide.track) { trip.lines(model.routes, guide.track) }
     var broken by remember { mutableStateOf(false) }
     Box(
