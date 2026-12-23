@@ -66,6 +66,10 @@ class TripViewModel(
         private set
     var photoUnreadable by mutableStateOf(false)
         private set
+
+    /** The mission sent last, so that what came of it is said on its own card. Null once anything else is asked. */
+    var sent by mutableStateOf<String?>(null)
+        private set
     var work by mutableStateOf(Work.NONE)
         private set
     var failure by mutableStateOf<Failure?>(null)
@@ -304,6 +308,7 @@ class TripViewModel(
     ) {
         val seq = place?.seq ?: return
         working(Work.SENDING) {
+            sent = mission.missionId
             verdict = null
             val photo = read?.invoke()
             if (read != null && photo == null) {
@@ -417,6 +422,7 @@ class TripViewModel(
         work = kind
         failure = null
         photoUnreadable = false
+        sent = null
         viewModelScope.launch {
             failure = attempt(ask)
             if (failure?.behind == true) failure = attempt { catchUp() }

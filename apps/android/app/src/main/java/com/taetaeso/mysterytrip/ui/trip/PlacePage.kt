@@ -2,6 +2,7 @@ package com.taetaeso.mysterytrip.ui.trip
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -93,7 +94,6 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
                 place.missions.forEach { mission ->
                     MissionCard(mission, model, open = place.status == StepStatus.ARRIVED)
                 }
-                FailureText(model.failure)
                 // It leads out of the app, so the missions come first.
                 KakaoMapButton(place, trip.region)
                 LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
@@ -116,6 +116,14 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
                     TextButton({ asking = false }) { Text(stringResource(R.string.cancel), style = Lettering.cardTitle) }
                 },
             )
+        }
+        // What went wrong with a mission is said on its card. The rest is said here, where it can be seen without scrolling.
+        if (model.failure != null && place.missions.none { it.missionId == model.sent }) {
+            Box(
+                Modifier
+                    .windowInsetsPadding(sides)
+                    .padding(start = 18.dp, end = 18.dp, top = 12.dp),
+            ) { FailureText(model.failure) }
         }
         // Whoever is writing an answer wants to send it. The button to move on would be the only one above the keyboard.
         val writing = WindowInsets.ime.getBottom(LocalDensity.current) > 0

@@ -233,7 +233,23 @@ class TripViewModelTest {
         model.arrive()
         model.sendPhoto(model.mission()) { null }
         assertTrue(model.photoUnreadable)
+        assertEquals("said on the card of this mission", model.mission().missionId, model.sent)
         assertTrue(server.sent.isEmpty())
+    }
+
+    @Test
+    fun `what goes wrong with a mission belongs to it, and the rest to none`() = runTest {
+        val model = depart()
+        model.arrive()
+        val mission = model.mission()
+        server.online = false
+        model.sendPhoto(mission) { byteArrayOf(1) }
+        assertNotNull(model.failure)
+        assertEquals(mission.missionId, model.sent)
+
+        model.skipStep()
+        assertNotNull(model.failure)
+        assertNull("moving on is not about a mission", model.sent)
     }
 
     @Test
