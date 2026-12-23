@@ -15,6 +15,19 @@ TEXT: dict[str, dict[str, str]] = {
         "ko": "{seq}번 장소를 뺄까요? 돌아가는 시간에도 맞아요.",
         "en": "Shall we drop stop {seq}? You'll still be back on time.",
     },
+    # 제안 뒤에 붙인다: 돌아오는 차가 달라질 때만 (표를 이미 샀을 수 있다)
+    "RIDE": {
+        "ko": "돌아오는 차는 {before} 대신 {after} 차로 바뀌어요.",
+        "en": "Your ride back changes from {before} to {after}.",
+    },
+    "RIDE_OTHER": {
+        "ko": "돌아오는 차도 다른 차로 바뀌어요.",
+        "en": "Your ride back also changes.",
+    },
+    "TICKET": {
+        "ko": "표를 이미 샀다면 먼저 확인해 주세요.",
+        "en": "If you've already bought tickets, check them first.",
+    },
     "UNCLEAR": {
         "ko": "어떻게 바꿔 드릴까요? 아직 안 간 장소를 다른 곳으로 바꾸거나, 한 곳을 뺄 수 있어요.",
         "en": "How should we change it? I can swap a stop you haven't reached yet, or drop one.",
