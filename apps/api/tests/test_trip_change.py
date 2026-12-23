@@ -489,6 +489,50 @@ def test_rides_after_a_change(buyeo, registry):  # noqa: F811
     assert now["return_alert_at"] < now["leave_last_place_by"]
 
 
+def home_at(c):
+    return c.get(c.url).json()["return_rides"][0]["depart_at"][11:16]
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_another_ride_home_is_told_before_the_change(buyeo, lang):
+    """돌아오는 차가 달라지면 제안에서 몇 시 차로 바뀌는지 말한다 (표를 미리 샀을 수 있다)."""
+    was = home_at(buyeo)
+    r = say(buyeo, wish("DROP", seq=3), lang=lang)
+    assert do(buyeo, r).status_code == 200
+    now, said = home_at(buyeo), r.json()["message"]
+    assert now != was and was in said and now in said and said.index(was) < said.index(now)
+    assert "샀다면" not in said and "tickets" not in said  # 이 버스는 창구에서만 산다
+
+
+def test_ride_note_only_when_the_ride_changes():
+    def ride(at, terminal="부여시외버스터미널", **more):
+        return {"depart_at": f"2026-12-24T{at}:00+09:00", "mode": "시외버스",
+                "from_terminal": terminal, **more}
+
+    note = trip_change._ride_note
+    assert note([ride("17:48")], [ride("17:48")], "ko") == "" == note([], [ride("17:48")], "ko")
+    assert note([ride("17:48")], [ride("18:20")], "ko") == "돌아오는 차는 17:48 대신 18:20 차로 바뀌어요."
+    train = [ride("17:48", booking_sites=[{}])]
+    assert note(train, [ride("18:20")], "ko").endswith("표를 이미 샀다면 먼저 확인해 주세요.")
+    assert "bought tickets" in note(train, [ride("18:20")], "en")
+    # 갈아타는 차만 달라져도, 시각은 같고 타는 곳만 달라져도 말한다
+    two = [ride("17:48"), ride("19:10")]
+    assert "19:10 대신 19:40" in note(two, [ride("17:48"), ride("19:40")], "ko")
+    assert note([ride("17:48")], [ride("17:48", "다른 정류장")], "ko") == "돌아오는 차도 다른 차로 바뀌어요."
+    assert note(two, [ride("17:48")], "ko") == "돌아오는 차도 다른 차로 바뀌어요."
+
+
+def test_a_ride_other_than_told_is_not_applied(buyeo):
+    r = say(buyeo, wish("DROP", seq=3))
+    record(buyeo).pending_change["rides"][0][0] = "2026-12-24T23:00:00+09:00"
+    before = photo(buyeo)
+    assert do(buyeo, r).json()["code"] == "CHANGE_GONE" and photo(buyeo) == before
+
+
+def test_no_ride_note_without_a_ride(trip):
+    assert "돌아오는 차" not in say(trip, wish(seq=3)).json()["message"]
+
+
 def test_all_dropped_still_shows_the_way_home(buyeo, registry):  # noqa: F811
     for _ in range(2):
         last = do(buyeo, say(buyeo, wish("DROP")))

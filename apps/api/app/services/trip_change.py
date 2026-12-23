@@ -342,10 +342,11 @@ def chat(deps: TripDeps, code: str, message: str, history: list[ChatTurn], lang:
     intent = _checked(_understand(deps.chat_fn, view), _ahead(trip))
     echo = _safe_echo(intent.echo, deps, trip)
 
-    def answer(kind: str, key: str, with_echo: str = "", proposal: dict | None = None, **values) -> dict:
+    def answer(kind: str, key: str, with_echo: str = "", proposal: dict | None = None, note: str = "",
+               **values) -> dict:
         log.info("%s 대화 %s/%s → %s(%s) %.1f초", ref, intent.kind, intent.action, kind, key,
                  time.monotonic() - started)
-        out = {"kind": kind, "message": say(key, lang, with_echo, **values)}
+        out = {"kind": kind, "message": " ".join(filter(None, [say(key, lang, with_echo, **values), note]))}
         return {**out, "proposal": proposal} if proposal else out
 
     if intent.kind == "UNCLEAR":
@@ -362,10 +363,13 @@ def chat(deps: TripDeps, code: str, message: str, history: list[ChatTurn], lang:
     if draft.problem is not None:
         return answer("CANNOT", draft.problem, echo)
 
+    home = trips.rides_home(deps, trip, draft.check)
+    note = _ride_note(trips.trip_guide(deps, trip).return_rides, home, lang)
     pending = {"change_id": str(uuid.uuid4()), "change_count": trip.change_count,
                "created_at": now.isoformat(), "action": draft.action, "seq": draft.seq,
                "from_seq": rest.steps[0].seq, "stops": [s.model_dump() for s in draft.stops],
-               "seen": [*seen, *([draft.place_id] if draft.place_id else [])]}
+               "seen": [*seen, *([draft.place_id] if draft.place_id else [])],
+               "rides": _ride_keys(home)}
     deps.trips.save_pending(trip, pending)
     place = rest.tools.data.places.get(draft.place_id) if draft.place_id else None
     card = trips.serialize_change({
@@ -376,11 +380,32 @@ def chat(deps: TripDeps, code: str, message: str, history: list[ChatTurn], lang:
         "fee_change": draft.check.cost.admission - rest.before.cost.admission,
         "expires_at": _iso(now + timedelta(minutes=rules["chat_proposal_ttl_min"])),
     }, place, trip.reveal_mode, lang)
-    return answer("PROPOSAL", draft.action, echo, card, seq=draft.seq)
+    return answer("PROPOSAL", draft.action, echo, card, note, seq=draft.seq)
 
 
 def _iso(at: datetime) -> str:
     return at.astimezone(KST).isoformat()
+
+
+def _ride_keys(rides: list[dict]) -> list[list[str]]:
+    """어느 차인지 (저장해 두고 적용할 때 견준다)."""
+    return [[r["depart_at"], r["mode"], r["from_terminal"]] for r in rides]
+
+
+def _ride_note(shown: list[dict], after: list[dict], lang: str) -> str:
+    """여행 화면에 보이던 돌아오는 차(shown)와 달라지면 알리는 문장. 같거나 차가 없으면 빈 글.
+    표 이야기는 인터넷으로 미리 살 수 있는 차일 때만 한다."""
+    if not shown or _ride_keys(shown) == _ride_keys(after):
+        return ""
+    pairs = zip(shown, after, strict=False)
+    was, now = next((p for p in pairs if _ride_keys([p[0]]) != _ride_keys([p[1]])), (None, None))
+    if was and was["depart_at"] != now["depart_at"]:
+        clock = {k: datetime.fromisoformat(r["depart_at"]).astimezone(KST).strftime("%H:%M")
+                 for k, r in (("before", was), ("after", now))}
+        note = say("RIDE", lang, **clock)
+    else:  # 타는 곳이나 갈아타는 횟수만 달라졌다
+        note = say("RIDE_OTHER", lang)
+    return f"{note} {say('TICKET', lang)}" if any(r.get("booking_sites") for r in shown) else note
 
 
 # ---------------------------------------------------------------- 적용
@@ -399,6 +424,9 @@ def apply(deps: TripDeps, code: str, change_id: str) -> dict:
     check = rest.check(stops)
     if (why := rest.problem(check)) is not None:
         raise ApiError("CHANGE_GONE", f"{ref} 다시 검증 실패 {why}")
+    home = _ride_keys(trips.rides_home(deps, trip, check))
+    if pending.get("rides", home) != home:  # 알려 준 차와 다르면 다시 묻게 한다
+        raise ApiError("CHANGE_GONE", f"{ref} 그사이 돌아오는 차가 달라짐")
 
     steps = _new_steps(deps, trip, rest, stops, check, now)
     done = deps.trips.replace_rest(

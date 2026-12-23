@@ -239,6 +239,11 @@ def trip_guide(deps: TripDeps, trip: TripRecord, check: ValidationResult | None 
 
 
 
+def rides_home(deps: TripDeps, trip: TripRecord, check: ValidationResult) -> list[dict]:
+    """이 검증 결과대로 다니면 타고 돌아오는 차들 (return_rides와 같은 모양)."""
+    return ride_list(check, _rides(deps, trip).returning, trip.male_count + trip.female_count)
+
+
 def serialize_summary(t: TripRecord) -> dict:
     steps = [{"seq": s.seq, "status": s.status, "name": shown_name(s.name, s.name_en, t.lang),
               "category": s.category, "tags": list(s.tags),
