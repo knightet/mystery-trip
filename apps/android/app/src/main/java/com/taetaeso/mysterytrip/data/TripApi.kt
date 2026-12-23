@@ -15,6 +15,8 @@ import com.taetaeso.mysterytrip.data.model.RegionsResponse
 import com.taetaeso.mysterytrip.data.model.ReturnRoute
 import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.StepRouteRequest
+import com.taetaeso.mysterytrip.data.model.TripChatRequest
+import com.taetaeso.mysterytrip.data.model.TripChatResponse
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -51,6 +53,11 @@ interface TripApi {
     ): MissionResponse
 
     suspend fun advanceTrip(code: String): TripPublic
+
+    /** Asks for another plan in the traveller's own words. The trip stays as it is. */
+    suspend fun chatTrip(code: String, request: TripChatRequest): TripChatResponse
+    /** Changes the trip as proposed. CHANGE_GONE when the proposal no longer works out; the trip is then as before. */
+    suspend fun applyTripChange(code: String, changeId: String): TripPublic
     suspend fun getTripSummary(code: String): TripSummary
 }
 

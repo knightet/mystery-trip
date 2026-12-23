@@ -47,6 +47,9 @@ API_EXAMPLES = {
     "return_route.json": "ReturnRoute",
     "generate_request_places.json": "GenerateRequest",
     "error.json": "Error",
+    "trip_chat_request.json": "TripChatRequest",
+    "trip_chat_response_proposal.json": "TripChatResponse",
+    "trip_chat_response_ask.json": "TripChatResponse",
 }
 
 # agent_io 예시 → pydantic 모델
@@ -111,6 +114,18 @@ RULE_KEYS = [
     "course_call_timeout_sec",
     "course_deadline_margin_sec",
     "course_min_call_sec",
+    # 대화로 일정 바꾸기 (12/23)
+    "chat_message_max_chars",
+    "chat_history_max_turns",
+    "chat_timeout_sec",
+    "chat_deadline_margin_sec",
+    "chat_min_call_sec",
+    "chat_max_per_trip",
+    "chat_change_max_per_trip",
+    "chat_candidates_try",
+    "chat_proposal_ttl_min",
+    "chat_tags_timeout_sec",
+    "chat_echo_max_chars",
 ]
 
 ENABLED_CATEGORIES = {"역사·유산", "전시·예술", "자연·풍경", "쉼·힐링", "액티비티", "맛집·카페"}
@@ -231,6 +246,25 @@ def test_schema_trip_outbound_bus(registry):
     assert v.is_valid({k: x for k, x in trip.items() if k != "outbound_bus"})  # 넣기 전 서버 응답과 호환
     assert not v.is_valid({**trip, "outbound_bus": {k: x for k, x in out.items() if k != "depart_at"}})
     assert not v.is_valid({**trip, "outbound_bus": {**out, "platform": "3"}})
+
+
+def test_schema_chat_proposal_only_with_its_kind(registry):
+    """제안은 PROPOSAL에만 있고, 장소를 드러내는 다른 칸은 스키마가 막는다."""
+    v = component_validator(registry, "TripChatResponse")
+    ask, got = (load_json(EXAMPLES_DIR / f"trip_chat_response_{k}.json") for k in ("ask", "proposal"))
+    assert not v.is_valid({**ask, "proposal": got["proposal"]})
+    assert not v.is_valid({k: x for k, x in got.items() if k != "proposal"})
+    for key in ("place_id", "lat", "alight_stop"):
+        assert not v.is_valid({**got, "proposal": {**got["proposal"], key: "x"}}), key
+    assert "name" not in got["proposal"]  # 예시는 PARTIAL 여행
+
+
+def test_chat_limits_match_rules(openapi):
+    rules, schemas = load_json(CONFIG_DIR / "rules.json"), openapi["components"]["schemas"]
+    ask = schemas["TripChatRequest"]["properties"]
+    assert ask["message"]["maxLength"] == rules["chat_message_max_chars"]
+    assert ask["history"]["maxItems"] == rules["chat_history_max_turns"]
+    assert schemas["ChatTurn"]["properties"]["text"]["maxLength"] == rules["chat_message_max_chars"]
 
 
 def test_schema_card_modes_are_exclusive(registry):

@@ -75,6 +75,9 @@ class TripViewModel(
     val routes: Map<Int, StepRoute> get() = ways[code]
     private var askedFor: Int? = null
 
+    /** How often the plan has changed. A way asked for before the last change leads to a place that may be gone. */
+    private var changes = 0
+
     /** Where the phone was last seen, for the map. Only here, and only while the trip is on the screen. */
     var here by mutableStateOf<Position?>(null)
         private set
@@ -170,11 +173,44 @@ class TripViewModel(
 
     fun load() = working(Work.LOADING) { catchUp() }
 
-    private suspend fun catchUp() {
-        val now = api.getTrip(code)
+    private suspend fun catchUp() = show(api.getTrip(code))
+
+    private fun show(now: TripPublic) {
         trip = now
         place = now.steps.filterIsInstance<TripStep.Revealed>()
             .find { it.seq == now.currentSeq && it.status == StepStatus.ARRIVED }
+    }
+
+    /**
+     * The plan ahead has changed to [now]. What was known about the steps ahead was about other places: their ways,
+     * how far off they were, and whether the traveller has got close.
+     */
+    fun changed(now: TripPublic) {
+        forgetAhead(now)
+        show(now)
+        alert.watch(now)
+        findRoute()
+    }
+
+    /** The plan may have changed without this phone hearing of it. */
+    fun lookAgain() = working(Work.LOADING) {
+        val now = api.getTrip(code)
+        forgetAhead(now)
+        show(now)
+    }
+
+    private fun forgetAhead(now: TripPublic) {
+        val from = now.behindOrHere + 1
+        changes++
+        ways.forgetFrom(code, from)
+        setOff = setOff.filterKeys { it < from }
+        guided = guided.filterTo(mutableSetOf()) { it.second < from }
+        askedFor = null
+        askedFromHere = null
+        wayFailure = null
+        approaching = null
+        reached = null
+        stopGuide()
     }
 
     fun arrive() {
@@ -215,6 +251,7 @@ class TripViewModel(
         trip = trip?.with(answer.step)?.copy(
             leaveLastPlaceBy = answer.leaveLastPlaceBy,
             returnAlertAt = answer.returnAlertAt,
+            canChat = answer.canChat,
         )
         verdict = null
         place = answer.step
@@ -289,6 +326,7 @@ class TripViewModel(
             status = if (over && answer.step.seq == now.steps.maxOf { it.seq }) TripStatus.FINISHED else now.status,
             leaveLastPlaceBy = answer.leaveLastPlaceBy,
             returnAlertAt = answer.returnAlertAt,
+            canChat = answer.canChat,
         )
         place = answer.step
     }
@@ -354,9 +392,11 @@ class TripViewModel(
         here = from
         findingWay = true
         wayFailure = null
+        val asked = changes
         viewModelScope.launch {
             wayFailure = attempt {
                 val answer = api.getStepRouteFromHere(code, seq, StepRouteRequest(from.lat, from.lng))
+                if (asked != changes) return@attempt
                 askedFromHere = answer
                 if (guided && answer.available) lead(Goal.PLACE, seq, Track(answer.legs, streets = !answer.isEstimate), from, again)
             }
@@ -398,10 +438,11 @@ class TripViewModel(
         }
         if (seq == askedFor) return
         askedFor = seq
+        val asked = changes
         viewModelScope.launch {
             val failed = attempt {
                 val route = api.getStepRoute(code, seq)
-                if (route.available) ways.add(code, seq, route)
+                if (route.available && asked == changes) ways.add(code, seq, route)
             }
             // Try again the next time something is asked of the server.
             if (failed?.offline == true) askedFor = null
@@ -426,6 +467,10 @@ val TripPublic.heading: TripStep.Open?
 /** The places that can be looked back at, first one first. Never one still ahead. */
 val TripPublic.behind: List<TripStep.Revealed>
     get() = steps.filterIsInstance<TripStep.Revealed>().filter { it.seq < (heading?.seq ?: Int.MAX_VALUE) }
+
+/** The last step the traveller has got to or passed by. 0 before the first. */
+private val TripPublic.behindOrHere: Int
+    get() = steps.filterIsInstance<TripStep.Revealed>().maxOfOrNull { it.seq } ?: 0
 
 /** How many stops are behind the traveller, visited or not. */
 val TripPublic.finishedSteps: Int

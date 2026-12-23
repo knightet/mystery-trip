@@ -17,6 +17,8 @@ import com.taetaeso.mysterytrip.data.model.ReturnRoute
 import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.StepRouteRequest
+import com.taetaeso.mysterytrip.data.model.TripChatRequest
+import com.taetaeso.mysterytrip.data.model.TripChatResponse
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -73,6 +75,9 @@ class ContractExamplesTest {
             "return_route" to parse<ReturnRoute>("return_route"),
             "trip_public_rides" to parse<TripPublic>("trip_public_rides"),
             "trip_summary" to parse<TripSummary>("trip_summary"),
+            "trip_chat_request" to parse<TripChatRequest>("trip_chat_request"),
+            "trip_chat_response_proposal" to parse<TripChatResponse>("trip_chat_response_proposal"),
+            "trip_chat_response_ask" to parse<TripChatResponse>("trip_chat_response_ask"),
             "error" to parse<ApiError>("error"),
         )
 
