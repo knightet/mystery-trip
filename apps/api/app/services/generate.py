@@ -183,14 +183,16 @@ def _fitted(request: GenerateRequest, reach: Reach) -> GenerateRequest:
 
 
 def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list[str]) -> dict[str, Reach]:
-    """그날 다녀올 수 있는 지역과 판정 (순서는 그대로). 판정 절차는 app/reachability.py.
+    """그날 다녀올 수 있는 지역과 판정. 판정 절차는 app/reachability.py.
 
     대전 밖에서 떠나거나 위치를 골랐으면 갈아타느라 시간·차비가 더 든다. 될 수 없는 지역을 AI에 맡겨
-    시간을 쓰지 않게, 그중 규칙 조합기로 코스 3개가 나오는 지역만 남긴다 (0.1초쯤). 그런 지역이 없으면
-    판정만 통과한 지역을 그대로 준다."""
+    시간을 쓰지 않게, 그중 규칙 조합기로 코스가 하나라도 나오는 지역만 남긴다 (0.1초쯤). 모자마다 지역이
+    달라서 한 지역에 하나면 된다. 그런 지역이 없으면 판정만 통과한 지역을 그대로 준다.
+    순서는 그대로인데, 남은 지역이 모자보다 적으면 모자를 둘 넘게 맡는 첫 자리에 코스가 많은 지역을 둔다."""
     from app.services.stub_planner import stub_generate_courses
 
-    out, sure = {}, {}
+    out: dict[str, Reach] = {}
+    made: dict[str, int] = {}  # 지역 → 규칙 조합기로 나온 코스 수
     for region in regions:
         rides = plan_rides(snap.transit_routes, request.start_region, region, request.end_region)
         tools = build_tools(snap, request, region=region, travel=deps.travel)
@@ -201,9 +203,11 @@ def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list
         out[region] = reach
         if not _round_trip_from_hub(request):
             fitted = _fitted(request, reach)
-            if stub_generate_courses(fitted, replace(tools, request=fitted)).ok:
-                sure[region] = reach
-    return sure or out
+            made[region] = len(stub_generate_courses(fitted, replace(tools, request=fitted)).plans)
+    sure = [r for r in out if made.get(r)]
+    if len(sure) < CARD_COUNT:
+        sure.sort(key=lambda r: -made[r])  # 같은 수면 앞 순서 그대로
+    return {r: out[r] for r in sure} or out
 
 
 def _window(data) -> tuple[datetime, datetime]:

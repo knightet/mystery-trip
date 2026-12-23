@@ -248,6 +248,30 @@ def test_only_places_one_can_get_back_from(wide, client):  # noqa: F811
     assert list(_reachable(client.deps, request("공주", **poor), wide, regions)) == ["대전"]
 
 
+def test_a_region_with_one_course_is_enough(wide, client, monkeypatch):  # noqa: F811
+    """모자마다 지역이 다르니 코스가 하나만 나오는 지역도 남긴다 (12/23). 하나도 없는 지역은 뺀다."""
+    from agent_io import PlanResult
+
+    from app.reachability import Reach
+
+    made = {"대전": 1, "부여": 3, "세종": 2, "공주": 0}
+
+    def fake(req, tools):
+        n = made[tools.region]
+        return PlanResult(ok=n == 3, plans=[plan(wide, "부여", "x", "궁남지")] * n, attempts=1)
+
+    monkeypatch.setattr("app.services.stub_planner.stub_generate_courses", fake)
+    monkeypatch.setattr("app.services.generate.judge",
+                        lambda data, complete: Reach(data.region, "EASY", data.request.intensity, "x"))
+
+    def left(*regions):
+        return list(_reachable(client.deps, request("공주"), wide, list(regions)))
+
+    assert left("공주", "대전", "부여", "세종") == ["대전", "부여", "세종"]  # 순서는 그대로
+    assert left("대전", "공주", "부여") == ["부여", "대전"]  # 2곳이면 모자 둘을 맡을 수 있는 지역이 앞
+    assert left("공주") == ["공주"]  # 하나도 안 나오면 판정만 본다
+
+
 def test_ai_is_told_the_region_of_the_last_ride_but_never_the_point(wide):
     req = request("공주", points=(HOME, HOME), start="07:00", end="21:00", budget=60000)
     travel = build_travel_service(wide, use_env=False)
