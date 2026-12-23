@@ -67,6 +67,7 @@ class ValidationData:
     notes: list[str] = field(default_factory=list)
     first: TransitRoute | None = None  # 갈아탈 때만: 출발 지역 → 대전 (outbound 앞)
     last: TransitRoute | None = None  # 갈아탈 때만: 대전 → 돌아올 지역 (inbound 뒤)
+    start_terminal: str | None = None  # 차를 안 타고 출발 위치도 안 골랐을 때 떠나는 출발 지역의 터미널·역
 
 
 def terminal_key(name: str) -> str:
@@ -315,6 +316,13 @@ class _Run:
                 now = self.change(self.data.first, out, now)
             now = self.ride(out, now) + timedelta(minutes=rules["transfer_buffer_min"])  # 환승 여유
             here = terminal_key(out.to_terminal)
+        elif here is None and self.data.start_terminal and pids:
+            base = terminal_key(self.data.start_terminal)
+            try:  # 좌표가 없어 시간을 모르면 전처럼 1번 장소에서 시작한다
+                self.data.travel(base, pids[0], now)
+                here = base
+            except TravelUnavailable:
+                self.data.notes.append(f"{self.data.start_terminal}에서 첫 장소까지 걸리는 시간을 몰라 뺐다")
 
         for pid in pids:
             if here is not None:

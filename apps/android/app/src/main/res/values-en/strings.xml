@@ -233,6 +233,9 @@
     <string name="return_headline_early">There is still time</string>
     <string name="return_left">Stops not visited yet: %1$d</string>
     <string name="return_leave_by">Leave the last stop at the latest by</string>
+    <string name="return_leave_when">When to leave the last stop</string>
+    <string name="return_leave_planned">For the planned ride (%1$s)</string>
+    <string name="return_leave_last">At the latest, for the last ride</string>
     <string name="return_ride">Ride home leaves at</string>
     <string name="return_next">Finish the trip</string>
     <string name="return_ask_title">Finish the trip here?</string>
@@ -304,6 +307,14 @@
     <string name="terminal_okcheon">Okcheon Station</string>
     <string name="terminal_yeongdong">Yeongdong Station</string>
     <string name="terminal_gimje">Gimje Station</string>
+    <string name="terminal_boryeong">Boryeong Bus Terminal</string>
+    <string name="terminal_yesan">Yesan Bus Terminal</string>
+    <string name="terminal_jeongeup">Jeongeup Station</string>
+    <string name="terminal_namwon">Namwon Station</string>
+    <string name="terminal_miryang">Miryang Station</string>
+    <string name="terminal_jecheon">Jecheon Station</string>
+    <string name="terminal_andong">Andong Bus Terminal</string>
+    <string name="terminal_tongyeong">Tongyeong Bus Terminal</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">Start and end</string>
