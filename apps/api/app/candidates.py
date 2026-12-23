@@ -101,33 +101,22 @@ def region_order(repo: PlaceRepo, seed: int | None, rules: dict) -> list[str]:
     return [first, *rest]
 
 
-# 모자 지역: 모두 같음 / 2개 같고 1개 다름 / 모두 다름
+# 모자 지역: 모두 다름이 기본. 갈 수 있는 지역이 2곳이면 2개 같고 1개 다름, 1곳이면 모두 같음
 SAME, ONE_OFF, ALL_DIFF = "SAME", "ONE_OFF", "ALL_DIFF"
 
 
 def card_regions(regions: list[str], seed: int | None, count: int = 3) -> tuple[str, list[str]]:
-    """모자 count개의 지역 (12/22 이태희 요청, decisions.md '지역 고르기' 기본안 변경 — 3명 합의 대기).
+    """모자 count개의 지역. 늘 서로 다른 지역이다 (12/23 이태희 요청, decisions.md '지역 고르기').
 
-    세 경우 중 하나를 seed로 같은 확률로 고른다: 모두 같음 / 2개 같고 1개 다름 / 모두 다름.
-    지역이 모자라면 될 수 있는 경우 안에서만 고른다 (1곳이면 모두 같음, 2곳이면 모두 다름은 빠짐).
-    regions는 region_order 결과(앞 지역부터 쓴다). 모자 순서는 seed로 섞어 다른 지역이 늘 끝에 오지 않게 한다.
+    갈 수 있는 지역이 count보다 적을 때만 앞 지역을 되풀이한다 (2곳이면 2개 같음, 1곳이면 모두 같음).
+    regions는 region_order 결과(앞 지역부터 쓴다). 모자 순서는 seed로 섞는다.
     """
     if not regions:
         raise NoRegionAvailable("지역 없음")
-    patterns = [SAME]
-    if len(regions) >= 2:
-        patterns.append(ONE_OFF)
-    if len(regions) >= count:
-        patterns.append(ALL_DIFF)
-    rng = random.Random(f"card_regions:{seed}")
-    pattern = rng.choice(patterns)
-    if pattern == SAME:
-        slots = [regions[0]] * count
-    elif pattern == ONE_OFF:
-        slots = [regions[0]] * (count - 1) + [regions[1]]
-    else:
-        slots = list(regions[:count])
-    rng.shuffle(slots)
+    slots = list(regions[:count])
+    slots += [regions[0]] * (count - len(slots))
+    pattern = {1: SAME, count: ALL_DIFF}.get(len(set(slots)), ONE_OFF)
+    random.Random(f"card_regions:{seed}").shuffle(slots)
     return pattern, slots
 
 

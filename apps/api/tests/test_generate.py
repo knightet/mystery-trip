@@ -564,8 +564,14 @@ def test_short_region_group_moves_to_unused_region(client, repo, monkeypatch):
                         lambda regions, seed, n: ("ALL_DIFF", ["세종", "대전", "부여"]))
     tried.clear()
     r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
-    assert r.status_code == 422 and r.json()["code"] == "NO_COURSE"  # 세종을 바꿀 남은 지역이 없다
-    assert sorted(tried) == ["대전", "부여", "세종"]  # 세 묶음을 동시에 한 번씩, 더 해 보지 않는다
+    # 세종을 바꿀 남은 지역이 없다 → 이미 채운 지역의 다른 코스로 채운다 (오류 화면 대신, 같은 코스는 아니다)
+    assert r.status_code == 200, r.text
+    assert r.json()["fallback"] is True
+    assert [c["region"] for c in r.json()["cards"]][1:] == ["대전", "부여"]
+    row = client.deps.store.rows[r.json()["generation_id"]]
+    assert len({frozenset(s["place_id"] for s in p["stops"]) for p in row["plans"]}) == 3
+    assert all(c["passed"] for c in row["checks"])
+    assert sorted(tried) == ["대전", "부여", "세종"]  # AI는 세 묶음을 동시에 한 번씩만 부른다
 
 
 def test_region_groups_run_at_the_same_time(client, repo, monkeypatch):
