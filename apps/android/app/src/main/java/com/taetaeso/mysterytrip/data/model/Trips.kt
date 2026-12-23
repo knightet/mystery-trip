@@ -50,6 +50,8 @@ data class TripPublic(
     @SerialName("end_region") val endRegion: String = "대전",
     /** When to leave the last place for the planned ride home. None without a ride, and from an older server. */
     @SerialName("planned_leave_at") val plannedLeaveAt: ServerTime? = null,
+    /** The plan can be changed by talking about it now. Never with an older server. */
+    @SerialName("can_chat") val canChat: Boolean = false,
 ) {
     /**
      * [plannedLeaveAt] when it is before [leaveLastPlaceBy], which counts on the last ride that is home in time.
@@ -160,6 +162,8 @@ data class ArriveResponse(
     val step: TripStep.Revealed,
     @SerialName("leave_last_place_by") val leaveLastPlaceBy: ServerTime,
     @SerialName("return_alert_at") val returnAlertAt: ServerTime,
+    /** See [TripPublic.canChat]. */
+    @SerialName("can_chat") val canChat: Boolean = false,
 )
 
 @Serializable
@@ -202,6 +206,8 @@ data class MissionResponse(
     @SerialName("next_step") val nextStep: TripStep.Open?,
     @SerialName("leave_last_place_by") val leaveLastPlaceBy: ServerTime,
     @SerialName("return_alert_at") val returnAlertAt: ServerTime,
+    /** See [TripPublic.canChat]. */
+    @SerialName("can_chat") val canChat: Boolean = false,
 )
 
 @Serializable

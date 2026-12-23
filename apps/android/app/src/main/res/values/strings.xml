@@ -401,4 +401,30 @@
     <string name="return_no_origin">첫 장소에 도착하면 돌아가는 길을 알려 드려요</string>
     <string name="return_too_far">내리는 곳에서 너무 멀어요. 도착 지역 안에서 골라 주세요</string>
     <string name="return_unavailable">지금은 돌아가는 길을 찾을 수 없어요</string>
+
+    <!-- Changing the plan by talking about it -->
+    <string name="change_open">AI에게 말해서 일정 바꾸기</string>
+    <string name="change_title">일정 바꾸기</string>
+    <string name="change_intro">아직 안 간 장소를 다른 곳으로 바꾸거나, 한 곳을 뺄 수 있어요.</string>
+    <string name="change_privacy">쓴 글은 AI에 보내고 저장하지 않아요.</string>
+    <string name="change_say_next">다음 곳을 바꿔 줘</string>
+    <string name="change_say_indoor">실내로 바꿔 줘</string>
+    <string name="change_say_drop">한 곳 빼 줘</string>
+    <string name="change_say_free">무료인 곳으로 바꿔 줘</string>
+    <string name="change_hint">어떻게 바꿀까요?</string>
+    <string name="change_send">보내기</string>
+    <string name="change_thinking">어떻게 바꿀지 살펴보고 있어요…</string>
+    <string name="change_working">일정을 바꾸고 있어요…</string>
+    <string name="change_swap">%1$d번 장소를 바꿔요</string>
+    <string name="change_drop">%1$d번 장소를 빼요</string>
+    <string name="change_secret">새로운 비밀 장소</string>
+    <string name="change_stops">장소 %1$d곳 → %2$d곳</string>
+    <string name="change_finish">마지막 장소에서 떠날 예정 %1$s → %2$s</string>
+    <string name="change_finish_same">마지막 장소에서 떠날 예정 %1$s 그대로</string>
+    <string name="change_leave_by">늦어도 %1$s에는 떠나야 해요</string>
+    <string name="change_fee_more">이용료가 1인 %1$s 늘어요</string>
+    <string name="change_fee_less">이용료가 1인 %1$s 줄어요</string>
+    <string name="change_yes">바꾸기</string>
+    <string name="change_no">그대로 두기</string>
+    <string name="change_done">일정을 바꿨어요</string>
 </resources>

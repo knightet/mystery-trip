@@ -239,6 +239,50 @@ class StepTagsMissions(_Model):
     missions: list[Mission]
 
 
+# ---------- 대화로 일정 바꾸기 (12/23) ----------
+
+
+class ChatTurn(_Model):
+    """지난 대화 한 줄 (계약 openapi ChatTurn). 저장하지 않는다."""
+
+    role: Literal["USER", "GUIDE"]
+    text: str = Field(min_length=1)
+
+
+class ChatStep(_Model):
+    """아직 가지 않은 단계에서 여행자가 지금 볼 수 있는 것만. place_id·좌표·정류장은 칸 자체가 없다."""
+
+    seq: int = Field(ge=1)
+    status: Literal["OPEN", "LOCKED"]
+    name: str | None = None  # FULL만
+    category: str | None = None  # FULL·PARTIAL만
+    tags: list[str] = Field(default_factory=list)  # OPEN만
+
+
+class ChatView(_Model):
+    """understand_chat 입력. AI가 보는 것은 이것이 전부다."""
+
+    lang: Lang
+    reveal_mode: RevealMode
+    steps: list[ChatStep]
+    history: list[ChatTurn] = Field(default_factory=list)
+    message: str = Field(min_length=1)
+
+
+class ChatIntent(_Model):
+    """understand_chat 출력: 여행자가 바라는 것. 장소·시각·돈은 없다 (서버가 고르고 검증한다)."""
+
+    kind: Literal["CHANGE", "UNCLEAR", "SECRET", "OFF_TOPIC"]
+    action: Literal["SWAP", "DROP"] | None = None
+    seq: int | None = None
+    indoor: bool | None = None
+    want_categories: list[str] = Field(default_factory=list)
+    avoid_categories: list[str] = Field(default_factory=list)
+    free_only: bool = False
+    nearer: bool = False
+    echo: str = ""  # 알아들었다는 짧은 한 문장
+
+
 # ---------- 도구 3개 입출력 (4-4) ----------
 
 

@@ -29,6 +29,8 @@ services:
         sync: false
       - key: LLM_MAX_OUTPUT_TOKENS  # 출력 토큰 상한 (추론 토큰 포함). LLM_MODEL·LLM_API_KEY와 같이 넣어야 함
         sync: false
+      - key: TRIP_CHAT  # on이면 여행 중 대화로 일정 바꾸기를 켠다. 비우면 꺼짐
+        sync: false
       - key: ADMIN_TOKEN
         sync: false
       - key: DEMO_DATE

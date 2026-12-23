@@ -16,6 +16,8 @@ import com.taetaeso.mysterytrip.data.model.RegionsResponse
 import com.taetaeso.mysterytrip.data.model.ReturnRoute
 import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.StepRouteRequest
+import com.taetaeso.mysterytrip.data.model.TripChatRequest
+import com.taetaeso.mysterytrip.data.model.TripChatResponse
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -75,6 +77,8 @@ class RealTripApi(baseUrl: String) : TripApi {
     }
 
     override suspend fun advanceTrip(code: String) = ask { advanceTrip(code) }
+    override suspend fun chatTrip(code: String, request: TripChatRequest) = ask { chatTrip(code, request) }
+    override suspend fun applyTripChange(code: String, changeId: String) = ask { applyTripChange(code, changeId) }
     override suspend fun getTripSummary(code: String) = ask { getTripSummary(code) }
 
     private suspend fun <T> ask(question: suspend Routes.() -> T): T =
@@ -145,6 +149,12 @@ class RealTripApi(baseUrl: String) : TripApi {
 
         @POST("trips/{code}/advance")
         suspend fun advanceTrip(@Path("code") code: String): TripPublic
+
+        @POST("trips/{code}/chat")
+        suspend fun chatTrip(@Path("code") code: String, @Body request: TripChatRequest): TripChatResponse
+
+        @POST("trips/{code}/changes/{changeId}/apply")
+        suspend fun applyTripChange(@Path("code") code: String, @Path("changeId") changeId: String): TripPublic
 
         @GET("trips/{code}/summary")
         suspend fun getTripSummary(@Path("code") code: String): TripSummary

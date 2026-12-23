@@ -6,12 +6,13 @@ from functools import lru_cache
 from typing import Annotated, Literal
 from uuid import UUID
 
-from agent_io import GenerateRequest, RevealMode
+from agent_io import ChatTurn, GenerateRequest, RevealMode
 from fastapi import APIRouter, Body, Depends, Path, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from app import config
 from app.services.generate import GenerateDeps, generate
 
 router = APIRouter(prefix="/api/v1")
@@ -99,6 +100,21 @@ class MissionBody(_Body):
     answer: str | None = None
 
 
+class TripChatBody(_Body):
+    """대화 (계약 TripChatRequest). AI에 보내고 버린다. 저장하지 않고 로그에도 남기지 않는다."""
+
+    message: str = Field(min_length=1, max_length=config.rules()["chat_message_max_chars"], pattern=r"\S")
+    history: list[ChatTurn] = Field(default=[], max_length=config.rules()["chat_history_max_turns"])
+    lang: Literal["ko", "en"] | None = None  # 지금 화면 언어. 없으면 여행을 만들 때의 언어
+
+    @field_validator("history")
+    @classmethod
+    def _short(cls, turns: list[ChatTurn]) -> list[ChatTurn]:
+        if any(len(t.text) > config.rules()["chat_message_max_chars"] for t in turns):
+            raise ValueError("history의 글이 너무 길다")
+        return turns
+
+
 @lru_cache
 def _memory_trips():
     from app.repo.trips import MemoryTripRepo
@@ -113,12 +129,14 @@ def get_trip_deps():
     from app.repo.trips import PgTripRepo
     from app.services.photo import load_judge_fn
     from app.services.step_content import load_tags_fn
+    from app.services.trip_change import load_chat_fn
     from app.services.trips import TripDeps
 
     fn, _ = load_tags_fn()
     trips = PgTripRepo() if database_url() else _memory_trips()
     return TripDeps(trips=trips, places=get_place_repo(), tags_fn=fn, photo_judge=load_judge_fn(),
-                    route=_route_service(), terminal_points=_terminal_points(), ahead=_content_ahead())
+                    route=_route_service(), terminal_points=_terminal_points(), ahead=_content_ahead(),
+                    chat_fn=load_chat_fn())
 
 
 @lru_cache
@@ -289,6 +307,22 @@ def advance(code: str, deps: TripDepsDep) -> dict:
     from app.services import trips
 
     return trips.advance(deps, code)
+
+
+@router.post("/trips/{code}/chat")
+def chat(code: str, body: TripChatBody, deps: TripDepsDep) -> dict:
+    """대화로 일정 바꾸기 (12/23): 말을 듣고 바꿀 안을 제안한다. 여행은 바뀌지 않는다."""
+    from app.services import trip_change
+
+    return trip_change.chat(deps, code, body.message, body.history, body.lang)
+
+
+@router.post("/trips/{code}/changes/{change_id}/apply")
+def apply_change(code: str, change_id: UUID, deps: TripDepsDep) -> dict:
+    """제안대로 바꾼다. 지금 시각으로 한 번 더 검증한다."""
+    from app.services import trip_change
+
+    return trip_change.apply(deps, code, str(change_id))
 
 
 @router.get("/trips/{code}/summary")

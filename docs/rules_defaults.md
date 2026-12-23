@@ -121,6 +121,24 @@
 | places_fresh_sec | 300 | 메모리에 둔 장소·교통편을 새것으로 보는 시간(초). 넘으면 있는 것으로 답하고 뒤에서 새로 읽는다 |
 | places_keep_sec | 1800 | 메모리에 둔 장소·교통편을 쓰는 가장 긴 시간(초) |
 
+## 12/23 추가 (대화로 일정 바꾸기)
+
+출처: 이태희 제안값. 근거 문서는 없다.
+
+| 키 | 값 | 비고 |
+| --- | --- | --- |
+| chat_message_max_chars | 200 | 여행자의 말 한 번 최대 글자 수. 계약 TripChatRequest.message와 같은 값 |
+| chat_history_max_turns | 4 | 같이 보내는 지난 대화 최대 줄 수. 계약 TripChatRequest.history와 같은 값 |
+| chat_timeout_sec | 15 | 말 알아듣기(AI)를 기다리는 시간(초). photo_judge_timeout_sec와 같은 값 |
+| chat_deadline_margin_sec | 2 | chat_timeout_sec 앞에 남겨 둘 여유(초) |
+| chat_min_call_sec | 3 | 대화 AI 호출 한 번에 줄 수 있는 최소 시간(초). 이보다 적으면 다시 부르지 않는다 |
+| chat_max_per_trip | 30 | 여행 하나에서 AI에 말할 수 있는 횟수 |
+| chat_change_max_per_trip | 5 | 여행 하나에서 일정을 바꿀 수 있는 횟수 |
+| chat_candidates_try | 12 | 바꿀 장소를 찾을 때 검증해 보는 후보 수 |
+| chat_proposal_ttl_min | 10 | 제안을 적용할 수 있는 시간(분) |
+| chat_tags_timeout_sec | 10 | 바꾼 장소의 태그·미션을 기다리는 시간(초). 넘으면 준비된 문구 |
+| chat_echo_max_chars | 60 | 알아들었다는 한 문장의 최대 글자 수 |
+
 - plan_count는 넣지 않는다. 프롬프트는 서버의 CARD_COUNT로 채운다.
 
 - 일정 강도별 장소 수는 config/intensity.json, 요금은 config/fares.json(또는 seed)에 둔다.

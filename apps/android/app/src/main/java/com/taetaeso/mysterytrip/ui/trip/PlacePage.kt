@@ -96,6 +96,7 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
                 }
                 FailureText(model.failure)
                 LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
+                if (!model.sealed) ChangeButton(model, trip)
             }
         }
         var asking by rememberSaveable { mutableStateOf(false) }

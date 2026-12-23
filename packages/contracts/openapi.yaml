@@ -409,6 +409,74 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /trips/{code}/chat:
+    parameters:
+      - $ref: '#/components/parameters/ShareCode'
+    post:
+      tags: [trips]
+      operationId: chatTrip
+      summary: 대화로 일정 바꾸기 — 말을 듣고 바꿀 안을 제안한다 (12/23)
+      description: |
+        여행을 바꾸지 않는다. 여행자가 applyTripChange를 불러야 바뀐다.
+        AI는 말을 정리만 하고, 장소는 서버가 장소 풀에서 골라 막차·운영시간·예산을 검증한 안만 제안한다.
+        받은 글은 AI 제공자에게 보내고 버린다. DB와 로그에 남기지 않는다.
+        첫 장소에 도착한 뒤부터 쓸 수 있다 (TripPublic.can_chat).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripChatRequest'
+      responses:
+        '200':
+          description: 제안, 되묻기, 또는 할 수 없다는 답
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripChatResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+
+  /trips/{code}/changes/{change_id}/apply:
+    parameters:
+      - $ref: '#/components/parameters/ShareCode'
+      - name: change_id
+        in: path
+        required: true
+        description: TripChangeProposal.change_id
+        schema:
+          $ref: '#/components/schemas/Uuid'
+    post:
+      tags: [trips]
+      operationId: applyTripChange
+      summary: 제안대로 일정 바꾸기 (12/23)
+      description: |
+        본문 없음. 지금 시각으로 한 번 더 검증하고 바꾼다. 이미 간 단계는 그대로다.
+        제안이 오래됐거나, 그사이 도착했거나, 지금은 막차에 맞지 않으면 CHANGE_GONE이고 여행은 바뀌지 않는다.
+      responses:
+        '200':
+          description: 바뀐 여행 상태
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripPublic'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /trips/{code}/summary:
     parameters:
       - $ref: '#/components/parameters/ShareCode'
@@ -459,7 +527,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: STEP_LOCKED, STEP_NOT_OPEN, SUMMARY_NOT_READY 등 지금 상태에서 할 수 없는 요청
+      description: STEP_LOCKED, STEP_NOT_OPEN, SUMMARY_NOT_READY, CHAT_NOT_READY, CHAT_LIMIT, CHANGE_GONE 등 지금 상태에서 할 수 없는 요청
       content:
         application/json:
           schema:
@@ -477,7 +545,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     BadGateway:
-      description: PHOTO_JUDGE_FAILED (건너뛰기 안내)
+      description: PHOTO_JUDGE_FAILED (건너뛰기 안내), CHAT_UNAVAILABLE (다시 말해 달라는 안내)
       content:
         application/json:
           schema:
@@ -547,6 +615,7 @@ components:
             NO_COURSE(422), GENERATION_TIMEOUT(504), PHOTO_TOO_LARGE(413), PHOTO_JUDGE_FAILED(502),
             INTERNAL_ERROR(500). B2 제안 추가: STEP_NOT_FOUND(404), GENERATION_NOT_FOUND(404),
             REVEAL_MODE_MISMATCH(422), SUMMARY_NOT_READY(409). B9-2 제안 추가: STEP_NOT_OPEN(409).
+            대화로 일정 바꾸기 (12/23): CHAT_NOT_READY(409), CHAT_LIMIT(409), CHAT_UNAVAILABLE(502), CHANGE_GONE(409).
           examples: [GENERATION_TIMEOUT]
         message_ko:
           type: string
@@ -1420,6 +1489,10 @@ components:
             돌아오는 차가 없으면 null. 키가 없어도 null과 같은 뜻이다 (이 칸을 넣기 전 서버 응답과 호환).
           type: [string, 'null']
           format: date-time
+        can_chat:
+          type: boolean
+          description: |
+            지금 대화로 일정을 바꿀 수 있는지 (12/23). 키가 없으면 false로 본다 (이 칸을 넣기 전 서버 응답과 호환).
       # B9-3: PARTIAL·RANDOM이면 잠긴·열린 단계에 name 키가 없어야 한다
       if:
         properties:
@@ -1460,6 +1533,10 @@ components:
           $ref: '#/components/schemas/DateTimeKst'
         return_alert_at:
           $ref: '#/components/schemas/DateTimeKst'
+        can_chat:
+          type: boolean
+          description: |
+            지금 대화로 일정을 바꿀 수 있는지 (12/23). 키가 없으면 false로 본다 (이 칸을 넣기 전 서버 응답과 호환).
 
     MissionAction:
       type: string
@@ -1515,6 +1592,118 @@ components:
           $ref: '#/components/schemas/DateTimeKst'
         return_alert_at:
           $ref: '#/components/schemas/DateTimeKst'
+        can_chat:
+          type: boolean
+          description: |
+            지금 대화로 일정을 바꿀 수 있는지 (12/23). 키가 없으면 false로 본다 (이 칸을 넣기 전 서버 응답과 호환).
+
+    ChatTurn:
+      type: object
+      additionalProperties: false
+      description: 지난 대화 한 줄. 앱이 창이 열린 동안만 들고 있다가 같이 보낸다 (서버는 저장하지 않는다)
+      required: [role, text]
+      properties:
+        role:
+          type: string
+          enum: [USER, GUIDE]
+        text:
+          type: string
+          minLength: 1
+          maxLength: 200
+    TripChatRequest:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: 여행자의 말. AI 제공자에게 보내고 버린다
+        history:
+          type: array
+          maxItems: 4
+          description: 바로 앞 대화, 오래된 것부터
+          items:
+            $ref: '#/components/schemas/ChatTurn'
+        lang:
+          description: 답할 언어. 안 보내면 여행을 만들 때의 언어. 여행 도중 화면 언어를 바꾼 사람에게 맞춘다
+          $ref: '#/components/schemas/Lang'
+    TripChatResponse:
+      type: object
+      additionalProperties: false
+      required: [kind, message]
+      properties:
+        kind:
+          type: string
+          enum: [PROPOSAL, ASK, CANNOT]
+          description: PROPOSAL = 바꿀 안이 있음, ASK = 되물음, CANNOT = 할 수 없음
+        message:
+          type: string
+          minLength: 1
+          description: lang으로 쓴 답. 숨긴 장소의 이름은 없다
+        proposal:
+          $ref: '#/components/schemas/TripChangeProposal'
+      if:
+        properties:
+          kind:
+            const: PROPOSAL
+      then:
+        required: [proposal]
+      else:
+        not:
+          required: [proposal]
+    TripChangeProposal:
+      type: object
+      additionalProperties: false
+      description: |
+        검증을 통과한 바꿀 안. 하나만 유효하다 (새 제안이 오면 앞의 것은 CHANGE_GONE).
+        name은 FULL 여행의 SWAP에만, category는 FULL·PARTIAL 여행의 SWAP에만 있다. 그 밖에는 키 자체가 없다.
+      required:
+        - change_id
+        - action
+        - seq
+        - stops_before
+        - stops_after
+        - finish_before
+        - finish_after
+        - leave_last_place_by
+        - fee_change
+        - expires_at
+      properties:
+        change_id:
+          $ref: '#/components/schemas/Uuid'
+        action:
+          type: string
+          enum: [SWAP, DROP]
+        seq:
+          type: integer
+          minimum: 1
+          description: 바뀌거나 빠지는 단계
+        stops_before:
+          type: integer
+          minimum: 1
+        stops_after:
+          type: integer
+          minimum: 1
+        finish_before:
+          description: 바꾸지 않을 때 마지막 장소를 떠날 예정 시각
+          $ref: '#/components/schemas/DateTimeKst'
+        finish_after:
+          description: 바꾼 뒤 마지막 장소를 떠날 예정 시각
+          $ref: '#/components/schemas/DateTimeKst'
+        leave_last_place_by:
+          description: 바꾼 뒤 늦어도 마지막 장소를 떠나야 하는 시각
+          $ref: '#/components/schemas/DateTimeKst'
+        fee_change:
+          type: integer
+          description: 1인 입장료 차이(원). 싸지면 음수
+        expires_at:
+          $ref: '#/components/schemas/DateTimeKst'
+        name:
+          type: string
+        category:
+          $ref: '#/components/schemas/CategoryName'
 
     SummaryStep:
       type: object
