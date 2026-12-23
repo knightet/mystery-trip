@@ -96,8 +96,8 @@
     <string name="count_less">%1$s: one less</string>
     <string name="count_more">%1$s: one more</string>
     <string name="problem_nobody">Choose at least one person</string>
-    <string name="start_budget">Budget per person</string>
-    <string name="start_budget_is">Budget per person %1$s</string>
+    <string name="start_budget">Transport budget per person</string>
+    <string name="start_budget_is">Transport budget per person %1$s</string>
     <string name="start_date">When do you go?</string>
     <string name="date_today">Today</string>
     <string name="date_tomorrow">Tomorrow</string>
@@ -257,7 +257,7 @@
     <string name="summary_headline_partly">Trip finished</string>
     <string name="summary_visited">%1$s in %2$s, places visited: %3$d</string>
     <string name="summary_badge">%1$s badge</string>
-    <string name="summary_cost">Transport and admission</string>
+    <string name="summary_cost">Transport</string>
     <string name="summary_places">Places of the day</string>
     <string name="summary_notes">What you wrote</string>
     <string name="summary_stamp">Stamp earned</string>

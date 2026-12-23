@@ -84,6 +84,7 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
             ) {
                 place.alightStop?.let { FactChip(stringResource(R.string.place_alight_stop, it)) }
                 StampCount(trip.stamps)
+                KakaoMapButton(place, trip.region)
                 if (place.status == StepStatus.ARRIVED && place.missions.isNotEmpty()) {
                     val how = if (place.missions.size > 1) R.string.mission_choose else R.string.mission_optional
                     Text(stringResource(how), style = Lettering.body)

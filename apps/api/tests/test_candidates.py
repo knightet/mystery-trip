@@ -88,9 +88,9 @@ def test_new_year_closed(repo):
     assert "F 고택" not in names(res)
 
 
-def test_budget_filter(repo):
+def test_admission_does_not_count_against_the_budget(repo):
     res = list_candidates(req("2026-12-22", budget=10000), repo, region="대전")
-    assert "E 체험장" not in names(res)  # 15,000원
+    assert "E 체험장" in names(res)  # 15,000원. 예산은 교통비만 본다 (12/23)
 
 
 def test_region_threshold(repo, monkeypatch):

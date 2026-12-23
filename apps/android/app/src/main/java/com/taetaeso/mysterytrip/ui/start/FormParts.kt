@@ -102,6 +102,7 @@ fun BudgetSlider(budget: Int, onChange: (Int) -> Unit) {
     val amount = won(budget)
     Column(Modifier.padding(top = 6.dp)) {
         Text(stringResource(R.string.start_budget_is, amount), style = Lettering.cardTitle)
+        Text(stringResource(R.string.start_budget_note), style = Lettering.note, color = colors.textSoft)
         Slider(
             value = budget.toFloat(),
             onValueChange = { onChange((it / TripWish.BUDGET_STEP).roundToInt() * TripWish.BUDGET_STEP) },

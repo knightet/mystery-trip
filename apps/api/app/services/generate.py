@@ -265,9 +265,10 @@ def _too_alike(plan: PlanDraft, others: list[PlanDraft], food: set[str]) -> bool
 
 
 def _pick(tools: CourseTools, plans: list[PlanDraft], picked: list, seen: set,
-          limit: int = CARD_COUNT, apart_from: list[PlanDraft] | None = None) -> None:
+          limit: int = CARD_COUNT, apart_from: list[PlanDraft] | None = None, tidy: bool = False) -> None:
     """서버가 한 번 더 검증해 통과한 것만, 같은 장소 묶음은 한 번만 (limit개까지).
-    apart_from(다른 모자의 코스)을 주면 그 코스들이나 여기서 고른 코스와 많이 겹치는 것도 넘긴다."""
+    apart_from(다른 모자의 코스)을 주면 그 코스들이나 여기서 고른 코스와 많이 겹치는 것도 넘긴다.
+    tidy면 이동이 가장 짧은 순서로 바꾼다 (AI 코스는 파이프라인이 이미 했고, 카드 글도 그 순서로 썼다)."""
     food = {c.place_id for c in tools.candidates.candidates if FOOD in c.categories}
     for plan in plans:
         if len(picked) >= limit:
@@ -278,6 +279,11 @@ def _pick(tools: CourseTools, plans: list[PlanDraft], picked: list, seen: set,
         if apart_from is not None and _too_alike(plan, [*apart_from, *(p for p, _ in picked)], food):
             continue
         check = tools.validate_plan(plan)
+        if tidy:
+            from app.agent.route_order import choose_order  # agent가 이 모듈을 가져다 써서 여기서 부른다
+
+            best = choose_order(plan, check, tools.data.places, tools.validate_plan)
+            plan, check = best.plan, best.check
         if check.passed:
             picked.append((plan, check))
             seen.add(key)
@@ -335,11 +341,12 @@ def _without_ai(deps: GenerateDeps, request: GenerateRequest, snap, regions: lis
         out.tools = build_tools(snap, fitted, region=region, travel=deps.travel)
         got: set = {_plan_key(p) for p in used or []}
         ready = _examples(deps, region)
-        _pick(out.tools, ready, out.picked, got, limit=need, apart_from=used or [])
+        _pick(out.tools, ready, out.picked, got, limit=need, apart_from=used or [], tidy=True)
         if len(out.picked) < need:
             made = stub_generate_courses(fitted, out.tools).plans
-            _pick(out.tools, made, out.picked, got, limit=need, apart_from=used or [])
-            _pick(out.tools, [*ready, *made], out.picked, got, limit=need)  # 겹치는 것밖에 없으면 그것이라도
+            _pick(out.tools, made, out.picked, got, limit=need, apart_from=used or [], tidy=True)
+            # 겹치는 것밖에 없으면 그것이라도
+            _pick(out.tools, [*ready, *made], out.picked, got, limit=need, tidy=True)
         if len(out.picked) == need:
             return out
     return None
@@ -371,8 +378,8 @@ def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str,
     if len(out.picked) < need:
         before = len(out.picked)
         ready = _examples(deps, tools.region)
-        _pick(tools, ready, out.picked, got, limit=need, apart_from=[])
-        _pick(tools, ready, out.picked, got, limit=need)  # 겹치는 것밖에 없으면 그것이라도
+        _pick(tools, ready, out.picked, got, limit=need, apart_from=[], tidy=True)
+        _pick(tools, ready, out.picked, got, limit=need, tidy=True)  # 겹치는 것밖에 없으면 그것이라도
         out.fallback = len(out.picked) == need and len(out.picked) > before
     out.ok = len(out.picked) == need
     out.short = f"{tools.region} 통과 {len(out.picked)}/{need}개 (파이프라인 ok={result.ok})"
