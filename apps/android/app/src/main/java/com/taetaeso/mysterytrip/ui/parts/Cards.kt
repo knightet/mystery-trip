@@ -42,7 +42,18 @@ fun PlainCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
  * @param name only in a trip that shows its places from the start. Then it is no secret
  */
 @Composable
-fun LockedCard(seq: Int, modifier: Modifier = Modifier, name: String? = null) {
+fun LockedCard(seq: Int, modifier: Modifier = Modifier, name: String? = null) = Locked(
+    if (name == null) stringResource(R.string.step_locked, seq) else stringResource(R.string.step_planned, seq, name),
+    secret = name == null,
+    modifier,
+)
+
+/** Several stops not reached yet, about which there is nothing to say but how many they are. */
+@Composable
+fun LockedCards(count: Int) = Locked(stringResource(R.string.steps_locked, count), secret = true)
+
+@Composable
+private fun Locked(text: String, secret: Boolean, modifier: Modifier = Modifier) {
     val colors = SecretTheme.colors
     Surface(
         modifier = modifier
@@ -57,12 +68,8 @@ fun LockedCard(seq: Int, modifier: Modifier = Modifier, name: String? = null) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (name == null) {
-                Icon(painterResource(R.drawable.ic_lock), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(R.string.step_locked, seq), style = Lettering.cardTitle)
-            } else {
-                Text(stringResource(R.string.step_planned, seq, name), style = Lettering.cardTitle)
-            }
+            if (secret) Icon(painterResource(R.drawable.ic_lock), contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(text, style = Lettering.cardTitle)
         }
     }
 }

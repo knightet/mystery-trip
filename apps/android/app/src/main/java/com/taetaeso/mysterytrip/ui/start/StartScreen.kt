@@ -77,19 +77,8 @@ fun StartForm(
         BaseField(stringResource(R.string.start_base), wish.start, R.drawable.ic_here, empty = "") { picker = Picker.START }
         BaseField(stringResource(R.string.end_base), wish.end, R.drawable.ic_home, empty = stringResource(R.string.base_same)) { picker = Picker.END }
 
-        Section(stringResource(R.string.start_people))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PeopleCounter(stringResource(R.string.start_men), wish.men, { onChange { copy(men = it) } }, Modifier.weight(1f))
-            PeopleCounter(stringResource(R.string.start_women), wish.women, { onChange { copy(women = it) } }, Modifier.weight(1f))
-        }
-        ProblemText(problem.takeIf { it == TripWish.Problem.NOBODY })
-
-        BudgetSlider(wish.budget) { onChange { copy(budget = it) } }
-
         Section(stringResource(R.string.start_date))
         PickField(daysAhead(today, wish.date), dayText(wish.date), R.drawable.ic_calendar) { picker = Picker.DATE }
-
-        Section(stringResource(R.string.start_hours))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PickField(stringResource(R.string.start_departure), wish.departAt.toString(), null, Modifier.weight(1f)) {
                 picker = Picker.DEPARTURE
@@ -100,14 +89,6 @@ fun StartForm(
         }
         ProblemText(problem.takeIf { it != TripWish.Problem.NOBODY })
 
-        Section(stringResource(R.string.start_pace))
-        Options(
-            catalog.intensities.map {
-                Option(it.code, if (english) it.nameEn else it.nameKo, stringResource(it.code.explanation()))
-            },
-            wish.intensity,
-        ) { onChange { copy(intensity = it) } }
-
         Section(stringResource(R.string.start_reveal))
         Options(
             catalog.revealModes.map {
@@ -115,6 +96,23 @@ fun StartForm(
             },
             wish.revealMode,
         ) { onChange { copy(revealMode = it) } }
+
+        Section(stringResource(R.string.start_people))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PeopleCounter(stringResource(R.string.start_men), wish.men, { onChange { copy(men = it) } }, Modifier.weight(1f))
+            PeopleCounter(stringResource(R.string.start_women), wish.women, { onChange { copy(women = it) } }, Modifier.weight(1f))
+        }
+        ProblemText(problem.takeIf { it == TripWish.Problem.NOBODY })
+
+        BudgetSlider(wish.budget) { onChange { copy(budget = it) } }
+
+        Section(stringResource(R.string.start_pace))
+        Options(
+            catalog.intensities.map {
+                Option(it.code, if (english) it.nameEn else it.nameKo, stringResource(it.code.explanation()))
+            },
+            wish.intensity,
+        ) { onChange { copy(intensity = it) } }
     }
 
     when (picker) {

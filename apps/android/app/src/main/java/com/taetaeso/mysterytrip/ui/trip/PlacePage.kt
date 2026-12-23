@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripPublic
-import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.FailureText
@@ -85,7 +84,8 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
                 place.alightStop?.let { FactChip(stringResource(R.string.place_alight_stop, it)) }
                 StampCount(trip.stamps)
                 if (place.status == StepStatus.ARRIVED && place.missions.isNotEmpty()) {
-                    Text(stringResource(R.string.mission_optional), style = Lettering.note, color = colors.textSoft)
+                    val how = if (place.missions.size > 1) R.string.mission_choose else R.string.mission_optional
+                    Text(stringResource(how), style = Lettering.body)
                 }
                 place.missions.forEach { mission ->
                     MissionCard(mission, model, open = place.status == StepStatus.ARRIVED)
@@ -117,14 +117,15 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
                 .padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
             val idle = model.work == Work.NONE
+            val last = place.seq == trip.steps.size
+            val next = stringResource(if (last) R.string.place_finish else R.string.place_next)
             if (place.status == StepStatus.ARRIVED && place.missions.isEmpty()) {
-                SideButton(stringResource(R.string.place_next), model::skipStep, Modifier.weight(1f), enabled = idle)
+                MainButton(next, model::skipStep, Modifier.weight(1f), enabled = idle)
             } else if (place.status == StepStatus.ARRIVED) {
                 // Missions left behind cannot be done later, so a slip of the thumb should not end them.
-                SideButton(stringResource(R.string.mission_skip), { asking = true }, Modifier.weight(1f), enabled = idle)
+                SideButton(next, { asking = true }, Modifier.weight(1f), enabled = idle)
             } else {
-                val text = if (trip.status == TripStatus.FINISHED) R.string.place_finish else R.string.place_next
-                MainButton(stringResource(text), model::goOn, Modifier.weight(1f), enabled = idle)
+                MainButton(next, model::goOn, Modifier.weight(1f), enabled = idle)
             }
         }
     }
