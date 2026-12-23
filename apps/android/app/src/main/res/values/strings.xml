@@ -55,6 +55,7 @@
     <string name="duration_hours">%1$d시간</string>
     <string name="duration_hours_minutes">%1$d시간 %2$d분</string>
     <string name="day_pattern">M월 d일 (E)</string>
+    <string name="month_pattern">yyyy년 M월</string>
     <string name="language_code">ko</string>
 
     <!-- Home -->
@@ -70,7 +71,14 @@
     <string name="home_go_on">이어서 하기</string>
     <string name="home_trip_to">%1$s 여행</string>
     <string name="home_past">지나온 여정</string>
-    <string name="home_past_note">%1$s · %2$d곳</string>
+    <string name="home_past_note">%1$d곳 · 도장 %2$d개</string>
+    <string name="home_day_trips">%1$s, 여정 %2$d개</string>
+    <string name="home_day_more">%1$d개 더 보기</string>
+    <string name="home_day_less">접기</string>
+    <string name="home_month_trips">여정 %1$d개</string>
+    <string name="home_month_before">이전 달</string>
+    <string name="home_month_after">다음 달</string>
+    <string name="home_month_empty">이달에는 여정이 없어요</string>
     <string name="home_how">이렇게 떠나요</string>
     <string name="home_how_1">출발 위치와 인원, 예산, 시간만 정해요</string>
     <string name="home_how_2">모자 셋 중 하나를 골라요</string>

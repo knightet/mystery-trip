@@ -32,23 +32,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
-import com.taetaeso.mysterytrip.data.TripDiary.PastTrip
 import com.taetaeso.mysterytrip.data.attempt
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.mysteryTripApp
-import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.NumberBadge
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.StepBar
-import com.taetaeso.mysterytrip.ui.parts.dayText
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import com.taetaeso.mysterytrip.ui.trip.finishedSteps
 import com.taetaeso.mysterytrip.ui.trip.heading
-import java.time.LocalDate
 
 /**
  * Where the app opens: the language, what it is about, the way into a trip, and the trips that are over.
@@ -86,7 +82,7 @@ fun HomeScreen(onStart: () -> Unit, onGoOn: (String) -> Unit, onRemember: (Strin
         Booking(onBooking)
         if (diary.past.isNotEmpty()) {
             Section(stringResource(R.string.home_past))
-            diary.past.forEach { trip -> Memory(trip) { onRemember(trip.code) } }
+            PastJourneys(diary.past, onRemember)
         }
         Section(stringResource(R.string.home_how))
         HowItWorks()
@@ -165,31 +161,6 @@ private fun progress(trip: TripPublic?): String {
     }
 }
 
-@Composable
-private fun Memory(trip: PastTrip, onOpen: () -> Unit) {
-    val colors = SecretTheme.colors
-    Surface(
-        onClick = onOpen,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = colors.card,
-        contentColor = colors.text,
-        border = BorderStroke(1.dp, colors.line),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(tripTo(trip.region), style = Lettering.cardTitle)
-                Text(
-                    stringResource(R.string.home_past_note, dayText(LocalDate.parse(trip.date)), trip.visited),
-                    style = Lettering.note,
-                    color = colors.textSoft,
-                )
-            }
-            FactChip(stringResource(R.string.stamps, trip.stamps))
-        }
-    }
-}
-
 /** Trains and intercity buses are best booked before the day. */
 @Composable
 private fun Booking(onOpen: () -> Unit) {
@@ -213,7 +184,7 @@ private fun Booking(onOpen: () -> Unit) {
 }
 
 @Composable
-private fun tripTo(region: String): String =
+internal fun tripTo(region: String): String =
     stringResource(R.string.home_trip_to, mysteryTripApp().catalog.region(region, english = screenLanguage() == "en"))
 
 @Composable

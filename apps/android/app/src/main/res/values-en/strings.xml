@@ -52,6 +52,7 @@
     <string name="duration_hours">%1$d h</string>
     <string name="duration_hours_minutes">%1$d h %2$d min</string>
     <string name="day_pattern">EEE, MMM d</string>
+    <string name="month_pattern">MMMM yyyy</string>
     <string name="language_code">en</string>
 
     <!-- Home -->
@@ -67,7 +68,14 @@
     <string name="home_go_on">Continue</string>
     <string name="home_trip_to">Trip to %1$s</string>
     <string name="home_past">Past journeys</string>
-    <string name="home_past_note">%1$s · places visited: %2$d</string>
+    <string name="home_past_note">places: %1$d · stamps: %2$d</string>
+    <string name="home_day_trips">%1$s, journeys: %2$d</string>
+    <string name="home_day_more">Show %1$d more</string>
+    <string name="home_day_less">Show less</string>
+    <string name="home_month_trips">Journeys: %1$d</string>
+    <string name="home_month_before">Previous month</string>
+    <string name="home_month_after">Next month</string>
+    <string name="home_month_empty">No journeys this month</string>
     <string name="home_how">How it works</string>
     <string name="home_how_1">Set only where you start, the people, budget and time</string>
     <string name="home_how_2">Pick one of three hats</string>
