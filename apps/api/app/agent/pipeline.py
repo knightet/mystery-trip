@@ -15,6 +15,9 @@
       형식 오류로 답을 못 받은 라운드도 1라운드로 센다(무한 루프 방지). 최대 rules.json max_retries.
     형식 재요청: compose_plans·replan_plan 안에서 호출마다 최대 max_retries (llm_calls에 합산).
       라운드 수와는 따로 센다. 네트워크 재시도(llm_transport_retries)는 llm.complete_json이 따로 한다.
+- 코스를 3개 만들 때, 맛집·카페가 아닌 같은 장소가 세 코스에 모두 들어가면 셋째 코스를 다시 고른다.
+  그 코스는 검증을 통과한 것이라 처음 것 하나를 예비로 두고, 끝까지 셋째를 못 받으면 예비를 넣는다.
+  trace의 spare 칸: held(걸려서 다시 고름) / used(예비로 최종에 들어감).
 - 검증 때 장소·머무는 시간은 두고 방문 순서만 바꿔 본다 (route_order). 바꿨으면 trace 항목에 reorder
   (바꾸기 전후 순서와 이동 시간(분))를 남긴다. 바꾸지 않았으면 그 칸이 없다.
 - 시도마다 "AI 초안 → 실패 이유 → 다시 고른 코스"를 GenerationLog.trace와 logging에 남긴다 (render_trace).
@@ -52,7 +55,7 @@ from app.agent.diversity import (
     shuffle_candidates,
 )
 from app.agent.llm import LLMClient
-from app.agent.planner import compose_plans
+from app.agent.planner import compose_plans, food_category
 from app.agent.prompt import PLAN_COUNT, intensity_info, prompt_set
 from app.agent.replan import REPLAN_PROMPT_VERSION, ReplanResult, replan_plan
 from app.agent.route_order import choose_order
@@ -134,6 +137,14 @@ def _too_similar(plan: PlanDraft, kept: list[PlanDraft], max_ratio: float) -> Pl
     return None
 
 
+def _in_both(plan: PlanDraft, kept: list[PlanDraft], by_id: dict[str, Candidate]) -> list[str]:
+    """plan의 장소 중 kept의 모든 코스에 이미 있는 것 (맛집·카페는 뺀다)."""
+    food = food_category()
+    taken = set.intersection(*[{s.place_id for s in p.stops} for p in kept])
+    ids = [s.place_id for s in plan.stops if s.place_id in taken]
+    return [i for i in ids if food not in by_id[i].categories]
+
+
 def _build_notes(need: int, kept: list[PlanDraft], problems: list[str]) -> str:
     lines = [f"[이전 라운드 결과 — 부족한 {need}개 코스만 새로 만들어 JSON으로만 답하라]"]
     if kept:
@@ -180,6 +191,8 @@ def render_trace(trace: list[dict[str, Any]]) -> str:
             out.append(f"  바꾼 이유: {c}")
         if t["passed"]:
             out.append("  검증: 통과")
+            if t["note"]:
+                out.append(f"    - {t['note']}")
         else:
             out.append("  검증: 실패")
             for f in t["failures"]:
@@ -333,6 +346,8 @@ def run_generation(
     failures: list[ValidationResult] = []
     pending: list[tuple[PlanDraft, ValidationResult]] = []  # 다음 라운드에 다시 고를 안 (+ 떨어진 검증 결과)
     problems: list[str] = []  # 다음 라운드 메모에 넣을 검증 밖의 이유
+    # 세 코스 겹침에만 걸린 첫 코스: (안, 검증 결과, 고친 이유, trace 항목)
+    spare: tuple[PlanDraft, ValidationResult, list[str], dict[str, Any]] | None = None
     rounds = 0
     reason: tuple[str, str] | None = None
     names = {c.place_id: c.name for c in candidates}
@@ -354,7 +369,7 @@ def run_generation(
         changes: list[str] | None = None,
         note: str | None = None,
         reorder: dict[str, Any] | None = None,
-    ) -> None:
+    ) -> dict[str, Any]:
         entry = {
             "round": rounds,
             "kind": kind,  # compose(AI 초안) / replan(다시 고른 코스)
@@ -370,6 +385,7 @@ def run_generation(
             entry["reorder"] = reorder
         state["trace"].append(entry)
         log.info("generation trace: %s", json.dumps(entry, ensure_ascii=False))
+        return entry
 
     while rounds < max_rounds and len(kept) < want:
         if rounds and deadline - time.monotonic() <= longest_round:
@@ -461,6 +477,22 @@ def run_generation(
                 pending.append((plan, check))
                 record(plan, check, kind=kind, replaced_from=src, changes=changes, note=msg, reorder=moved)
                 continue
+            shared = (
+                _in_both(plan, [p for p, _ in kept], by_id)
+                if want == PLAN_COUNT and len(kept) == want - 1
+                else []
+            )
+            if shared:
+                what = ", ".join(f"{names[i]}({i})" for i in shared)
+                msg = f"통과했지만 {what}이(가) 이미 두 코스에 있으니 다른 장소로 바꾼다"
+                problems.append(f"- \"{plan.title}\": {msg}")
+                pending.insert(0, (plan, check))  # 다른 떨어진 코스보다 먼저 다시 고른다
+                entry = record(
+                    plan, check, kind=kind, replaced_from=src, changes=changes, note=msg, reorder=moved
+                )
+                entry["spare"] = "held"
+                spare = spare or (plan, check, changes or [], entry)
+                continue
             kept.append((plan, check))
             record(plan, check, kind=kind, replaced_from=src, changes=changes, reorder=moved)
             state["replan_notes"].extend(changes or [])  # 실제로 kept에 들어간 교체만 이유를 남긴다
@@ -468,6 +500,15 @@ def run_generation(
         if drafts:  # 안을 받은 라운드는 그 라운드의 실제 검증 실패로 바꾼다 (겹침·검증기 예외뿐이면 빈 목록)
             failures = round_failures
         longest_round = max(longest_round, time.monotonic() - round_start)
+
+    # 셋째 자리를 끝내 못 채웠으면 (횟수·시간·LLM 오류) 예비를 넣는다. 검증은 이미 통과한 코스다
+    if spare and len(kept) == want - 1 and not _too_similar(spare[0], [p for p, _ in kept], max_overlap):
+        plan, check, changes, entry = spare
+        kept.append((plan, check))
+        state["replan_notes"].extend(changes)
+        entry.update(passed=True, spare="used", note=f"{entry['note']} → 바꾼 코스를 못 받아 예비로 넣었다")
+        log.info("generation spare used: %s", json.dumps(entry, ensure_ascii=False))
+        reason = None
 
     if len(kept) < want and reason is None:
         msg = f"{rounds}번 다시 골랐지만 통과한 코스가 {len(kept)}개뿐이다 (장소 풀이 작거나 조건이 빡빡함)"
