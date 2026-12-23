@@ -30,6 +30,7 @@ from app.errors import ApiError
 from app.repo.place_names import shown_name
 from app.repo.places import PlaceRepo
 from app.repo.trips import ShareCodeTaken, StepRecord, TripRecord, TripRepo
+from app.services.answers import is_correct
 from app.services.bus_numbers import bus_numbers
 from app.services.cards import outbound_bus, planned_leave_at, return_bus, ride_list
 from app.services.photo import JudgeFn, Photo, judge
@@ -331,27 +332,6 @@ def arrive(deps: TripDeps, code: str, seq: int, method: str = "BUTTON", lat: flo
 
 
 # ---------------------------------------------------------------- 미션
-def _variants(answer: str) -> set[str]:
-    """'으뜸(첫째)' → 으뜸(첫째)·으뜸·첫째, '사마왕, 무령왕' → 각각. 비교는 _norm으로."""
-    out = set()
-    for piece in [answer, *re.split(r"[,/]", answer)]:
-        out.add(piece)
-        out.add(re.sub(r"\(.*?\)", "", piece))
-        out.update(re.findall(r"\((.*?)\)", piece))
-    return {_norm(v) for v in out if _norm(v)}
-
-
-def _norm(s: str) -> str:
-    """공백·대소문자 무시 (계약 MissionRequest.answer). 끝의 '년'도 무시 (1937 = 1937년)."""
-    s = re.sub(r"\s+", "", s).casefold()
-    return s[:-1] if s.endswith("년") and len(s) > 1 else s
-
-
-def is_correct(answer: str, accepted: list[str]) -> bool:
-    got = _norm(answer)
-    return bool(got) and any(got in _variants(a) for a in accepted)
-
-
 def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action: str,
                    answer: str | None = None, photo: Photo | None = None) -> dict:
     """photo는 메모리에서 판정에만 쓰고 저장·로그하지 않는다 (B9-1). 판정 결과(통과/실패)만 남는다."""
@@ -378,8 +358,9 @@ def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action:
     elif mission.get("accepted_answers"):
         if action != "ANSWER" or not (answer or "").strip():
             raise ApiError("VALIDATION_ERROR", "퀴즈는 action=ANSWER와 answer가 필요")
-        result = "PASSED" if is_correct(answer, mission["accepted_answers"]) else "FAILED"
-        if result == "FAILED":
+        result = "PASSED" if is_correct(answer, mission["accepted_answers"], mission["prompt"]) else "FAILED"
+        if result == "FAILED" or answer.strip() != mission["accepted_answers"][0]:
+            # 조금 다르게 적어 맞았을 때도 정확한 답을 보여 준다
             explanation = f"정답: {mission['accepted_answers'][0]}"
     else:  # 찾기·기록·구매·체험·게임, 정답 없는 퀴즈: 완료 표시
         result = "PASSED"

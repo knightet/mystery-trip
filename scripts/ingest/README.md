@@ -23,6 +23,11 @@
 - 장소를 더하거나 이름을 바꾸면 `data/place_names_en.csv`(region,name,name_en)에도 한 줄 적는다. 이름은 DB의 `places.name`과 똑같이 쓴다.
 - 영어 이름은 로마자 + 뜻으로 적는다 (마곡사 → Magoksa Temple). 표에 없으면 영어 여행에서도 한국어 이름만 나온다.
 
+## 퀴즈에서 같은 답으로 볼 말
+
+- 말끝(김구입니다), 숫자·단위(5.6 = 5.6km), 긴 낱말의 작은 오타는 서버가 알아서 맞다고 본다 (`apps/api/app/services/answers.py`).
+- 다른 이름이 있으면 `data/quiz_aliases.csv`(region,name,answer,also)에 한 줄 적는다. answer는 DB의 정답과 똑같이, also는 `|`로 나눈다. `*`는 아무 글자나 (학교*많*).
+
 ## 노션 밖 보강 장소·교통편
 
 - `data/notion_extra.json`(커밋함)에 노션 내보내기와 같은 모양으로 적고 `.venv\Scripts\python -m scripts.ingest.notion_extra --apply`로 넣는다 (미리보기는 `--apply` 없이). db_setup은 노션 가져오기 뒤에 자동으로 넣는다.
