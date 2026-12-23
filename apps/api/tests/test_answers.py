@@ -94,7 +94,8 @@ def test_exact_answer_is_always_correct():
 
 
 def test_strange_input_never_breaks():
-    odd = ["9" * 200, "요" * 200, "1.2.3.4", "²³", "٣", "만억천", "1e9", "~", "(((", "한" * 200, "👍 5", "김구" * 5000]
+    odd = ["9" * 200, "요" * 200, "1.2.3.4", "²³", "٣", "만억천", "1e9", "~", "(((",
+           "한" * 200, "👍 5", "김구" * 5000]
     for want in {*RIGHT, *WRONG}:
         assert not any(is_correct(o, [want]) for o in odd if o != "👍 5")
         is_correct("👍 5", [want])
