@@ -2,16 +2,23 @@
 
 Mystery Trip sends travellers on a day trip without telling them where they are going.
 The app shows only a few keyword tags for the next stop. The place name and an optional mission open once you arrive.
-You choose where to start and where to end the day, in any of the 11 regions. Both are in Daejeon unless you change them.
+You choose where to start and where to end the day, in any of the 19 regions. Both are in Daejeon unless you change them.
 Every course uses public transport only. No car is needed.
-The places come from a pool the team researched by hand. An AI puts courses together from that pool, and
+The places come from a pool the team built from official sources. An AI puts courses together from that pool, and
 rule code checks each course before the user sees it.
 
-**Why (AI for Social Good).** Mystery Trip sends day trippers from Daejeon to smaller towns nearby. Eight of the 11
-regions (**Gongju, Buyeo, Nonsan, Geumsan, Okcheon, Yeongdong, Muju and Gimje**) are population-decline areas designated
-by the Ministry of the Interior and Safety (list in force since 2026-10-20). The other three are Daejeon, Sejong and
-Cheongju. Daejeon is the transport hub: a trip between two other
-regions changes there. Hiding the destination lets the app suggest towns that travellers
+**Why (AI for Social Good).** Mystery Trip sends day trippers to smaller towns instead of the usual big cities.
+Sixteen of the 19 regions are population-decline areas designated by the Ministry of the Interior and Safety
+([list in force since 2026-10-20](https://www.mois.go.kr/frt/sub/a06/b06/populationDecline/screen.do)):
+
+- **Chungnam:** Gongju, Buyeo, Nonsan, Geumsan, Boryeong, Yesan
+- **Chungbuk:** Okcheon, Yeongdong, Jecheon
+- **Jeonbuk:** Muju, Gimje, Jeongeup, Namwon
+- **Gyeongbuk and Gyeongnam:** Andong, Miryang, Tongyeong
+
+The other three are Daejeon, Sejong and Cheongju. Daejeon is the transport hub: a trip between two other regions
+changes there. Before it builds a course, the server checks which regions can be visited and left again that day.
+Hiding the destination lets the app suggest towns that travellers
 might not pick on their own. Every course is built for buses and trains, so people without a car can join too.
 
 > Team 태태소 (ForgeHacks, December 2026): 임소영 (AI / agent), 이태희 (backend, API, data, deploy), 민태홍 (Android app, UX, demo).
@@ -137,7 +144,7 @@ cd apps/api
 | Method | Path | What |
 |---|---|---|
 | GET | `/health` | Server status |
-| GET | `/regions` | The 11 regions, and whether each has enough verified places to build courses |
+| GET | `/regions` | The 19 regions, and whether each has enough verified places to build courses |
 | POST | `/courses/generate` | Conditions in, three validated course cards out (60-second limit) |
 | POST | `/trips` | Start a trip from a card; returns an 8-character share code |
 | GET | `/trips/{code}` | Trip state. Locked steps are hidden |
@@ -183,14 +190,16 @@ The app holds only one key, the Kakao native app key. Deployment steps are in [d
 
 | Source | What we use | Notes |
 |---|---|---|
-| Team place pool (researched by hand before the contest) | Places, categories, opening hours, closed days, fees, missions | Every row has `source_url` and `checked_at`. Only places marked 검증완료 (verified) are used in courses |
-| TourAPI, Korea Tourism Organization (한국관광공사), via data.go.kr | Coordinates (`mapx`/`mapy`) and place overviews | Credited as "TourAPI (한국관광공사)" under KOGL Type 1 (공공누리 제1유형, attribution) |
+| Team place pool (the first five regions researched by hand before the contest, the other 14 added during it, mostly from TourAPI) | Places, categories, opening hours, closed days, fees, missions | Every row has `source_url` and `checked_at`. Only places marked 검증완료 (verified) are used in courses |
+| TourAPI, Korea Tourism Organization (한국관광공사), via data.go.kr | Coordinates (`mapx`/`mapy`), place overviews, and opening hours, closed days and fees for many places | Credited as "TourAPI (한국관광공사)" under KOGL Type 1 (공공누리 제1유형, attribution) |
 | Kakao Local API | Only `kakao_place_id` and `place_url` are stored | Names, coordinates and directions from Kakao are never stored. The search for a start or return point is live and its results are dropped. The map is shown live in the app |
 | TMAP public transit (SK open API) | Travel times for demo legs | Cached for less than 24 hours. Every other leg uses a distance estimate |
 | Kakao Mobility directions (transit and walking) | Directions to the open step, from a starting point to the first bus or train, and from the last one to the return point | Called on the server for each request and never stored. For a hidden stop, its name is never sent and the last stop to get off at is never shown |
-| MOLIT nationwide bus stop locations (국토교통부_전국 버스정류장 위치정보, data.go.kr 15067528) | Terminal and station coordinates for Gongju, Cheongju, Ganggyeong, Yeongdong, Muju and Gimje (`data/terminals.csv`) | Public data. Stop number and collection date are in each row |
-| OpenStreetMap | Coordinates for the Buyeo, Geumsan and Okcheon terminals and stations and for the Daejeon departure points, entered by the team (`data/terminals.csv`) | © OpenStreetMap contributors, ODbL |
+| MOLIT nationwide bus stop locations (국토교통부_전국 버스정류장 위치정보, data.go.kr 15067528) | Terminal and station coordinates for Gongju, Cheongju, Ganggyeong, Yeongdong, Muju and Gimje, and the BRT stop in Sejong (`data/terminals.csv`) | Public data. Stop number and collection date are in each row |
+| OpenStreetMap | Coordinates for the terminals and stations of the other regions and for the Daejeon departure points, entered by the team (`data/terminals.csv`) | © OpenStreetMap contributors, ODbL |
 | Intercity bus booking site (txbus.t-money.co.kr), Korail timetable, Buyeo County website | Bus and train departure times between Daejeon and every other region except Sejong (`db/seed/transit_timetable.json`) | Entered by the team. Every route has `source_url` and `checked_at` |
+| Sejong BRT: Sejong bus information system (bis.sejong.go.kr) and Sejong City Transport Corporation (sctc.kr) | First and last buses, and how often they run | No official ride time is published, so the team timed buses on the live position map on 2026-12-22 |
+| Bus timetable site (transportation.asamaru.net) | Ride time from Buyeo to Daejeon (101 minutes) | Not an official value. The note in the data says so |
 | Public holidays | Entered by hand (`db/seed/holidays.sql`) | |
 
 ## Prepared before the contest vs. built during it
@@ -199,7 +208,8 @@ ForgeHacks rules allow code only after 2026-12-21 02:00 KST.
 
 - **Prepared before the contest**
   - Planning: the final plan and meeting decisions, summarized in `docs/spec.md` and `docs/decisions.md`.
-  - The place pool, researched in Notion and imported into the database during the contest.
+  - The place pool for the first five regions (Daejeon, Gongju, Sejong, Buyeo and Cheongju), researched in Notion and
+    imported into the database during the contest.
   - Design drafts: `docs/contract_draft.md`, `docs/schema_draft.md`, `docs/rules_defaults.md`,
     `docs/sample_strings.md`, `docs/db_build_plan.md`, `docs/place_refresh_plan.md`.
   - The working rules for people and coding agents: `AGENTS.md`, `CLAUDE.md`, `apps/android/AGENTS.md`, and the
@@ -208,6 +218,7 @@ ForgeHacks rules allow code only after 2026-12-21 02:00 KST.
 - **Built during the contest (from 2026-12-21 02:00 KST)**
   - All code: `apps/api`, `apps/android`, `packages/contracts` (API contract, config, `agent_io`), `db/migrations`,
     `db/seed`, `scripts`, `eval`, `prompts`, and CI.
+  - Place and timetable data for the other 14 regions.
   - The other docs: `docs/deploy.md`, `docs/db_usage.md`, `docs/android_build.md`.
   - The app was written from scratch. Pre-contest app code was used only as a structural reference
     (`docs/decisions.md`, item 7, default option).
