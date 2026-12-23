@@ -1,4 +1,4 @@
-"""태그·미션(tags_missions.v1) 테스트. 가짜 LLM, 네트워크 없음."""
+"""태그·미션(tags_missions.v4) 테스트. 가짜 LLM, 네트워크 없음."""
 
 import json
 import time
@@ -95,11 +95,10 @@ def test_quiz_answer_is_pool_value_through_build_step_content():
 
 def test_no_game_mission_for_solo_party():
     with_game = (1, ["백제", "왕릉"], [("기록", "한 줄"), ("게임", "가위바위보 포즈 사진")])
-    client = FakeLLMClient(responses=[reply(with_game), reply(GOOD)])
+    client = FakeLLMClient(responses=[reply(with_game)])
     out = run([step()], client, party=1)
     assert [m.type for m in out[0].missions] == ["기록"]
-    head = client.calls[0]["user"].split("장소 (방문 순서)")[0]
-    assert "게임" not in head  # 1명이면 게임 템플릿도 안 보낸다
+    assert '"game"' not in client.calls[0]["user"] and len(client.calls) == 1  # 1명이면 게임도 안 보낸다
 
 
 def test_game_allowed_for_two_or_more():
@@ -130,7 +129,7 @@ def test_no_quiz_unless_exactly_one_verified(quizzes):
     asks_quiz = (1, ["백제", "왕릉"], [("퀴즈", QUIZ_PROMPT)])
     client = FakeLLMClient(responses=[reply(asks_quiz), reply(GOOD)])
     out = run([s], client)
-    assert [m.type for m in out[0].missions] == ["기록"]
+    assert [m.type for m in out[0].missions] == ["기록", "게임"]
     assert "quiz_allowed=false" in client.calls[1]["user"]
     assert '"quiz_allowed":false' in client.calls[0]["user"]
 
@@ -162,7 +161,7 @@ def test_no_quiz_when_material_sentence_contains_answer(prompt):
     assert not quiz_allowed(s)
     client = FakeLLMClient(responses=[reply((1, ["백제", "왕릉"], [("퀴즈", prompt)])), reply(GOOD)])
     out = run([s], client)
-    assert [m.type for m in out[0].missions] == ["기록"]
+    assert [m.type for m in out[0].missions] == ["기록", "게임"]
     assert '"quiz_allowed":false' in client.calls[0]["user"]
     assert prompt not in client.calls[0]["user"]  # 정답이 든 재료는 LLM에도 보내지 않는다
 
@@ -179,7 +178,7 @@ def test_no_quiz_in_english():
     client = FakeLLMClient(responses=[reply((1, ["Baekje", "Royal"], [("퀴즈", "Who?")])), reply(
         (1, ["Baekje", "Royal"], [("기록", "Write one line")]))])
     out = run([s], client, lang="en")
-    assert [m.type for m in out[0].missions] == ["기록"]
+    assert [m.type for m in out[0].missions] == ["기록", "게임"]
     assert '"quiz_allowed":false' in client.calls[0]["user"] and QUIZ_PROMPT not in client.calls[0]["user"]
 
 
@@ -288,14 +287,18 @@ def test_category_templates_use_contract_category_names():
 
 
 def test_game_templates_do_not_ask_to_guess_next_place():
-    joined = " ".join(tags_mod.GAME_TEMPLATES)
-    assert "다음 태그" not in joined and "맞힌" not in joined
-    assert "주변에서 가장 오래돼 보이는 것을 먼저 찾은 사람이 이기기" in tags_mod.GAME_TEMPLATES
+    assert len(tags_mod.GAME_TEMPLATES) >= 8
+    for lang in ("ko", "en"):
+        texts = [g[lang] for g in tags_mod.GAME_TEMPLATES]
+        assert len(set(texts)) == len(texts)
+        joined = " ".join(texts).lower()
+        for word in ("다음 장소", "다음 태그", "next place", "next tag"):
+            assert word not in joined
+    assert not any(tags_mod._HANGUL.search(g["en"]) for g in tags_mod.GAME_TEMPLATES)
     client = FakeLLMClient(responses=[reply(GOOD)])
     run([step()], client, party=2)
-    sent = client.calls[0]
-    assert "먼저 찾은 사람이 이기기" in sent["user"] and "다음 태그만 보고" not in sent["user"]
-    assert "맞히는 게임으로 내지 않는다" in sent["system"]
+    assert "맞히는 게임으로 내지 않는다" in client.calls[0]["system"]
+    assert "가장 오래돼 보이는 것" not in client.calls[0]["system"]  # 예시 문장이 그대로 게임이 되지 않게
 
 
 @pytest.mark.parametrize(
@@ -405,15 +408,15 @@ def test_memorial_gets_no_game_material_or_template_and_game_answer_is_dropped(l
     assert [m.type for m in out[0].missions] == ["기록"]  # 게임이 와도 코드가 뺀다
     assert len(client.calls) == 1  # 다시 묻지 않는다
     sent = client.calls[0]["user"]
-    assert "포즈" not in sent and "가위바위보" not in sent and '"게임"' not in sent
-    assert '"quiet":true' in sent and "quiet" in tags_mod._templates_for([mat], 3, {1: True})
+    assert "포즈" not in sent and "가위바위보" not in sent and '"game"' not in sent
+    assert '"quiet":true' in sent and "quiet" in tags_mod._templates_for([mat], {1: True})
 
 
 def test_ordinary_place_keeps_game_for_two_or_more():
     client = FakeLLMClient(responses=[reply((1, ["백제", "왕릉"], GAME_REPLY))])
     out = run([step()], client, party=2, forbidden={1: ["공산성"]})
     assert [m.type for m in out[0].missions] == ["기록", "게임"]
-    assert '"게임"' in client.calls[0]["user"] and '"quiet"' not in client.calls[0]["user"]
+    assert '"game"' in client.calls[0]["user"] and '"quiet"' not in client.calls[0]["user"]
 
 
 def test_mixed_course_drops_game_only_at_the_memorial():
@@ -425,25 +428,138 @@ def test_mixed_course_drops_game_only_at_the_memorial():
     assert [m.type for m in out[1].missions] == ["기록"]
     sent = json.loads(client.calls[0]["user"].split("장소 (방문 순서)\n")[1].split("\n\n금지어")[0])
     assert "quiet" not in sent[0] and sent[1]["quiet"] is True
-    templates = tags_mod._templates_for([ordinary, mem], 2, {1: False, 2: True})
-    assert "게임" in templates and "quiet" in templates
+    assert "game" in sent[0] and "game" not in sent[1]
+    assert "quiet" in tags_mod._templates_for([ordinary, mem], {1: False, 2: True})
 
 
 def test_all_memorial_course_sends_no_game_template():
-    templates = tags_mod._templates_for([memorial(1), memorial(2)], 4, {1: True, 2: True})
-    assert "게임" not in templates and "quiet" in templates and "역사·유산" not in templates
+    templates = tags_mod._templates_for([memorial(1), memorial(2)], {1: True, 2: True})
+    assert "quiet" in templates and "역사·유산" not in templates
+    assert tags_mod.plan_games([memorial(1), memorial(2)], 4, "ko", {1: True, 2: True}) == {}
 
 
 def test_quiet_templates_have_no_playful_words():
-    text = json.dumps(tags_mod.QUIET_TEMPLATES, ensure_ascii=False)
+    text = json.dumps([tags_mod.QUIET_TEMPLATES, tags_mod.QUIET_RECORD_TEMPLATES], ensure_ascii=False)
     for word in ("포즈", "가위바위보", "이기", "겨루", "재미", "큰 소리"):
         assert word not in text
 
 
-def test_prompt_v3_has_quiet_rule_and_activity_template_changed():
-    assert tags_mod.PROMPT_FILE == "tags_missions.v3.md"
+def test_prompt_v4_keeps_quiet_rule():
+    assert tags_mod.PROMPT_FILE == "tags_missions.v4.md"
     system, _ = tags_mod.load_templates(tags_mod.PROMPT_FILE)
     assert '"quiet": true' in system and "게임 미션을 내지 않고" in system
-    assert tags_mod.CATEGORY_TEMPLATES["액티비티"] == [
-        {"type": "기록", "template": "여기서 해 본 것 중 가장 재미있었던 것을 한 줄로 적기"}
+
+
+# ---------- tags_missions.v4: 게임·기록이 되풀이되지 않는다 ----------
+
+
+def course(n=4, cats=("쉼·힐링",)):
+    return [step(seq=i, cats=cats) for i in range(1, n + 1)]
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_same_game_never_repeats_and_at_most_two_per_course(lang):
+    base, same = ("기록", "한 줄"), ("게임", "똑같은 게임")
+    if lang == "en":
+        base, same = ("기록", "one line"), ("게임", "the same game")
+    answer = reply(*((i, [f"shape{c}", f"tale{c}"], [base, same]) for i, c in enumerate("abcd", 1)))
+    out = run(course(), FakeLLMClient(responses=[answer]), party=2, lang=lang)
+    games = [m.prompt for t in out for m in t.missions if m.type == "게임"]
+    assert len(games) == 2 and len(set(games)) == 2
+    assert set(games) <= {g[lang] for g in tags_mod.GAME_TEMPLATES}
+
+
+def test_same_pool_game_at_two_places_is_swapped_for_a_template():
+    pool = MissionMaterial(type="게임", prompt_material="같은 놀이")
+    steps = [step(seq=i, missions=[pool]) for i in (1, 2)]
+    games = tags_mod.plan_games(steps, 2, "ko", {})
+    assert games[1].text == "같은 놀이"
+    assert games[2].text != "같은 놀이" and not games[2].from_pool
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_record_missions_do_not_repeat_in_a_course(lang):
+    vague = ("기록", "10분 머물며 한 줄 적기" if lang == "ko" else "Write one line")
+    answer = reply(*((i, [f"shape{'abcd'[i - 1]}", f"tale{'abcd'[i - 1]}"], [vague]) for i in range(1, 5)))
+    out = run(course(), FakeLLMClient(responses=[answer]), party=1, lang=lang)
+    records = [t.missions[0].prompt for t in out]
+    assert len(set(records)) == 4 and vague[1] not in records
+
+
+def test_pool_record_material_is_left_to_the_llm():
+    s = step(missions=[MissionMaterial(type="기록", prompt_material="방명록 문구")])
+    answer = reply((1, ["백제", "왕릉"], [("기록", "방명록에서 본 문구를 적기")]))
+    assert run([s], FakeLLMClient(responses=[answer]))[0].missions[0].prompt == "방명록에서 본 문구를 적기"
+
+
+def test_two_memorials_get_different_quiet_records_and_no_game():
+    steps = [memorial(1), memorial(2)]
+    answer = reply((1, ["고요", "기억"], GAME_REPLY), (2, ["바람", "이름들"], GAME_REPLY))
+    out = run(steps, FakeLLMClient(responses=[answer]), party=4)
+    assert [[m.type for m in t.missions] for t in out] == [["기록"], ["기록"]]
+    assert out[0].missions[0].prompt != out[1].missions[0].prompt
+
+
+def test_record_hint_is_sent_only_without_pool_base_mission():
+    client = FakeLLMClient(responses=[reply(GOOD)])
+    run([step(missions=[photo()])], client)
+    assert '"record":' not in client.calls[0]["user"]
+    client = FakeLLMClient(responses=[reply(GOOD)])
+    run([step()], client)
+    assert '"record":' in client.calls[0]["user"]
+
+
+@pytest.mark.parametrize("extra_first", [False, True])
+def test_two_base_missions_keep_the_pool_one_without_asking_again(extra_first):
+    pool, extra = ("사진", "간판 한 장"), ("기록", "한 줄")
+    ms = [extra, pool] if extra_first else [pool, extra]
+    client = FakeLLMClient(responses=[reply((1, ["백제", "왕릉"], ms))])
+    out = run([step(missions=[photo()])], client, party=1)
+    assert [m.type for m in out[0].missions] == ["사진"] and len(client.calls) == 1
+
+
+def test_two_base_missions_without_pool_material_are_still_requested_again():
+    two = (1, ["백제", "왕릉"], [("사진", "한 장"), ("기록", "한 줄")])
+    client = FakeLLMClient(responses=[reply(two), reply(GOOD)])
+    assert len(run([step()], client)) == 1 and len(client.calls) == 2
+
+
+def test_prompt_v4_tag_rules_are_the_same_as_v3():
+    def tag_parts(name):
+        system, _ = tags_mod.load_templates(name)
+        rules_part = system[system.index("### 태그 규칙") : system.index("### 미션 규칙")]
+        return rules_part, system[system.index("### 출력 형식") :]
+
+    assert tag_parts("tags_missions.v3.md") == tag_parts(tags_mod.PROMPT_FILE)
+
+
+def test_same_english_translation_of_two_pool_games_is_swapped():
+    steps = [
+        step(seq=i, missions=[MissionMaterial(type="게임", prompt_material=f"놀이 {i}")]) for i in (1, 2)
     ]
+    ms = [("기록", "one line"), ("게임", "Play a game")]
+    answer = reply((1, ["old", "stone"], ms), (2, ["calm", "water"], ms))
+    out = run(steps, FakeLLMClient(responses=[answer]), lang="en")
+    games = [m.prompt for t in out for m in t.missions if m.type == "게임"]
+    assert games[0] == "Play a game" and games[1] != games[0]
+
+
+def test_two_base_missions_with_no_pool_side_one_are_requested_again():
+    both = (1, ["백제", "왕릉"], [("기록", "한 줄"), ("찾기", "문 찾기")])
+    fixed = (1, ["백제", "왕릉"], [("사진", "간판 한 장")])
+    client = FakeLLMClient(responses=[reply(both), reply(fixed)])
+    out = run([step(missions=[photo()])], client, party=1)
+    assert [m.type for m in out[0].missions] == ["사진"] and len(client.calls) == 2
+
+
+def test_pool_record_text_is_not_repeated_by_templates_or_other_places():
+    text = "지금 들리는 소리 세 가지 적기"
+    pool = [MissionMaterial(type="기록", prompt_material=text)]
+    steps = [
+        step(seq=1, cats=("쉼·힐링",)),
+        step(seq=2, cats=("쉼·힐링",), missions=pool),
+        step(seq=3, cats=("쉼·힐링",), missions=pool),
+    ]
+    records = tags_mod.plan_records(steps, "ko", {})
+    assert records[2] is None
+    assert text not in (records[1], records[3]) and records[1] != records[3]
