@@ -54,29 +54,58 @@ that can take about a minute.
 ### App screens and flow
 
 The Android app is in Korean and English, and the language can be switched on the first screen. These screens come from
-Partial reveal trips made by the live server: 1 to 7 from Yeongdong, 8 from Okcheon.
+one Partial reveal trip to Muju, made by the live server.
 
-| 1. Your trip | 2. Three hats | 3. The course | 4. On the way |
-|---|---|---|---|
-| <img src="docs/screenshots/1-form.png" width="200" alt="Form with budget, date, hours, pace and how much to reveal"> | <img src="docs/screenshots/2-hats.png" width="200" alt="Three hats, one for each course"> | <img src="docs/screenshots/3-course.png" width="200" alt="Course card with region, kinds of places, time, cost and rides"> | <img src="docs/screenshots/4-on-the-way.png" width="200" alt="Map, keyword tags and the way to the second place"> |
-| Set the people, budget, date, hours and pace. Choose how much to reveal. | Each hat holds one checked course. Not happy with them? Draw again. | See the region, the time, the cost and the rides, but not the place names. | The next place is only a few keyword tags and a route on the map. |
+| 1. Your trip | 2. Three hats | 3. The course |
+|---|---|---|
+| <img src="docs/screenshots/1-form.png" width="220" alt="Form with the starting point, date, hours, how much to reveal, people and budget"> | <img src="docs/screenshots/2-hats.png" width="220" alt="Three hats, one for each course"> | <img src="docs/screenshots/3-course.png" width="220" alt="Course card with region, kinds of places, time, transport cost and rides"> |
+| Choose where to start and end the day, the date and hours, how much to reveal, the people, the transport budget and the pace. | Each hat holds one checked course. Open all three before you choose, or draw again. | See the region, the kinds of places, the time, the transport cost and the rides, but not the place names. |
 
-| 5. Guidance | 6. Arrived | 7. The way home | 8. Trip complete |
-|---|---|---|---|
-| <img src="docs/screenshots/5-guidance.png" width="200" alt="Map turned towards the way ahead, with the next turn on top"> | <img src="docs/screenshots/6-arrived.png" width="200" alt="The name of the place and an optional photo mission"> | <img src="docs/screenshots/7-way-home.png" width="200" alt="When to leave the last place and the ride home"> | <img src="docs/screenshots/8-complete.png" width="200" alt="All places of the day on a map, with a badge"> |
-| Turn-by-turn directions on screen and aloud. The map turns so that the way ahead points up. | The name opens, with missions you can do or skip. | When to leave the last place, and which ride takes you home. | Every place of the day, your stamps and a badge for the region. |
+| 4. On the way | 5. Guidance | 6. Arrived |
+|---|---|---|
+| <img src="docs/screenshots/4-on-the-way.png" width="220" alt="Map with a red pin, keyword tags and the way to the second place"> | <img src="docs/screenshots/5-guidance.png" width="220" alt="Map turned towards the way ahead, with the next turn on top"> | <img src="docs/screenshots/6-arrived.png" width="220" alt="The name of the place and an optional photo mission"> |
+| The next place is only a red pin, a few keyword tags and the way there. | Turn-by-turn directions on screen and aloud. The map turns so that the way ahead points up. | The name opens, with missions you can do for a stamp or skip. |
+
+| 7. Change the plan | 8. The way home | 9. Trip complete |
+|---|---|---|
+| <img src="docs/screenshots/7-change-the-plan.png" width="220" alt="Chat where the AI understood a request and the app proposes a new secret place"> | <img src="docs/screenshots/8-way-home.png" width="220" alt="When to leave the last place and the ride home"> | <img src="docs/screenshots/9-complete.png" width="220" alt="The places of the day on a map, with stamps and a badge"> |
+| Tell the AI what you would like instead. The new place stays secret, and nothing changes until you agree. | When to leave the last place, and which ride takes you home. | Every place of the day, your stamps and a badge for the region. |
 
 Good to know:
 
+- **Start and end anywhere we cover.** Search for a place or an address, use your current location, or choose just a
+  region from the list. The day can end somewhere other than where it began.
 - **How much to reveal.** Full reveal shows every place name from the start. Partial reveal shows the region and the kinds of
   places. All random shows only the region.
 - **Nothing leaks early.** The server does not send the name of a hidden place before you arrive, so the app cannot show it.
   The trip map also hides shop names, so they cannot give the place away.
+- **Tickets.** Before the first place, the app lists the rides worth booking, there and back, with a button to the
+  official booking site. When a ticket may not be sold online, it says to buy it at the counter.
+- **Costs.** The budget covers bus and train fares only. Admission is shown separately, and food is up to you.
 - **Arriving.** A place opens by itself when you get close, if you turn location on. You can also just tap "I'm here".
-- **Looking back.** Swipe right on the way to the next place to see the places you have already visited.
+- **Changing your mind.** Once you have reached the first place, you can ask in your own words to swap or drop a place you
+  have not visited yet. The server picks the new place from the same pool and checks the rest of the day again.
+- **Looking back.** Swipe right on the way to the next place to see the places you have already visited. Finished trips
+  are kept on the phone, in a calendar on the first screen.
 - **The last ride.** The app keeps an eye on the time and tells you when to head home.
 - **Privacy.** Your location is only used to find the way and to notice that you have arrived. A mission photo is only
-  used to check the mission. Neither is stored.
+  used to check the mission, and what you write to change the plan is only used to understand it. None of these is stored.
+
+### Build the app
+
+You need Android Studio. From `apps/android`:
+
+```powershell
+copy local.properties.example local.properties   # then fill in values; never commit it
+.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+```
+
+- The app runs on Android 8.0 or later. The Kakao map needs a phone, or an emulator with Android 11 or later and a
+  Google system image.
+- Without a server, a debug build answers from the examples in `packages/contracts/examples`. Set `USE_FAKE_API=false` and
+  `API_BASE_URL` to use a real one.
+- Without `KAKAO_NATIVE_APP_KEY`, the app still runs, with a note in place of the map.
+- Signed builds and map key setup are described in [docs/android_build.md](docs/android_build.md) (in Korean).
 
 ## Architecture
 
