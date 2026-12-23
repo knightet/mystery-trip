@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Sequence
+from datetime import datetime, timedelta
 
 from agent_io import PlanDraft, RevealMode, ValidationResult
 
@@ -96,6 +97,21 @@ def return_leg(check: ValidationResult, inbound: TransitRoute | None):
     moves = [t for t in check.timeline if t.kind == "MOVE"]
     return next((t for t in reversed(moves) if t.from_id == terminal_key(inbound.from_terminal)
                  and t.to_id == terminal_key(inbound.to_terminal)), None)
+
+
+def planned_leave_at(check: ValidationResult, inbound: TransitRoute | None) -> datetime | None:
+    """계획한 돌아오는 차를 타려면 마지막 장소를 떠나야 하는 시각.
+
+    leave_last_place_by는 귀가 시각 안에 닿는 '마지막' 차 기준이라, 더 이른 차를 계획했으면 이보다 늦다."""
+    leg = return_leg(check, inbound)
+    last = next((t for t in reversed(check.timeline) if t.kind == "STAY"), None)
+    if leg is None or last is None:
+        return None
+    way = next((t for t in check.timeline if t.kind == "MOVE" and t.from_id == last.place_id
+                and t.to_id == leg.from_id), None)
+    walk = way.end_at - way.start_at if way is not None else timedelta(0)
+    board = timedelta(minutes=config.rules()["transfer_buffer_min"])
+    return max(last.end_at, leg.start_at - board - walk)
 
 
 def return_bus(check: ValidationResult, inbound: TransitRoute | None) -> dict | None:

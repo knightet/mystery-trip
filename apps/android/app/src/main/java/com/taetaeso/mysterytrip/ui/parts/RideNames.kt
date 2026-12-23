@@ -31,6 +31,14 @@ private val terminals = mapOf(
     "옥천역" to R.string.terminal_okcheon,
     "영동역" to R.string.terminal_yeongdong,
     "김제역" to R.string.terminal_gimje,
+    "보령종합터미널" to R.string.terminal_boryeong,
+    "예산종합터미널" to R.string.terminal_yesan,
+    "정읍역" to R.string.terminal_jeongeup,
+    "남원역" to R.string.terminal_namwon,
+    "밀양역" to R.string.terminal_miryang,
+    "제천역" to R.string.terminal_jecheon,
+    "안동터미널" to R.string.terminal_andong,
+    "통영종합버스터미널" to R.string.terminal_tongyeong,
 )
 
 @StringRes

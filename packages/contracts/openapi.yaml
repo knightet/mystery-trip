@@ -621,7 +621,7 @@ components:
         lang:
           $ref: '#/components/schemas/Lang'
         start_region:
-          description: 출발 지역 (12/22). 안 보내면 대전. depart_after는 start_point(없으면 첫 차 타는 곳)를 떠날 수 있는 시각
+          description: 출발 지역 (12/22). 안 보내면 대전. depart_after는 start_point(없으면 첫 차 타는 곳, 차를 안 타면 그 지역의 터미널·역)를 떠날 수 있는 시각
           $ref: '#/components/schemas/RegionName'
         end_region:
           description: 돌아올 지역. 안 보내면 출발 지역과 같다. return_by는 end_point(없으면 마지막 차에서 내리는 곳)에 닿을 시각
@@ -1391,6 +1391,13 @@ components:
         end_region:
           description: 고른 돌아올 지역. 키가 없으면 대전
           $ref: '#/components/schemas/RegionName'
+        planned_leave_at:
+          description: |
+            계획한 돌아오는 차(return_rides의 첫 차)를 타려면 마지막 장소를 떠나야 하는 시각 (12/23).
+            leave_last_place_by는 귀가 시각 안에 닿는 마지막 차 기준이라 이보다 늦을 수 있다.
+            돌아오는 차가 없으면 null. 키가 없어도 null과 같은 뜻이다 (이 칸을 넣기 전 서버 응답과 호환).
+          type: [string, 'null']
+          format: date-time
       # B9-3: PARTIAL·RANDOM이면 잠긴·열린 단계에 name 키가 없어야 한다
       if:
         properties:

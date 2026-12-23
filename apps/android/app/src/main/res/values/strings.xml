@@ -236,6 +236,9 @@
     <string name="return_headline_early">아직 시간이 있어요</string>
     <string name="return_left">아직 안 가 본 장소: %1$d곳</string>
     <string name="return_leave_by">늦어도 마지막 장소를 떠나야 하는 시각</string>
+    <string name="return_leave_when">마지막 장소를 떠나는 시각</string>
+    <string name="return_leave_planned">계획한 차(%1$s)를 타려면</string>
+    <string name="return_leave_last">늦어도, 마지막 차를 타려면</string>
     <string name="return_ride">돌아오는 차 출발</string>
     <string name="return_next">여행 마무리하기</string>
     <string name="return_ask_title">여기서 여행을 마칠까요?</string>
@@ -307,6 +310,14 @@
     <string name="terminal_okcheon">옥천역</string>
     <string name="terminal_yeongdong">영동역</string>
     <string name="terminal_gimje">김제역</string>
+    <string name="terminal_boryeong">보령종합터미널</string>
+    <string name="terminal_yesan">예산종합터미널</string>
+    <string name="terminal_jeongeup">정읍역</string>
+    <string name="terminal_namwon">남원역</string>
+    <string name="terminal_miryang">밀양역</string>
+    <string name="terminal_jecheon">제천역</string>
+    <string name="terminal_andong">안동터미널</string>
+    <string name="terminal_tongyeong">통영종합버스터미널</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">출발과 도착</string>

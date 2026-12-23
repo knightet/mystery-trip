@@ -31,7 +31,7 @@ from app.repo.place_names import shown_name
 from app.repo.places import PlaceRepo
 from app.repo.trips import ShareCodeTaken, StepRecord, TripRecord, TripRepo
 from app.services.bus_numbers import bus_numbers
-from app.services.cards import outbound_bus, return_bus, ride_list
+from app.services.cards import outbound_bus, planned_leave_at, return_bus, ride_list
 from app.services.photo import JudgeFn, Photo, judge
 from app.services.step_content import TagsFn, build_step_content
 from app.transit.route import RouteResult, RouteService
@@ -153,6 +153,7 @@ class TripGuide:
     return_bus: dict | None = None
     outbound_rides: list[dict] = field(default_factory=list)
     return_rides: list[dict] = field(default_factory=list)
+    planned_leave_at: datetime | None = None
 
 
 def serialize_trip(t: TripRecord, guide: TripGuide | None = None) -> dict:
@@ -163,6 +164,7 @@ def serialize_trip(t: TripRecord, guide: TripGuide | None = None) -> dict:
             "steps": [serialize_public_step(s, t.reveal_mode, t.lang) for s in t.steps], **_times(t),
             "outbound_bus": g.outbound_bus, "return_bus": g.return_bus,
             "outbound_rides": g.outbound_rides, "return_rides": g.return_rides,
+            "planned_leave_at": _iso(g.planned_leave_at),
             "start_region": t.start_region, "end_region": t.end_region}
 
 
@@ -189,7 +191,8 @@ def trip_guide(deps: TripDeps, trip: TripRecord, check: ValidationResult | None 
         return TripGuide(outbound_bus=outbound_bus(check, rides.going[0]) if rides.going else None,
                          return_bus=return_bus(check, rides.inbound),
                          outbound_rides=ride_list(check, rides.going),
-                         return_rides=ride_list(check, rides.returning))
+                         return_rides=ride_list(check, rides.returning),
+                         planned_leave_at=planned_leave_at(check, rides.inbound))
     except Exception:  # noqa: BLE001 — 안내 칸 때문에 여행 조회가 깨지면 안 된다
         log.warning("첫 차·돌아가는 차를 찾지 못함 %s", trip_ref(trip.share_code), exc_info=True)
         return TripGuide()

@@ -87,7 +87,15 @@ private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard
         },
     ) {
         PlainCard {
-            Fact(stringResource(R.string.return_leave_by), trip.leaveLastPlaceBy.inSeoul())
+            val planned = trip.earlierLeave
+            val ride = trip.ridesHome.firstOrNull()
+            if (planned == null || ride == null) {
+                Fact(stringResource(R.string.return_leave_by), trip.leaveLastPlaceBy.inSeoul())
+            } else {
+                Text(stringResource(R.string.return_leave_when), style = Lettering.chip, color = SecretTheme.colors.accent)
+                Fact(stringResource(R.string.return_leave_planned, ride.departAt.inSeoul()), planned.inSeoul())
+                Fact(stringResource(R.string.return_leave_last), trip.leaveLastPlaceBy.inSeoul())
+            }
             // The ride has its own card. A trip from before the server sent it still has the time.
             course?.returnTime?.takeIf { trip.ridesHome.isEmpty() }?.let {
                 HorizontalDivider()

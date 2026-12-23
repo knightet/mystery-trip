@@ -83,5 +83,6 @@
     }
   ],
   "start_region": "공주",
-  "end_region": "대전"
+  "end_region": "대전",
+  "planned_leave_at": "2026-12-28T16:00:00+09:00"
 }
