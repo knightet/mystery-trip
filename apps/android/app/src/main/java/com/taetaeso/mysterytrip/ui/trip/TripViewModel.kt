@@ -15,7 +15,6 @@ import com.taetaeso.mysterytrip.data.WayMemory
 import com.taetaeso.mysterytrip.data.attempt
 import com.taetaeso.mysterytrip.data.model.ArriveMethod
 import com.taetaeso.mysterytrip.data.model.ArriveRequest
-import com.taetaeso.mysterytrip.data.model.CourseCard
 import com.taetaeso.mysterytrip.data.model.DepartureRoute
 import com.taetaeso.mysterytrip.data.model.DepartureRouteRequest
 import com.taetaeso.mysterytrip.data.model.Mission
@@ -49,9 +48,6 @@ class TripViewModel(
 ) : ViewModel() {
 
     enum class Work { NONE, LOADING, MOVING_ON, SENDING }
-
-    /** The course as it was offered. It says where to buy the first ticket, which the trip does not. */
-    val course: CourseCard? get() = diary.course
 
     /** What came of the last mission sent. */
     data class Verdict(val missionId: String, val result: MissionResult, val explanation: String?)

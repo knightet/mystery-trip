@@ -30,6 +30,7 @@ from app.errors import ApiError
 from app.repo.place_names import shown_name
 from app.repo.places import PlaceRepo
 from app.repo.trips import ShareCodeTaken, StepRecord, TripRecord, TripRepo
+from app.services.ahead import ContentAhead
 from app.services.answers import is_correct
 from app.services.bus_numbers import bus_numbers
 from app.services.cards import outbound_bus, planned_leave_at, return_bus, ride_list
@@ -55,6 +56,7 @@ class TripDeps:
     photo_judge: JudgeFn | None = None  # A6-1 판정 함수 (없으면 사진 제출은 건너뛰기 안내)
     route: RouteService | None = None  # B9-2 길 안내 (없으면 NO_KEY)
     terminal_points: dict[str, tuple[float, float]] = field(default_factory=dict)  # 'terminal:이름' → 좌표
+    ahead: ContentAhead | None = None  # 코스를 고르는 동안 미리 만든 태그·미션 (없으면 그때 만든다)
 
 
 def _iso(dt: datetime | None) -> str | None:
@@ -190,10 +192,11 @@ def trip_guide(deps: TripDeps, trip: TripRecord, check: ValidationResult | None 
             if trip.plan_index >= len(checks):
                 return TripGuide()
             check = ValidationResult.model_validate(checks[trip.plan_index])
+        party = trip.male_count + trip.female_count
         return TripGuide(outbound_bus=outbound_bus(check, rides.going[0]) if rides.going else None,
                          return_bus=return_bus(check, rides.inbound),
-                         outbound_rides=ride_list(check, rides.going),
-                         return_rides=ride_list(check, rides.returning),
+                         outbound_rides=ride_list(check, rides.going, party),
+                         return_rides=ride_list(check, rides.returning, party),
                          planned_leave_at=planned_leave_at(check, rides.inbound))
     except Exception:  # noqa: BLE001 — 안내 칸 때문에 여행 조회가 깨지면 안 된다
         log.warning("첫 차·돌아가는 차를 찾지 못함 %s", trip_ref(trip.share_code), exc_info=True)
@@ -268,7 +271,11 @@ def create_trip(deps: TripDeps, generation_id: str, plan_index: int, reveal_mode
     stays = {t.place_id: t for t in check.timeline if t.kind == "STAY" and t.place_id}
     party = int(request["male_count"]) + int(request["female_count"])
     lang = request.get("lang") or "ko"
-    content = build_step_content(places, party, lang, deps.tags_fn)
+    content = None
+    if deps.ahead is not None:
+        content = deps.ahead.take(generation_id, plan_index, config.rules()["tags_timeout_sec"])
+    if content is None or len(content) != len(places):
+        content = build_step_content(places, party, lang, deps.tags_fn)
 
     now = now_kst()
     steps = []

@@ -1,4 +1,4 @@
-"""예매 안내 계약: OutboundBus.booking_sites와 config/booking.json (기획서 8장 '사전 예매 권장')."""
+"""예매 안내 계약: OutboundBus·Ride의 booking_sites와 config/booking.json (기획서 8장 '사전 예매 권장')."""
 
 from tests.test_contracts import (  # noqa: F401
     CONFIG_DIR,
@@ -44,6 +44,15 @@ def test_booking_config_is_sourced():
         assert s["mode"] in modes, s
         assert s["url"].startswith("https://") and s["site_name"], s
         assert s["source"] and s["checked_at"].startswith("2026-"), s  # 공식 페이지 확인 기록
-        key = (s["from_terminal"], s["mode"], s["url"])
-        assert key not in seen, key
-        seen.add(key)
+        assert (s["mode"], s["url"]) not in seen, s
+        seen.add((s["mode"], s["url"]))
+        pairs = [tuple(p) for p in s.get("pairs", [])]
+        assert len(pairs) == len(set(pairs)) and {x for p in pairs for x in p} <= set(s["stations"]), s
+
+
+def test_ride_booking_sites(registry):  # noqa: F811
+    v = component_validator(registry, "Ride")
+    site = {**SITE, "from_station": "대전복합", "to_station": "공주", "prefilled": False}
+    assert v.is_valid(BUS)  # 선택 칸
+    assert v.is_valid({**BUS, "booking_sites": []}) and v.is_valid({**BUS, "booking_sites": [site]})
+    assert not v.is_valid({**BUS, "booking_sites": [{**site, "url": "http://txbus.t-money.co.kr/"}]})

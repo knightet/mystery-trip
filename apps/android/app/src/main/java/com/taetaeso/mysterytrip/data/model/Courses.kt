@@ -92,9 +92,16 @@ data class OutboundBus(
     @SerialName("booking_sites") val bookingSites: List<BookingSite> = emptyList(),
 )
 
-/** An official ticket site. Its address is always https. */
+/**
+ * An official ticket site. Its address is always https.
+ * @param fromStation what the site calls the terminal, which is not what we call it
+ * @param prefilled the address opens with the stations, the day and the hour filled in
+ */
 @Serializable
 data class BookingSite(
     @SerialName("site_name") val siteName: String,
     val url: String,
+    @SerialName("from_station") val fromStation: String? = null,
+    @SerialName("to_station") val toStation: String? = null,
+    val prefilled: Boolean = false,
 )

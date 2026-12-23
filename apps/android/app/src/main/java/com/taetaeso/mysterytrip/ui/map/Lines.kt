@@ -17,7 +17,7 @@ data class Stretch(val spots: List<Spot>, val onFoot: Boolean)
  *
  * @param walked where the traveller has been, along the streets, a piece for each place gone to
  * @param order from one visited place to the next where the way is not known. Never to be taken for the way itself
- * @param ahead the route to the next place. It just ends there: a mark is up to the pins
+ * @param ahead the route to the next place. Its end is [goal]
  * @param dotted only the direction of the next place, for when there is no route
  */
 data class Lines(
@@ -25,7 +25,13 @@ data class Lines(
     val order: List<Way> = emptyList(),
     val ahead: List<Stretch> = emptyList(),
     val dotted: Way? = null,
-)
+) {
+    /** Where the way ahead ends. It is on the map already, so a mark there gives nothing away: it has no name. */
+    val goal: Spot? get() = ahead.lastOrNull { it.spots.isNotEmpty() }?.spots?.last() ?: dotted?.let { Spot(it.toLat, it.toLng) }
+}
+
+/** The one mark for where to go: the place itself on a trip that shows it, or else the bare end of the way. */
+fun Lines.bareGoal(pins: List<Pin>): Spot? = goal.takeIf { pins.none(Pin::ahead) }
 
 /**
  * @param routes what the server told about the way to each step, by its order

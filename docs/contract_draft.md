@@ -69,6 +69,7 @@
 | duration_min | int | 있음 | 있음 | 있음 | 출발부터 대전 도착까지 |
 | depart_terminal | string | 있음 | 있음 | 있음 | 출발 터미널·역 (예: "대전서남부터미널", 대전 코스는 "대전역" 등) |
 | outbound_bus | object 또는 null | 있음 | 있음 | 있음 | {mode, from_terminal, to_terminal, depart_at, arrive_at, fare}. 대전 시내 코스는 null. PARTIAL·RANDOM도 탈 버스는 알려 줌 (예매해야 하므로) |
+| outbound_rides[]·return_rides[]의 booking_sites | BookingSite[] (선택) | 있음 | 있음 | 있음 | 12/23: 가는 표와 돌아오는 표의 공식 예매처 {site_name, url, from_station, to_station, prefilled}. 여행(GET /trips)에도 같은 칸. `[]` = 창구에서 사는 표, 키 없음 = 미리 살 필요 없는 차 |
 | return_time | string (date-time) 또는 null | 있음 | 있음 | 있음 | 귀가 교통 출발 시각 (시외 귀가 버스). 대전 시내 코스는 null |
 | leave_last_place_by | string (date-time) | 있음 | 있음 | 있음 | 마지막 장소를 이 시각까지 떠나야 함 (귀가 기준 − 귀가 여유 30분 − 마지막 이동) |
 | return_alert_at | string (date-time) | 있음 | 있음 | 있음 | 앱이 "이제 출발하세요" 알림을 띄우는 시각. 몇 분 앞서 알릴지는 rules.json 값 (12/20 결정 대기, 예시는 30분 앞) |
