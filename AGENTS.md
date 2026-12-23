@@ -121,6 +121,7 @@ data/raw                  노션 내보내기 CSV (커밋 금지)
 ## 브랜치·커밋·PR
 - main은 보호 브랜치. 직접 푸시 금지 (B0 첫 푸시만 예외, 그 직후 보호를 켠다).
 - CI는 모든 PR에서 돈다 (경로 필터 없음). 필수 검사는 "api" 하나.
+- 앱·계약·시간표가 바뀐 PR에서는 앱 테스트와 빌드("app")도 돈다. 필수는 아니지만 실패하면 고치고 머지한다.
 - 브랜치: 담당 글자(a/b/c)/영역-주제. 예) a/agent-planner-loop, b/api-trips, c/android-trip-screen
 - 커밋: Conventional Commits `type(scope): 설명` (한국어 설명 가능)
   - type = feat | fix | refactor | test | docs | chore | data
