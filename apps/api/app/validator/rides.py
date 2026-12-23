@@ -15,6 +15,7 @@ from app.repo.places import TransitRoute
 from app.validator.pick import IN, OUT, pick_route
 
 HUB = "대전"  # 교통편 표의 모든 노선이 지나는 곳
+HUB_TERMINAL = "대전역"  # 대전 안에서만 도는 코스가 떠나는 곳 (data/terminals.csv에 좌표가 있다)
 
 START, END = "point:start", "point:end"  # 고른 출발·도착 위치. 좌표는 요청을 처리하는 동안만 들고 있다
 
@@ -37,6 +38,15 @@ class Rides:
     @property
     def returning(self) -> list[TransitRoute]:
         return [r for r in (self.inbound, self.last) if r is not None]
+
+
+def base_terminal(routes_of: Callable[[str], list[TransitRoute]], region: str) -> str | None:
+    """지역만 고른 사람이 떠나는 곳: 그 지역의 터미널·역. 교통편이 없으면 None."""
+    if region == HUB:
+        return HUB_TERMINAL
+    routes = routes_of(region)
+    back, go = pick_route(routes, IN), pick_route(routes, OUT)
+    return back.from_terminal if back else go.to_terminal if go else None
 
 
 def plan_rides(routes_of: Callable[[str], list[TransitRoute]], start: str, region: str, end: str) -> Rides:

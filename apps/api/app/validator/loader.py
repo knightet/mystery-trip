@@ -8,7 +8,7 @@ from app import config
 from app.repo.places import PlaceRepo
 from app.validator.engine import TravelFn, ValidationData
 from app.validator.pick import IN, OUT, pick_route
-from app.validator.rides import plan_rides
+from app.validator.rides import base_terminal, plan_rides
 
 __all__ = ["IN", "OUT", "load_validation_data", "pick_route"]
 
@@ -34,5 +34,8 @@ def load_validation_data(
         outbound=rides.outbound,
         inbound=rides.inbound,
         last=rides.last,
+        start_terminal=(base_terminal(repo.transit_routes, region)
+                        if rides.outbound is None and region == request.start_region
+                        and request.start_point is None else None),
         candidate_ids=candidate_ids,
     )

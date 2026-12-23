@@ -48,7 +48,16 @@ data class TripPublic(
     @SerialName("return_rides") val returnRides: List<Ride>? = null,
     @SerialName("start_region") val startRegion: String = "대전",
     @SerialName("end_region") val endRegion: String = "대전",
+    /** When to leave the last place for the planned ride home. None without a ride, and from an older server. */
+    @SerialName("planned_leave_at") val plannedLeaveAt: ServerTime? = null,
 ) {
+    /**
+     * [plannedLeaveAt] when it is before [leaveLastPlaceBy], which counts on the last ride that is home in time.
+     * Null when both are about the same ride.
+     */
+    val earlierLeave: ServerTime?
+        get() = plannedLeaveAt?.takeIf { it < leaveLastPlaceBy }
+
     /** Every ride before the first place, in order. An older server told only the first one. */
     val ridesOut: List<Ride>
         get() = outboundRides
@@ -61,7 +70,7 @@ data class TripPublic(
 }
 
 /**
- * The ride home: the one the trip is planned around. Leaving the last place by [TripPublic.leaveLastPlaceBy] still makes it.
+ * The ride home: the one the trip is planned around. Leaving the last place by [TripPublic.plannedLeaveAt] makes it.
  * @param fare for one, when the server knows it
  */
 @Serializable

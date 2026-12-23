@@ -82,7 +82,8 @@ def test_daejeon_course_on_monday_passes(repo):
     stops = [(pid(repo, "성심당"), 40), (pid(repo, "보문산"), 150), (pid(repo, "대복식당"), 50)]
     res, _ = run(repo, "대전", stops, req("2026-12-21"))  # 월요일
     assert res.passed, res.failures
-    assert [t.kind for t in res.timeline] == ["STAY", "MOVE", "STAY", "MOVE", "STAY"]
+    assert [t.kind for t in res.timeline] == ["MOVE", "STAY", "MOVE", "STAY", "MOVE", "STAY"]
+    assert res.timeline[0].from_id == "terminal:대전역"  # 지역만 골랐으니 역에서 떠난다 (12/23)
     assert res.cost.transit == 0 and res.cost.admission == 0
     assert res.cost.is_estimate  # 대복식당 이용료 모름 → 추정
     assert res.cost.food_estimate == 0  # 안건 6 기본안: 식비 추정은 예산에 넣지 않음
@@ -133,7 +134,7 @@ def test_wait_until_open(repo):
     """문 열기 전에 도착하면 기다렸다 들어간다 (실패 아님)."""
     res, _ = run(repo, "대전", [(pid(repo, "이응노미술관"), 60)], req("2026-12-22", start="08:00"))
     assert res.passed
-    assert res.timeline[0].start_at.hour == 10
+    assert next(t for t in res.timeline if t.kind == "STAY").start_at.hour == 10
 
 
 # ------------------------------------------------------------ 3. 귀가
@@ -287,10 +288,10 @@ def test_night_place_in_daytime_fails(repo):
 def test_night_place_after_sunset_passes(repo):
     night = night_repo(repo)
     stops = [(pid(night, "성심당"), 40), (pid(night, "보문산"), 60)]
-    # 성심당 40분 + 이동 15분 → 17:45 도착 (12월 일몰 17:20 뒤)
+    # 대전역에서 이동 15분 + 성심당 40분 + 이동 15분 → 18:00 도착 (12월 일몰 17:20 뒤)
     res, _ = run(night, "대전", stops, req("2026-12-22", start="16:50"))
     assert res.passed, res.failures
-    assert res.timeline[-1].start_at.hour == 17 and res.timeline[-1].start_at.minute == 45
+    assert res.timeline[-1].start_at.hour == 18 and res.timeline[-1].start_at.minute == 0
 
 
 def test_daytime_or_unknown_slots_have_no_sunset_limit(repo):

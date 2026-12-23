@@ -11,10 +11,11 @@ from app.clock import KST
 from app.repo import FakePlaceRepo
 from app.repo.places import Departure, TransitRoute
 from app.services import build_tools
+from app.services.cards import planned_leave_at, return_leg
 from app.services.generate import _for_ai, _reachable
 from app.services.stub_planner import stub_generate_courses
 from app.transit import build_travel_service
-from app.validator.engine import earliest_departure, latest_arrival
+from app.validator.engine import TravelUnavailable, earliest_departure, latest_arrival
 from app.validator.rides import END, START, plan_rides
 from tests.test_contracts import component_validator
 from tests.test_departure import CNU, FakeKakao, service
@@ -137,6 +138,56 @@ def test_city_course_from_a_chosen_point(wide):
     assert check.timeline[0].from_id == START and check.timeline[0].start_at == req.depart_after
     last = check.timeline[-1]
     assert last.to_id == END and check.leave_last_place_by == req.return_by - (last.end_at - last.start_at)
+
+
+def test_city_course_without_a_point_starts_at_the_station(wide):
+    """지역만 고르면 그 지역의 터미널·역에서 첫 장소까지 가는 시간을 센다 (12/23)."""
+    travel = build_travel_service(wide, use_env=False)
+    req = request("대전", start="10:00", end="20:00")
+    stops = plan(wide, "대전", "x", "이응노", "성심당", "대전근현대사")
+    check = build_tools(wide, req, region="대전", travel=travel).validate_plan(stops)
+    assert check.passed, check.failures
+    way = check.timeline[0]
+    assert way.from_id == "terminal:대전역" and way.start_at == req.depart_after and way.end_at > way.start_at
+    assert check.timeline[1].start_at >= way.end_at
+    # 대전 밖이면 그 지역에서 돌아오는 차를 타는 곳
+    req = request("부여", back="대전", start="09:00", end="20:00", budget=60000)
+    stops = plan(wide, "부여", "x", "국립부여박물관", "구드래돌쌈밥", "궁남지")
+    check = build_tools(wide, req, region="부여", travel=travel).validate_plan(stops)
+    assert check.timeline[0].from_id == "terminal:부여시외버스터미널"
+    # 차를 타고 가는 코스는 전과 같이 차에서 시작한다
+    req = request("대전", start="08:30", end="21:00", budget=60000)
+    data = build_tools(wide, req, region="부여", travel=travel).data
+    assert data.start_terminal is None and data.outbound is not None
+
+
+def test_unknown_way_to_the_first_place_is_left_out(wide):
+    """터미널에서 첫 장소까지 걸리는 시간을 몰라도 코스는 떨어지지 않는다."""
+    travel = build_travel_service(wide, use_env=False)
+
+    def no_station(a, b, at):
+        if a == "terminal:대전역":
+            raise TravelUnavailable("좌표 없음")
+        return travel(a, b, at)
+
+    req = request("대전", start="10:00", end="20:00")
+    check = build_tools(wide, req, region="대전", travel=no_station).validate_plan(
+        plan(wide, "대전", "x", "이응노", "성심당", "대전근현대사"))
+    assert check.passed and check.timeline[0].kind == "STAY"
+
+
+def test_two_times_to_leave_the_last_place(wide):
+    """계획한 차를 타려면 떠날 시각과, 귀가 시각 안의 마지막 차를 타려면 떠날 시각은 다르다."""
+    req = request("대전", start="08:30", end="21:00", budget=60000)
+    tools = build_tools(wide, req, region="부여", travel=build_travel_service(wide, use_env=False))
+    check = tools.validate_plan(plan(wide, "부여", "x", "국립부여박물관", "구드래돌쌈밥", "궁남지"))
+    inbound = tools.data.inbound
+    bus, at = return_leg(check, inbound), planned_leave_at(check, inbound)
+    stay = [t for t in check.timeline if t.kind == "STAY"][-1]
+    way = next(t for t in check.timeline if t.kind == "MOVE" and t.from_id == stay.place_id)
+    assert stay.end_at <= at < bus.start_at
+    assert at + (way.end_at - way.start_at) <= bus.start_at
+    assert planned_leave_at(check, None) is None
 
 
 # ---------------------------------------------------------------- 지역 고르기 · AI에 주는 조건
@@ -318,6 +369,7 @@ def test_trip_keeps_regions_and_rides(client, wide, monkeypatch, registry):  # n
     assert len(trip["outbound_rides"]) == 2 and len(trip["return_rides"]) == 1
     assert trip["outbound_bus"]["from_terminal"] == "공주종합버스터미널"
     assert trip["return_bus"]["from_terminal"] == "부여시외버스터미널"
+    assert trip["planned_leave_at"] < trip["return_rides"][0]["depart_at"]
     code = data["share_code"]
     r = client.post(f"/api/v1/trips/{code}/departure-route", json={"query": "공주대"}).json()
     assert r["available"] and r["origin_name"] == "공주대학교" and r["to_terminal"] == "공주종합버스터미널"
@@ -333,3 +385,4 @@ def test_old_generation_without_regions_is_daejeon(trip_client):  # noqa: F811
     trip = start(trip_client)["trip"]
     assert (trip["start_region"], trip["end_region"]) == ("대전", "대전")
     assert trip["outbound_rides"] == [] and trip["return_rides"] == []
+    assert trip["planned_leave_at"] is None
