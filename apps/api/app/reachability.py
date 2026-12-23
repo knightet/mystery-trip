@@ -16,7 +16,7 @@
 from __future__ import annotations
 
 import statistics
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -43,6 +43,7 @@ class Reach:
     local_min: int | None = None  # 그 사이에 현지에서 쓸 수 있는 시간
     fare: int | None = None  # 지역 사이를 오가는 차비 합 (1인)
     fewer_stops: bool = False  # 고른 강도보다 장소를 줄였나
+    tight: bool = False  # 어림으로는 현지 시간이 모자란다 (차와 차비는 된다). stretch 참고
 
     @property
     def ok(self) -> bool:
@@ -156,4 +157,15 @@ def judge(data: ValidationData, complete: bool = True) -> Reach:
         why = f"현지에서 {local}분뿐이라 {row['place_count']}곳만 간다"
         fewer = row["code"] != request.intensity
         return Reach(region, "HARD", row["code"], why, fewer_stops=fewer, **known)
-    return no(f"현지에서 {max(local, 0)}분뿐이라 코스를 만들 수 없다", **known)
+    return no(f"현지에서 {max(local, 0)}분뿐이라 코스를 만들 수 없다", tight=local > 0, **known)
+
+
+def stretch(reach: Reach, requested: str) -> Reach | None:
+    """시간이 모자란다고 뺀 지역을 가장 가벼운 강도로 다시 볼 판정. 차가 없거나 차비가 넘는 지역이면 None.
+
+    위 5번은 머무는 시간의 가운데값으로 어림한 것이라, 짧게 머무는 장소가 모인 지역은 실제로 되기도 한다.
+    코스가 정말 되는지는 부르는 쪽이 규칙 조합기와 검증 엔진으로 확인해야 한다."""
+    if reach.ok or not reach.tight:
+        return None
+    lightest = _levels(requested)[-1]["code"]
+    return replace(reach, grade="HARD", intensity=lightest, fewer_stops=lightest != requested)

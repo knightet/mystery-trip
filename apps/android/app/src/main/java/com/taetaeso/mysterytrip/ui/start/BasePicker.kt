@@ -4,8 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -99,7 +97,6 @@ class BaseFinder(private val api: TripApi) : ViewModel() {
  * @param only the one region that can be chosen, for a trip that is already made
  * @param same what the choice "the same as the start" does. Null when there is no such choice
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BasePicker(title: String, only: String? = null, same: (() -> Unit)? = null, onClose: () -> Unit, onPick: (Base) -> Unit) {
     val app = mysteryTripApp()
@@ -180,11 +177,7 @@ fun BasePicker(title: String, only: String? = null, same: (() -> Unit)? = null, 
                 if (only == null && finder.found == null) {
                     Text(stringResource(R.string.base_regions), style = Lettering.cardTitle)
                     Text(stringResource(R.string.base_regions_note), style = Lettering.note, color = colors.textSoft)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        app.catalog.regionNames.forEach { name ->
-                            SideButton(app.catalog.region(name, english), { pick(Base(name)) })
-                        }
-                    }
+                    RegionChoice { pick(Base(it)) }
                 }
                 Text(stringResource(R.string.base_note), style = Lettering.note, color = colors.textSoft)
                 SideButton(stringResource(R.string.cancel), onClose, Modifier.fillMaxWidth())

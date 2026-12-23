@@ -138,7 +138,7 @@ def score(place: Place) -> float:
 
 
 def admission_fee(place: Place) -> int | None:
-    """이용료(입장료). 맛집·카페는 입장료가 없어 빈칸을 0으로 본다 (안건 6 기본안: 예산 = 대중교통 + 이용료).
+    """이용료(입장료). 맛집·카페는 입장료가 없어 빈칸을 0으로 본다. 예산(교통비만)과는 상관없다.
     그 밖의 장소는 빈칸이면 모름(None) → 후보에서 뺀다 (contract_draft 4-1 제안)."""
     if place.fee_adult is None and FOOD in place.categories:
         return 0
@@ -173,8 +173,6 @@ def list_candidates(request: GenerateRequest, repo: PlaceRepo, region: str | Non
             why = "머무는 시간 모름"
         elif admission_fee(p) is None:
             why = "이용료 모름"
-        elif admission_fee(p) > request.budget_per_person:
-            why = "이용료가 1인 예산보다 큼"
         elif night_unreachable(p, request, rules):
             why = "해 진 뒤에만 가는 곳인데 일정이 일몰 전에 끝남"
         status = day_status(p, request.trip_date, cal, rules)

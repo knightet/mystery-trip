@@ -1,7 +1,6 @@
 package com.taetaeso.mysterytrip.ui.trip
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,7 +13,6 @@ import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.FrameBody
 import com.taetaeso.mysterytrip.ui.parts.KeywordTags
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
-import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 
@@ -25,7 +23,7 @@ import com.taetaeso.mysterytrip.ui.theme.SecretTheme
  * @param note what the traveller wrote there, kept on the phone
  */
 @Composable
-fun PastPlace(step: TripStep.Revealed, note: String?, model: TripViewModel, onBack: () -> Unit) {
+fun PastPlace(step: TripStep.Revealed, note: String?, model: TripViewModel) {
     val arrivedAt = step.arrivedAt
     FrameBody(
         headline = step.name,
@@ -46,6 +44,5 @@ fun PastPlace(step: TripStep.Revealed, note: String?, model: TripViewModel, onBa
                 Text(note, style = Lettering.body, color = SecretTheme.colors.textSoft)
             }
         }
-        SideButton(stringResource(R.string.past_back), onBack, Modifier.fillMaxWidth())
     }
 }

@@ -428,20 +428,14 @@ class _Run:
         leave_by = deadline - to_term
         lead = timedelta(minutes=rules.get("return_alert_lead_min", rules["return_buffer_min"]))
 
-        food = 0  # 안건 6 결정(12/21): 예산 = 대중교통 + 이용료. 식비 추정은 쓰지 않는다
+        food = 0  # 식비 추정은 쓰지 않는다 (안건 6)
         total = self.transit + self.admission + food
-        if total > req.budget_per_person:
-            pricey = max(pids, key=lambda i: self.data.places[i].fee_adult or 0, default=None)
-            tip = (
-                f", {self.data.places[pricey].name}처럼 이용료가 큰 장소를 빼거나 바꾸기"
-                if pricey and (self.data.places[pricey].fee_adult or 0) > 0
-                else ", 더 가까운 지역 코스로 바꾸기"
-            )
+        if self.transit > req.budget_per_person:  # 예산은 교통비만 (12/23 결정). 이용료는 카드에 따로 보인다
             self.fail(
                 "BUDGET",
                 None,
-                f"1인 비용 {total:,}원(교통 {self.transit:,} + 이용료 {self.admission:,})이 "
-                f"예산 {req.budget_per_person:,}원보다 {total - req.budget_per_person:,}원 많다{tip}",
+                f"1인 교통비 {self.transit:,}원이 예산 {req.budget_per_person:,}원보다 "
+                f"{self.transit - req.budget_per_person:,}원 많다, 걸어서 갈 수 있는 가까운 장소끼리 묶기",
                 "REPLACE_PLACE",
             )
 

@@ -294,8 +294,9 @@ def test_silent_ai_is_filled_with_ready_courses(client, monkeypatch, reason, sta
     client.deps.pipeline, client.deps.pipeline_name = generate_courses, "agent"
     r = client.post("/api/v1/courses/generate", json=body())
     assert r.status_code == status, r.text
-    if status == 200:
-        assert r.json()["fallback"] is True
+    if status == 200:  # 조건에 맞춘 코스라 '예시 코스' 안내는 없다. 기록에는 남는다
+        assert r.json()["fallback"] is False
+        assert client.deps.store.rows[r.json()["generation_id"]]["fallback"] is True
 
 
 def test_ai_gets_the_real_ride_times(client, repo, monkeypatch):
@@ -616,9 +617,9 @@ def test_short_region_group_moves_to_unused_region(client, repo, monkeypatch):
     r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
     # 세종을 바꿀 남은 지역이 없다 → 이미 채운 지역의 다른 코스로 채운다 (오류 화면 대신, 같은 코스는 아니다)
     assert r.status_code == 200, r.text
-    assert r.json()["fallback"] is True
     assert [c["region"] for c in r.json()["cards"]][1:] == ["대전", "부여"]
     row = client.deps.store.rows[r.json()["generation_id"]]
+    assert row["fallback"] is True
     assert len({frozenset(s["place_id"] for s in p["stops"]) for p in row["plans"]}) == 3
     assert all(c["passed"] for c in row["checks"])
     assert sorted(tried) == ["대전", "부여", "세종"]  # AI는 세 묶음을 동시에 한 번씩만 부른다
@@ -677,3 +678,123 @@ def test_pipeline_gets_needed_plan_count(monkeypatch):
     mod.run_generation = old_run
     g._call_pipeline(deps, None, None, 1.0, need=2)
     assert seen["old"]
+
+
+# ---------------------------------------------------------------- 기다리는 시간 (12/23)
+def test_ai_is_not_waited_for_longer_than_the_rule(client, monkeypatch):
+    """AI가 오래 걸리면 ai_wait_sec까지만 기다리고 규칙 조합기 코스를 준다."""
+    from app import config
+
+    real = config.rules()
+    monkeypatch.setattr("app.services.generate.config.rules", lambda: {**real, "ai_wait_sec": 0.2})
+    client.deps.pipeline = lambda request, tools: time.sleep(2)
+    t0 = time.monotonic()
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 200, r.text
+    assert time.monotonic() - t0 < 1.5
+    row = client.deps.store.rows[r.json()["generation_id"]]
+    assert row["fallback"] is True and all(c["passed"] for c in row["checks"])
+
+
+def test_no_new_region_when_half_the_wait_is_gone(client, repo, monkeypatch):
+    """남은 시간이 절반도 안 되면 다른 지역을 AI로 다시 하지 않고 찾아 둔 코스를 쓴다."""
+    from app import config
+
+    real = config.rules()
+    monkeypatch.setattr("app.services.generate.config.rules", lambda: {**real, "ai_wait_sec": 1.0})
+    monkeypatch.setenv("DEMO_REGION", "대전,부여")
+    monkeypatch.setattr("app.services.generate.card_regions", lambda regions, seed, n: ("SAME", ["대전"] * n))
+    tried = []
+
+    def late(request, tools):
+        tried.append(tools.region)
+        time.sleep(0.6)
+        return PlanResult(ok=False, plans=[], attempts=3)
+
+    client.deps.pipeline = late
+    r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
+    assert r.status_code == 200, r.text
+    assert tried == ["대전"] and {c["region"] for c in r.json()["cards"]} == {"대전"}
+
+
+def test_snapshot_cache_reads_the_db_once(repo, monkeypatch):
+    """새것이면 그대로, 조금 지났으면 있는 것으로 답하고 뒤에서 읽기, 오래됐으면 읽고 답하기."""
+    import threading
+
+    from app.services import tools as t
+
+    now, reads, done = [100.0], [], threading.Event()
+
+    def read(source):
+        reads.append(now[0])
+        done.set()
+        return FakePlaceRepo(source.places(verified_only=False))
+
+    monkeypatch.setattr(t, "snapshot", read)
+    cache = t.SnapshotCache(clock=lambda: now[0])
+    first = cache.get(repo)
+    assert cache.get(repo) is first and len(reads) == 1
+    done.clear()
+    now[0] += 301
+    assert cache.get(repo) is first  # 기다리지 않는다
+    assert done.wait(2)
+    for _ in range(200):
+        if cache.get(repo) is not first:
+            break
+        time.sleep(0.01)
+    assert cache.get(repo) is not first and len(reads) == 2
+    now[0] += 1801
+    cache.get(repo)
+    assert len(reads) == 3
+
+
+def test_snapshot_cache_keeps_the_old_one_when_the_db_is_down(repo, monkeypatch):
+    from app.services import tools as t
+
+    now, calls = [0.0], []
+
+    def read(source):
+        calls.append(1)
+        if len(calls) > 1:
+            raise RuntimeError("DB 끊김")
+        return FakePlaceRepo()
+
+    monkeypatch.setattr(t, "snapshot", read)
+    cache = t.SnapshotCache(clock=lambda: now[0])
+    first = cache.get(repo)
+    now[0] += 400
+    assert cache.get(repo) is first
+    for _ in range(200):
+        if len(calls) == 2 and not cache._refreshing:
+            break
+        time.sleep(0.01)
+    assert cache.get(repo) is first
+
+
+def test_ai_still_has_time_to_write_the_titles(client, monkeypatch):
+    """AI를 짧게 기다려도 파이프라인에는 카드 제목까지 쓸 마감을 준다 (12/23)."""
+    import sys
+    import types
+
+    from app import config
+
+    seen = {}
+    fake = types.ModuleType("fake_titles_pipeline")
+
+    def generate_courses(request, tools):
+        raise AssertionError("run_generation이 있으면 이건 부르지 않는다")
+
+    def run_generation(request, tools, *, deadline_sec=None):
+        seen["deadline"] = deadline_sec
+        return stub_generate_courses(request, tools)
+
+    generate_courses.__module__ = fake.__name__
+    fake.generate_courses, fake.run_generation = generate_courses, run_generation
+    monkeypatch.setitem(sys.modules, fake.__name__, fake)
+    client.deps.pipeline, client.deps.pipeline_name = generate_courses, "agent"
+    assert client.post("/api/v1/courses/generate", json=body()).status_code == 200
+    r = config.rules()
+    # card_text.py: 남은 시간을 부를 수 있는 횟수로 나눠 copy_min_call_sec보다 적으면 만들지 않는다
+    calls = (1 + r["copy_max_retries"]) * (1 + r["llm_transport_retries"])
+    left = seen["deadline"] - r["ai_wait_sec"] - r["copy_deadline_margin_sec"]  # 늦게 골라도
+    assert left / calls >= r["copy_min_call_sec"]

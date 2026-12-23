@@ -71,7 +71,7 @@ data class CardPlace(
     @SerialName("stay_min") val stayMin: Int,
 )
 
-/** Won per person. [total] is transit plus admission; food is never part of it. */
+/** Won per person. The budget is held against [transit] alone. [total] adds admission; food is never part of it. */
 @Serializable
 data class CardCost(
     val transit: Int,
