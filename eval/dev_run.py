@@ -175,6 +175,15 @@ def overlap_stats(plans: list[Any]) -> dict[str, Any]:
     }
 
 
+def places_in_all(plans: list[Any], cands: dict[str, Any]) -> int:
+    """코스 3개에 모두 나온 장소 수 (맛집·카페는 뺀다). 코스가 3개가 아니면 0."""
+    if len(plans) != 3:
+        return 0
+    food = food_category()
+    common = set.intersection(*[{s.place_id for s in p.stops} for p in plans])
+    return sum(1 for i in common if food not in cands[i].categories)
+
+
 def night_before_sunset(plans: list[Any], checks: list[Any], cands: dict[str, Any], sunset_hm: str) -> tuple[int, int]:
     """(일몰 전에 도착한 야경 장소 수, 야경 장소 수). 도착 시각은 검증 결과 timeline의 STAY 시작이다."""
     wrong = total = 0
@@ -247,6 +256,8 @@ def make_row(
         "night_before_sunset": wrong_night,
         "night_stops": night_total,
         "overlap": overlap_stats(plans),
+        "shared_all": places_in_all(plans, cands),
+        "spare_used": sum(1 for t in trace if t.get("spare") == "used"),
         "plans": [
             {
                 "title": p.title,
@@ -268,6 +279,7 @@ def error_row(case: dict[str, Any], msg: str, elapsed: float) -> dict[str, Any]:
         "within_60s": True, "expect_match": expect_match(case["expect"], False), "stay_out_of_range": 0,
         "food_2plus_plans": 0, "same_last_max": None, "night_before_sunset": 0, "night_stops": 0,
         "overlap": {"places_total": 0, "places_unique": 0, "max_pair_ratio": 0.0}, "plans": [],
+        "shared_all": 0, "spare_used": 0,
         "messages": app_messages(),
     }
 
@@ -290,6 +302,11 @@ def total_failures(rows: list[dict[str, Any]]) -> dict[str, int]:
     return dict(c)
 
 
+def total_or_dash(rows: list[dict[str, Any]], key: str) -> Any:
+    """rows의 key 합. 이 칸이 없는 옛 결과가 섞이면 "-"."""
+    return sum(r[key] for r in rows) if all(key in r for r in rows) else "-"
+
+
 def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     judged = [r for r in rows if r["expect_match"] is not None]
     return {
@@ -304,6 +321,8 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "all_same_last": sum(1 for r in rows if r["same_last_max"] == 3),
         "night_before_sunset": sum(r["night_before_sunset"] for r in rows),
         "night_stops": sum(r["night_stops"] for r in rows),
+        "shared_all": total_or_dash(rows, "shared_all"),
+        "spare_used": total_or_dash(rows, "spare_used"),
         "fail_counts": total_failures(rows),
     }
 
@@ -323,15 +342,16 @@ def render_table(rows: list[dict[str, Any]], title: str) -> str:
     out += [
         "",
         "| 조건 | 장소 겹침(고유/전체, 최대 쌍) | 체류 범위 밖 | 맛집·카페 2곳+ 코스 "
-        "| 마지막 장소 같은 코스 수 | 야경 일몰 전 도착/야경 장소 |",
-        "|---|---|---|---|---|---|",
+        "| 마지막 장소 같은 코스 수 | 야경 일몰 전 도착/야경 장소 | 세 코스 모두에 나온 장소(식당 제외) | 예비 사용 |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         o = r["overlap"]
         same = "-" if r["same_last_max"] is None else r["same_last_max"]
         out.append(
             f"| {r['id']} | {o['places_unique']}/{o['places_total']} (최대 {o['max_pair_ratio']}) | {r['stay_out_of_range']} "
-            f"| {r['food_2plus_plans']} | {same} | {r['night_before_sunset']}/{r['night_stops']} |"
+            f"| {r['food_2plus_plans']} | {same} | {r['night_before_sunset']}/{r['night_stops']} "
+            f"| {r.get('shared_all', '-')} | {r.get('spare_used', '-')} |"
         )
     s = summary(rows)
     out += [
@@ -340,6 +360,7 @@ def render_table(rows: list[dict[str, Any]], title: str) -> str:
         f"기대 일치 {s['expect_match']} (any 제외), 60초 넘은 조건 {s['over_60s']}건",
         f"품질: 체류 범위 밖 {s['stay_out_of_range']}곳, 맛집·카페 2곳+ 코스 {s['food_2plus_plans']}개, "
         f"세 코스 마지막 장소 같음 {s['all_same_last']}건, 야경 일몰 전 도착 {s['night_before_sunset']}/{s['night_stops']}",
+        f"세 코스 모두에 나온 장소(식당 제외) {s['shared_all']}곳, 예비 사용 {s['spare_used']}번",
         f"실패 이유 합계: {_fails(s['fail_counts'])}",
     ]
     return "\n".join(out)
@@ -380,7 +401,8 @@ def render_compare(a: list[dict[str, Any]], b: list[dict[str, Any]], la: str, lb
         ("3개 통과 건수", "full_pass"), ("통과한 코스 수", "plans_passed"), ("다시 고름", "replans"),
         ("기대 일치", "expect_match"), ("60초 넘은 조건", "over_60s"), ("체류 범위 밖 곳", "stay_out_of_range"),
         ("맛집·카페 2곳+ 코스", "food_2plus_plans"), ("마지막 장소 세 코스 같음", "all_same_last"),
-        ("야경 일몰 전 도착", "night_before_sunset"),
+        ("야경 일몰 전 도착", "night_before_sunset"), ("세 코스 모두에 나온 장소(식당 제외)", "shared_all"),
+        ("예비 사용", "spare_used"),
     ]
     out += ["", f"| 합계 | {la} | {lb} |", "|---|---|---|"]
     out += [f"| {name} | {sa[k]} | {sb[k]} |" for name, k in keys]
@@ -415,6 +437,9 @@ def average_runs(runs: list[list[dict[str, Any]]], exclude: tuple[str, ...] = ()
         d["full_pass_runs"] = sum(1 for r in rows if r["ok"])
         d["runs"] = len(rows)
         d["same_last_all"] = sum(1 for r in rows if r["same_last_max"] == 3)
+        for k in ("shared_all", "spare_used"):  # 옛 결과에는 없는 칸
+            total_k = total_or_dash(rows, k)
+            d[k] = total_k if total_k == "-" else total_k / len(rows)
         per_case[cid] = d
 
     def total(skip: tuple[str, ...]) -> dict[str, Any]:
@@ -428,6 +453,9 @@ def average_runs(runs: list[list[dict[str, Any]]], exclude: tuple[str, ...] = ()
         out["same_last_all"] = round(sum(d["same_last_all"] for d in use) / len(runs), 1)
         out["fail_counts"] = {k: round(v, 1) for k, v in sorted(fails.items(), key=lambda kv: -kv[1])}
         out["max_elapsed"] = max(d["elapsed_sec"] for d in use)
+        for k in ("shared_all", "spare_used"):  # 한 번 돌릴 때의 평균 합
+            vals = [d[k] for d in use]
+            out[k] = "-" if "-" in vals else round(sum(vals), 1)
         return out
 
     return {"runs": len(runs), "per_case": per_case, "all": total(()), "without": total(exclude)}
@@ -454,6 +482,7 @@ def render_average_compare(a: list[list[dict[str, Any]]], b: list[list[dict[str,
         ("다시 고름(합)", "replans"), ("체류 범위 밖 곳", "stay_out_of_range"),
         ("맛집·카페 2곳+ 코스", "food_2plus_plans"), ("마지막 장소 세 코스 같음(건)", "same_last_all"),
         ("야경 일몰 전 도착", "night_before_sunset"), ("야경 장소 수", "night_stops"),
+        ("세 코스 모두에 나온 장소(식당 제외)", "shared_all"), ("예비 사용", "spare_used"),
     ]
     out += ["", f"| 합계(전체 10조건) | {la} | {lb} |", "|---|---|---|"]
     out += [f"| {n} | {sa['all'][k]} | {sb['all'][k]} |" for n, k in rows]

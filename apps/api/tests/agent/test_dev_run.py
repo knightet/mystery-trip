@@ -415,3 +415,15 @@ def test_failure_details_name_the_failed_place_and_reason(dev_run):
     ]
     d = dev_run.failure_details(trace)
     assert d == [{"rule": "HOURS", "place": "갑사", "message_ko": "갑사는 17:00에 닫는다", "n": 2}]
+
+
+def test_shared_places_are_counted_and_old_results_still_compare(
+    dev_run, request_normal, region_candidates, monkeypatch
+):
+    monkeypatch.setenv("LLM_MODEL", "fake")
+    new, _ = _row(dev_run, request_normal, region_candidates)
+    assert new["shared_all"] == 0 and new["spare_used"] == 0
+    old = {k: v for k, v in new.items() if k not in ("shared_all", "spare_used")}
+    assert dev_run.summary([old])["shared_all"] == "-" and dev_run.summary([new])["shared_all"] == 0
+    assert "예비 사용" in dev_run.render_compare([old], [new], "전", "후")
+    assert "| 예비 사용 | - | 0.0 |" in dev_run.render_average_compare([[old]], [[new]], "전", "후")
