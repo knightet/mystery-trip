@@ -74,7 +74,7 @@ fun GoButtons(model: TripViewModel, trip: TripPublic) {
     val searching = model.findingWay || model.findingDeparture
     val refused = if (goal == Goal.TERMINAL) model.guideRefused?.reasonText() else model.wayFromHere?.takeIf { !it.available }?.reasonText()
     // Kept away from the page above, whose last line is often cut off right here.
-    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp)) {
+    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = ABOVE_BUTTONS)) {
         when {
             start.locating -> Note(stringResource(R.string.departure_locating))
             searching -> Note(stringResource(R.string.departure_finding))
@@ -122,6 +122,9 @@ fun WayToPlace(model: TripViewModel) {
         )
     }
 }
+
+/** Between the page and what is below it. */
+internal val ABOVE_BUTTONS = 10.dp
 
 /** Until the map has its place on the screen. */
 private val SETTLED = 150.milliseconds

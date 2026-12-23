@@ -142,8 +142,11 @@
     <string name="hat_seen_spoken">Hat %1$s, %2$s, look again</string>
     <string name="course_name">%1$s · %2$s</string>
     <string name="course_stops">Stops: %1$d</string>
+    <string name="course_time">Time</string>
+    <string name="course_cost">Cost</string>
+    <string name="course_ride">Ride there</string>
     <string name="course_outbound">%1$s · %3$s from %2$s</string>
-    <string name="course_return">Ride back at %1$s</string>
+    <string name="course_return">Ride back</string>
     <string name="course_cost_note">Transport and admission only</string>
     <string name="course_close">Other hats</string>
 

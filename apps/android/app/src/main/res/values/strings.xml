@@ -144,9 +144,12 @@
     <string name="hat_seen_label">%1$s · %2$s</string>
     <string name="hat_seen_spoken">모자 %1$s, %2$s, 다시 보기</string>
     <string name="course_name">%1$s · %2$s</string>
-    <string name="course_stops">%1$d곳</string>
+    <string name="course_stops">들르는 곳 %1$d곳</string>
+    <string name="course_time">걸리는 시간</string>
+    <string name="course_cost">비용</string>
+    <string name="course_ride">가는 차</string>
     <string name="course_outbound">%1$s %2$s 출발 %3$s</string>
-    <string name="course_return">돌아오는 차 %1$s</string>
+    <string name="course_return">돌아오는 차</string>
     <string name="course_cost_note">교통비와 입장료만 더한 금액이에요</string>
     <string name="course_close">다른 모자 보기</string>
 

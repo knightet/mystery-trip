@@ -48,11 +48,13 @@ import com.taetaeso.mysterytrip.ui.map.rememberMapSize
 import com.taetaeso.mysterytrip.ui.map.showsPlaces
 import com.taetaeso.mysterytrip.ui.map.watchFinger
 import com.taetaeso.mysterytrip.ui.parts.FrameBody
+import com.taetaeso.mysterytrip.ui.parts.FrameButtons
 import com.taetaeso.mysterytrip.ui.parts.HomeButton
 import com.taetaeso.mysterytrip.ui.parts.KeywordTags
 import com.taetaeso.mysterytrip.ui.parts.LastRideBanner
 import com.taetaeso.mysterytrip.ui.parts.LockedCard
 import com.taetaeso.mysterytrip.ui.parts.LockedCards
+import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.NumberBadge
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.StepBar
@@ -181,7 +183,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
             verticalAlignment = Alignment.Top,
         ) { page ->
             val step = past.getOrNull(page)
-            if (step != null) PastPlace(step, model.notes[step.seq], model, onBack = { show(past.size) })
+            if (step != null) PastPlace(step, model.notes[step.seq], model)
             // Another place to head for is read from the top, with its map, wherever the page was left.
             else key(heading.seq) {
                 Heading(
@@ -191,7 +193,14 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
                 )
             }
         }
-        GoButtons(model, trip)
+        // Those buttons are about the place ahead. Under a place already behind they would seem to be about that one.
+        if (pager.currentPage < past.size) {
+            Column(Modifier.padding(top = ABOVE_BUTTONS)) {
+                FrameButtons { MainButton(stringResource(R.string.past_back), { show(past.size) }, Modifier.weight(1f)) }
+            }
+        } else {
+            GoButtons(model, trip)
+        }
     }
 
     if (asking) {
