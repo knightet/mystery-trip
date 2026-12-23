@@ -6,11 +6,11 @@ from datetime import time
 import pytest
 from agent_io import PlanDraft, PlanStop
 
-from app.reachability import FEWER_STOPS
+from app.reachability import FEWER_STOPS, Reach, stretch
 from app.reachability import judge as judge_data
 from app.repo import FakePlaceRepo
 from app.repo.places import Departure
-from app.services.generate import _fitted
+from app.services.generate import _fitted, _reachable
 from app.services.stub_planner import stub_generate_courses
 from app.validator import load_validation_data, validate
 from app.validator.rides import plan_rides
@@ -168,3 +168,50 @@ def test_easy_region_has_no_flag(post, repo):  # noqa: F811
     res, asked = post(with_times(repo, "부여", ["09:00"], ["18:30"]), "부여", "RELAXED")
     assert res.status_code == 200 and asked == [("부여", "RELAXED")]
     assert all(card["risk_flags"] == [] for card in res.json()["cards"])
+
+
+# ---------------------------------------------------------------- 어림으로 뺀 지역 다시 보기 (12/23)
+def test_stretch_only_when_time_is_the_reason():
+    short = Reach("부여", "NO", "NORMAL", "현지 시간 부족", tight=True)
+    again = stretch(short, "NORMAL")
+    assert again.ok and again.intensity == "RELAXED" and again.risk_flags == [FEWER_STOPS]
+    assert stretch(short, "RELAXED").risk_flags == []
+    assert stretch(replace(short, tight=False), "NORMAL") is None  # 차가 없거나 차비가 넘는다
+    assert stretch(Reach("부여", "EASY", "NORMAL", ""), "NORMAL") is None
+
+
+def test_tight_region_comes_back_only_when_a_course_passes(post, repo, monkeypatch, client):  # noqa: F811
+    """어림으로는 모자라도 규칙 조합기 코스가 검증을 통과하면 쓴다. AI는 기다리지 않는다."""
+    from app.services import generate as g
+
+    real = g.judge
+
+    def strict(data, complete=True):
+        r = real(data, complete)
+        return replace(r, grade="NO", tight=True) if data.region == "부여" else r
+
+    monkeypatch.setattr(g, "judge", strict)
+    res, asked = post(with_times(repo, "부여", ["09:00"], ["18:30"]), "대전,부여")
+    assert res.status_code == 200, res.text
+    assert {c["region"] for c in res.json()["cards"]} == {"대전", "부여"}
+    assert {region for region, _ in asked} == {"대전"}
+    assert res.json()["fallback"] is False
+    row = client.deps.store.rows[res.json()["generation_id"]]
+    assert all(c["passed"] for c in row["checks"])
+
+    res, _ = post(with_times(repo, "부여", ["10:00"], ["12:00"]), "대전,부여", "RELAXED")  # 정말 안 되는 날
+    assert {c["region"] for c in res.json()["cards"]} == {"대전"}
+
+
+def test_search_stops_when_there_are_enough_regions(repo, client, monkeypatch):  # noqa: F811
+    from app.services import generate as g
+
+    seen = []
+    easy = Reach("x", "EASY", "RELAXED", "")
+    monkeypatch.setattr(g, "judge", lambda data, complete: seen.append(1) or easy)
+    monkeypatch.setattr("app.services.stub_planner.stub_generate_courses",
+                        lambda request, tools: stub_generate_courses(request, tools))
+    monkeypatch.setattr(g, "CARD_COUNT", 1)
+    monkeypatch.setattr(g, "SPARE_REGIONS", 0)
+    out = _reachable(client.deps, ask(intensity="RELAXED"), repo, ["대전", "부여", "세종"])
+    assert list(out.reach) == ["대전"] and len(seen) == 1 and out.ready["대전"]
