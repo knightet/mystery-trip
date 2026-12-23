@@ -1,0 +1,34 @@
+name: android
+
+# PR에서만 돈다. Render는 main의 검사가 모두 통과해야 배포해서, main에도 걸면 서버 배포가 앱 빌드를 기다린다.
+# 필수 검사가 아니라서(필수는 ci.yml의 "api") 경로 필터를 써도 머지가 막히지 않는다.
+on:
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - "packages/contracts/**"
+      - "db/seed/transit_timetable.json" # 새 터미널에 영어 이름이 있는지 앱 테스트가 본다
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      # 키(local.properties) 없이 돈다. 빌드는 되고 지도와 실제 서버만 못 쓴다.
+      - name: 테스트와 디버그 빌드
+        working-directory: apps/android
+        run: ./gradlew testDebugUnitTest assembleDebug --parallel --continue

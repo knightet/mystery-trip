@@ -231,7 +231,8 @@ reveal rules, the validator, the place pool and contract changes).
 
 - **Contract first.** `packages/contracts` (the OpenAPI spec, the shared config and the `agent_io` models) was agreed
   on the first morning. After that, the app, the server and the AI pipeline were built in parallel against it.
-- **One prompt, one branch, one pull request.** CI must pass ("api" job) before a merge.
+- **One prompt, one branch, one pull request.** CI must pass ("api" job) before a merge. Pull requests that
+  touch the app or the contract also run the Android tests and a debug build ("app" job).
 - **Rules live in code and config.** Numbers come only from config. The validator is plain code. The LLM only puts
   courses together.
 
