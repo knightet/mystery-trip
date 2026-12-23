@@ -45,6 +45,7 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.Mission
 import com.taetaeso.mysterytrip.data.model.MissionResult
 import com.taetaeso.mysterytrip.data.model.MissionType
+import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
@@ -61,6 +62,9 @@ fun MissionCard(mission: Mission, model: TripViewModel, open: Boolean) {
     val colors = SecretTheme.colors
     val verdict = model.verdict?.takeIf { it.missionId == mission.missionId }
     val idle = model.work == Work.NONE
+    val sent = model.sent == mission.missionId
+    val unreadable = sent && model.photoUnreadable
+    val failure = model.failure.takeIf { sent }
 
     PlainCard {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -103,11 +107,11 @@ fun MissionCard(mission: Mission, model: TripViewModel, open: Boolean) {
         }
 
         val news = when {
-            model.work == Work.SENDING && open -> stringResource(R.string.mission_checking)
+            model.work == Work.SENDING && sent -> stringResource(R.string.mission_checking)
             verdict?.result == MissionResult.PASSED -> stringResource(R.string.mission_passed)
             verdict?.result == MissionResult.FAILED ->
                 stringResource(if (open) R.string.mission_failed else R.string.mission_missed)
-            model.photoUnreadable -> stringResource(R.string.photo_unreadable)
+            unreadable -> stringResource(R.string.photo_unreadable)
             else -> null
         }
         if (news != null) {
@@ -115,8 +119,14 @@ fun MissionCard(mission: Mission, model: TripViewModel, open: Boolean) {
                 listOfNotNull(news, verdict?.explanation).joinToString("\n"),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = Lettering.cardTitle,
-                color = if (verdict?.result == MissionResult.FAILED || model.photoUnreadable) colors.warning else colors.accent,
+                color = if (verdict?.result == MissionResult.FAILED || unreadable) colors.warning else colors.accent,
             )
+        }
+        if (failure != null) {
+            // It comes in below the buttons, where the card may already have left the screen.
+            val seen = remember { BringIntoViewRequester() }
+            LaunchedEffect(failure) { seen.bringIntoView() }
+            Box(Modifier.bringIntoViewRequester(seen)) { FailureText(failure) }
         }
     }
 }

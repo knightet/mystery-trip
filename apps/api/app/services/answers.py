@@ -85,6 +85,7 @@ _UNITS = {"m": ("미터", "m"), "km": ("킬로미터", "킬로", "km", "k"), "�
           "kg": ("킬로그램", "kg"), "cm": ("센티미터", "센티", "cm"), "원": ("원",), "층": ("층",)}
 _NOT_UNIT = re.compile(r"인가|인것|인듯|일까|일것|일듯")
 _LENGTH = {"m": 1.0, "km": 1000.0, "cm": 0.01}
+_GAP = re.compile(r"(?<=\d)\s+(?=\d)")
 _JOINTS = re.compile(r"부터|까지|에서|이랑|하고|그리고|과|와|및|장날|장|날|[^0-9a-z가-힣]")
 
 
@@ -158,6 +159,8 @@ def _number_match(answer: str, piece: str) -> bool:
             scale = _LENGTH[unit] / _LENGTH[want_unit]
             return _same_number(round(got * scale, 6), want)
         return _same_number(got, want) and (unit is None or want_unit is None or unit == want_unit)
+    # '2 7'처럼 띄어 쓴 두 수를 27로 붙여 읽지 않는다
+    gots, _ = _numbers(_HEAD.sub("", _squash(_GAP.sub("·", answer))), spelled=True)
     want_set = sorted(w for w, _ in wants)
     got_set = sorted(g for g, _ in gots)
     if len(gots) == 1:
@@ -165,7 +168,7 @@ def _number_match(answer: str, piece: str) -> bool:
         if "~" in piece:  # 475~538년 = 63년
             return len(wants) == 2 and got == want_set[1] - want_set[0] and _unit(rest) == _unit(wants[1][1])
         got_set = sorted(float(x) for x in f"{got:g}".split("."))  # '2.7' = 2·7
-    return got_set == want_set and all(_JOINTS.sub("", r) == "" or _unit(r) for _, r in gots)
+    return got_set == want_set and all(_ends_number(_JOINTS.sub("", r)) or _unit(r) for _, r in gots)
 
 
 # ---------------------------------------------------------------- 다른 이름 · 오타
