@@ -14,14 +14,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.taetaeso.mysterytrip.data.TripDiary
-import com.taetaeso.mysterytrip.data.lookAfterTrips
-import com.taetaeso.mysterytrip.data.nowInSeoul
 import com.taetaeso.mysterytrip.data.removeTrip
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.CoursesScreen
 import com.taetaeso.mysterytrip.ui.generating.GeneratingScreen
 import com.taetaeso.mysterytrip.ui.home.BookingGuideScreen
-import com.taetaeso.mysterytrip.ui.home.GoingOnScreen
 import com.taetaeso.mysterytrip.ui.home.HomeScreen
 import com.taetaeso.mysterytrip.ui.home.PlannedScreen
 import com.taetaeso.mysterytrip.ui.returning.ReturnScreen
@@ -37,7 +34,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object Home
 @Serializable data object Start
 @Serializable data object Booking
-@Serializable data object GoingOnList
 @Serializable data object PlannedList
 @Serializable data object Generating
 @Serializable data object Courses
@@ -76,30 +72,21 @@ private fun Screens(diary: TripDiary, wayHome: String?, onWayHomeShown: () -> Un
     }
 
     val start: () -> Unit = { nav.navigate(Start) { launchSingleTop = true } }
-    // Opened on top of a list, so that going back returns to it.
+    // Opened on top of the list, so that going back returns to it.
     val openFromList: (String) -> Unit = { nav.navigate(Trip(it)) { launchSingleTop = true } }
 
     NavHost(nav, startDestination = Home) {
         composable<Home> {
-            // The cards of the trips are a screen further on, so the alarms are seen to here.
-            val kept = diary.trips.map { it.code }
-            LaunchedEffect(kept) {
-                scope.launch {
-                    lookAfterTrips(app.clock.nowInSeoul().toLocalDate(), diary, app.returnAlert, app.tripApi)
-                }
-            }
             SecretTheme(Night) {
                 HomeScreen(
                     onStart = start,
-                    onGoingOn = { nav.navigate(GoingOnList) { launchSingleTop = true } },
+                    onGoOn = { nav.openFromHome(Trip(it)) },
                     onPlanned = { nav.navigate(PlannedList) { launchSingleTop = true } },
                     onRemember = { nav.openFromHome(Summary(it)) },
                     onBooking = { nav.navigate(Booking) { launchSingleTop = true } },
+                    onDelete = drop,
                 )
             }
-        }
-        composable<GoingOnList> {
-            SecretTheme(Night) { GoingOnScreen(onBack = { nav.popBackStack() }, start, openFromList, drop) }
         }
         composable<PlannedList> {
             SecretTheme(Night) { PlannedScreen(onBack = { nav.popBackStack() }, start, openFromList, drop) }

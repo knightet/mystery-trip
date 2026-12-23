@@ -1,23 +1,26 @@
 package com.taetaeso.mysterytrip.ui.home
 
+import com.taetaeso.mysterytrip.data.TripDiary.OpenTrip
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class HomeBlocksTest {
 
     @Test
-    fun `both lists are offered without a trip, then a new one`() {
+    fun `a new trip comes first, then the two groups without a trip`() {
         assertEquals(
-            listOf(HomeBlock.GoingOn(0), HomeBlock.Planned(0), HomeBlock.Start),
-            homeBlocks(goingOn = 0, planned = 0),
+            listOf(HomeBlock.Start, HomeBlock.NothingToday, HomeBlock.Planned(0)),
+            homeBlocks(goingOn = emptyList(), planned = 0),
         )
     }
 
     @Test
-    fun `each list says how many trips it has`() {
+    fun `every trip to go on with is on the home screen, the later ones are counted`() {
+        val trips = listOf(OpenTrip("A"), OpenTrip("B"))
+
         assertEquals(
-            listOf(HomeBlock.GoingOn(1), HomeBlock.Planned(3), HomeBlock.Start),
-            homeBlocks(goingOn = 1, planned = 3),
+            listOf(HomeBlock.Start, HomeBlock.GoingOn(trips), HomeBlock.Planned(3)),
+            homeBlocks(goingOn = trips, planned = 3),
         )
     }
 }
