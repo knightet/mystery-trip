@@ -1,8 +1,7 @@
 package com.taetaeso.mysterytrip.ui.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -10,10 +9,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -29,24 +28,36 @@ import java.time.LocalDate
 
 /** The trips still ahead, a card for each day. No place is named here, nor anything else that is secret. */
 @Composable
-internal fun PlannedTrips(days: Map<LocalDate, List<OpenTrip>>, onOpen: (String) -> Unit, onDelete: (String) -> Unit) {
+internal fun PlannedTrips(
+    days: Map<LocalDate, List<OpenTrip>>,
+    open: OpenRow,
+    onOpen: (String) -> Unit,
+    onDelete: (String) -> Unit,
+) {
     days.forEach { (day, trips) ->
         PlainCard {
             Text(dayText(day), Modifier.semantics { heading() }, style = Lettering.cardTitle)
             Column {
                 trips.forEachIndexed { index, trip ->
                     if (index > 0) HorizontalDivider(color = SecretTheme.colors.line)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            keywords(trip),
-                            Modifier
-                                .weight(1f)
-                                .clickable(role = Role.Button) { onOpen(trip.code) }
-                                .heightIn(min = 48.dp)
-                                .padding(vertical = 12.dp),
-                            style = Lettering.body,
-                        )
-                        DeleteButton({ onDelete(trip.code) })
+                    key(trip.code) {
+                        SwipeRow(
+                            trip.code,
+                            open,
+                            onClick = { onOpen(trip.code) },
+                            onDelete = { onDelete(trip.code) },
+                            shape = RectangleShape,
+                            background = SecretTheme.colors.card,
+                        ) {
+                            Text(
+                                keywords(trip),
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .padding(vertical = 12.dp),
+                                style = Lettering.body,
+                            )
+                        }
                     }
                 }
             }
@@ -65,13 +76,6 @@ private fun keywords(trip: OpenTrip): String {
         trip.departAt?.let { stringResource(R.string.home_planned_leave, it) },
         trip.stops?.let { stringResource(R.string.course_stops, it) },
     ).joinToString(" · ")
-}
-
-@Composable
-internal fun DeleteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick, modifier) {
-        Text(stringResource(R.string.home_delete), style = Lettering.chip, color = SecretTheme.colors.textSoft)
-    }
 }
 
 /** Deleting cannot be undone, so it is asked about once. */

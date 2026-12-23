@@ -89,6 +89,8 @@
     <string name="delete_ask_text">이 휴대폰에서 지워요. 되돌릴 수 없어요</string>
     <string name="home_none_today">오늘 떠나는 여정이 없어요</string>
     <string name="home_none_planned">아직 예정된 여정이 없어요</string>
+    <string name="home_count">%1$d개</string>
+    <string name="list_swipe_hint">왼쪽으로 밀면 지울 수 있어요</string>
     <string name="home_how">이렇게 떠나요</string>
     <string name="home_how_1">출발 위치와 인원, 예산, 시간만 정해요</string>
     <string name="home_how_2">모자 셋 중 하나를 골라요</string>

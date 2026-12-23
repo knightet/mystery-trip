@@ -1,38 +1,23 @@
 package com.taetaeso.mysterytrip.ui.home
 
-import com.taetaeso.mysterytrip.data.TripDiary.OpenTrip
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
 
 class HomeBlocksTest {
 
-    private val today = LocalDate.of(2026, 12, 23)
-    private val now = OpenTrip("TODAY", date = "2026-12-23")
-    private val later = OpenTrip("LATER", date = "2026-12-24")
-    private val days = mapOf(today.plusDays(1) to listOf(later))
-
     @Test
-    fun `without a trip both groups are there and say so`() {
+    fun `both lists are offered without a trip, then a new one`() {
         assertEquals(
-            listOf(HomeBlock.NothingToday, HomeBlock.Start, HomeBlock.NothingPlanned),
-            homeBlocks(emptyList(), emptyMap()),
+            listOf(HomeBlock.GoingOn(0), HomeBlock.Planned(0), HomeBlock.Start),
+            homeBlocks(goingOn = 0, planned = 0),
         )
     }
 
     @Test
-    fun `with only a trip of today nothing is planned`() {
+    fun `each list says how many trips it has`() {
         assertEquals(
-            listOf(HomeBlock.GoingOn(listOf(now)), HomeBlock.Start, HomeBlock.NothingPlanned),
-            homeBlocks(listOf(now), emptyMap()),
-        )
-    }
-
-    @Test
-    fun `with only planned trips nothing leaves today`() {
-        assertEquals(
-            listOf(HomeBlock.NothingToday, HomeBlock.Start, HomeBlock.Planned(days)),
-            homeBlocks(emptyList(), days),
+            listOf(HomeBlock.GoingOn(1), HomeBlock.Planned(3), HomeBlock.Start),
+            homeBlocks(goingOn = 1, planned = 3),
         )
     }
 }
