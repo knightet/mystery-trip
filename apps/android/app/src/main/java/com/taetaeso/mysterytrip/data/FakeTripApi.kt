@@ -20,6 +20,9 @@ import com.taetaeso.mysterytrip.data.model.ReturnRoute
 import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.StepRouteRequest
 import com.taetaeso.mysterytrip.data.model.StepStatus
+import com.taetaeso.mysterytrip.data.model.TripChange
+import com.taetaeso.mysterytrip.data.model.TripChatRequest
+import com.taetaeso.mysterytrip.data.model.TripChatResponse
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateResponse
 import com.taetaeso.mysterytrip.data.model.TripPublic
@@ -50,6 +53,12 @@ class FakeTripApi(
 
     private val lock = Mutex()
     private var trip: TripPublic? = null
+        set(value) {
+            field = value?.run { copy(canChat = status == TripStatus.IN_PROGRESS && steps.any { it.wasReached } && steps.any { it !is TripStep.Revealed }) }
+        }
+
+    /** The change waiting for a yes. */
+    private var change: TripChange? = null
 
     override suspend fun getHealth(): HealthResponse = example("health_response")
 
@@ -118,7 +127,7 @@ class FakeTripApi(
                 is TripStep.Revealed -> step // pressing twice changes nothing
             }
             trip = now.with(arrived)
-            ArriveResponse(arrived, now.leaveLastPlaceBy, now.returnAlertAt)
+            ArriveResponse(arrived, now.leaveLastPlaceBy, now.returnAlertAt, find(code).canChat)
         }
 
     override suspend fun submitMission(
@@ -143,7 +152,7 @@ class FakeTripApi(
             .with(finished)
             .openAfter(seq)
         trip = moved
-        answer.copy(step = finished, nextStep = moved.steps.find { it.seq == seq + 1 } as? TripStep.Open)
+        answer.copy(step = finished, nextStep = moved.steps.find { it.seq == seq + 1 } as? TripStep.Open, canChat = find(code).canChat)
     }
 
     override suspend fun advanceTrip(code: String): TripPublic = lock.withLock {
@@ -155,7 +164,27 @@ class FakeTripApi(
             is TripStep.Revealed ->
                 if (step.status == StepStatus.ARRIVED) step.copy(status = StepStatus.SKIPPED) else step
         }
-        now.with(finished).openAfter(finished.seq).also { trip = it }
+        trip = now.with(finished).openAfter(finished.seq)
+        find(code)
+    }
+
+    /** Whoever only wants to change something is asked what. Everything else gets another secret place next. */
+    override suspend fun chatTrip(code: String, request: TripChatRequest): TripChatResponse = lock.withLock {
+        val now = find(code)
+        if (!now.canChat) fail("CHAT_NOT_READY")
+        if (request.message.endsWith("싶어")) return@withLock example("trip_chat_response_ask")
+        val answer = example<TripChatResponse>("trip_chat_response_proposal")
+        val next = now.steps.first { it !is TripStep.Revealed }.seq
+        answer.copy(proposal = answer.proposal?.copy(seq = next)).also { change = it.proposal }
+    }
+
+    /** The examples have no other places, so only the times change. */
+    override suspend fun applyTripChange(code: String, changeId: String): TripPublic = lock.withLock {
+        val now = find(code)
+        val made = change?.takeIf { it.changeId == changeId } ?: fail("CHANGE_GONE")
+        change = null
+        trip = now.copy(leaveLastPlaceBy = made.leaveLastPlaceBy, returnAlertAt = made.leaveLastPlaceBy.minusMinutes(30))
+        find(code)
     }
 
     override suspend fun getTripSummary(code: String): TripSummary = lock.withLock {
@@ -178,6 +207,8 @@ class FakeTripApi(
 
     private fun find(code: String): TripPublic =
         trip?.takeIf { it.shareCode == code } ?: fail("TRIP_NOT_FOUND")
+
+    private val TripStep.wasReached: Boolean get() = this is TripStep.Revealed && arrivedAt != null
 
     private fun TripPublic.step(seq: Int): TripStep =
         steps.find { it.seq == seq } ?: fail("STEP_NOT_FOUND")

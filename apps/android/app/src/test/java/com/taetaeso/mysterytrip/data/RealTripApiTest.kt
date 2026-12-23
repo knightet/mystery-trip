@@ -8,6 +8,7 @@ import com.taetaeso.mysterytrip.data.model.MissionAction
 import com.taetaeso.mysterytrip.data.model.MissionRequest
 import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.data.model.StepRouteRequest
+import com.taetaeso.mysterytrip.data.model.TripChatRequest
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -58,6 +59,8 @@ class RealTripApiTest {
             asked("arrive_response") { arriveStep(CODE, 2) },
             asked("mission_response") { submitMission(CODE, 2, MissionRequest("m", MissionAction.SKIP)) },
             asked("trip_public") { advanceTrip(CODE) },
+            asked("trip_chat_response_ask") { chatTrip(CODE, TripChatRequest("바꿔 줘")) },
+            asked("trip_public") { applyTripChange(CODE, "c-1") },
             asked("trip_summary") { getTripSummary(CODE) },
         ).map { it.requestLine.removeSuffix(" HTTP/1.1") }
 
@@ -72,6 +75,8 @@ class RealTripApiTest {
                 "POST /api/v1/trips/$CODE/steps/2/arrive",
                 "POST /api/v1/trips/$CODE/steps/2/mission",
                 "POST /api/v1/trips/$CODE/advance",
+                "POST /api/v1/trips/$CODE/chat",
+                "POST /api/v1/trips/$CODE/changes/c-1/apply",
                 "GET /api/v1/trips/$CODE/summary",
             ),
             lines,
@@ -100,6 +105,14 @@ class RealTripApiTest {
         val sent = asked("arrive_response") { arriveStep(CODE, 1, ArriveRequest(ArriveMethod.GEO, 36.5, 127.5)) }
         assertFalse("36.5" in sent.path!!)
         assertEquals(json("""{"method":"GEO","lat":36.5,"lng":127.5}"""), json(sent.body.readUtf8()))
+    }
+
+    @Test
+    fun `the talk goes into the body and never into the address`() {
+        val example = ContractJson.decodeFromString<TripChatRequest>(Contracts.example("trip_chat_request"))
+        val sent = asked("trip_chat_response_proposal") { chatTrip(CODE, example) }
+        assertEquals("/api/v1/trips/$CODE/chat", sent.path)
+        assertEquals(json(Contracts.example("trip_chat_request")), json(sent.body.readUtf8()))
     }
 
     @Test

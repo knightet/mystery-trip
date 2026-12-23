@@ -1,0 +1,17 @@
+{
+  "kind": "PROPOSAL",
+  "message": "비가 와서 실내가 좋으시군요. 2번 장소를 다른 곳으로 바꿔 볼까요? 돌아가는 차 시간에도 맞아요.",
+  "proposal": {
+    "change_id": "3f0c7a52-8c1e-4b7e-9a55-0d6f1f2b7c10",
+    "action": "SWAP",
+    "seq": 2,
+    "stops_before": 3,
+    "stops_after": 3,
+    "finish_before": "2026-12-28T16:10:00+09:00",
+    "finish_after": "2026-12-28T16:00:00+09:00",
+    "leave_last_place_by": "2026-12-28T17:15:00+09:00",
+    "fee_change": 0,
+    "expires_at": "2026-12-28T11:40:00+09:00",
+    "category": "전시·예술"
+  }
+}

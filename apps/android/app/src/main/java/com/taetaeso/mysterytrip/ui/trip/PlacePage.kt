@@ -97,6 +97,7 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
                 // It leads out of the app, so the missions come first.
                 KakaoMapButton(place, trip.region)
                 LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
+                if (!model.sealed) ChangeButton(model, trip)
             }
         }
         var asking by rememberSaveable { mutableStateOf(false) }

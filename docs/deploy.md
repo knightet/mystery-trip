@@ -43,6 +43,7 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 | `LLM_API_KEY` | Render Environment | OpenAI API 키 (A 파이프라인이 씀, #78) | `LLM_MODEL`과 둘 다 비어 있으면 임시 조합기가 돈다 |
 | `LLM_MODEL` | Render Environment | 모델 이름 (코드에 쓰지 않음) | 위와 같음. 값 `gpt-6-luna` (안건 1, 12/22) |
 | `LLM_MAX_OUTPUT_TOKENS` | Render Environment | 출력 토큰 상한 (추론 토큰 포함). 예: `4000` | **모델·키만 넣고 이것을 비우면 모든 AI 호출이 설정 오류로 실패해 예시 코스만 나간다**. 세 개를 같이 넣는다 |
+| `TRIP_CHAT` | Render Environment | `on`이면 여행 중 대화로 일정 바꾸기를 켠다. **DB에 `0007_trip_chat.sql`을 먼저 적용하고 켠다** | 꺼짐 (앱에 버튼이 나오지 않는다) |
 | `ADMIN_TOKEN` | Render Environment | 관리용 토큰 (관리 API가 생기면 씀) | 지금은 영향 없음 |
 | `DEMO_DATE` | Render Environment | 데모 날짜 `YYYY-MM-DD`. 서버의 "오늘"이 이 날짜가 된다 (시각은 지금 시각) | 실제 오늘(KST) |
 | `DEMO_REGION` | Render Environment | **데모 녹화·리허설 때만** 넣는다. 하나(`대전`) 또는 쉼표로 여럿(`대전,부여,공주`). 있으면 그 지역 안에서만 모자 지역을 고른다 (데이터 기준 미달 지역은 뺀다) | **평소 값: 비워 둠(변수 삭제).** 켜진 지역 중 데이터 기준을 넘는 곳 전체에서 고른다 |
