@@ -73,7 +73,8 @@ fun GoButtons(model: TripViewModel, trip: TripPublic) {
     val start = rememberLocate { model.startGuide(goal, it) }
     val searching = model.findingWay || model.findingDeparture
     val refused = if (goal == Goal.TERMINAL) model.guideRefused?.reasonText() else model.wayFromHere?.takeIf { !it.available }?.reasonText()
-    Column(Modifier.padding(horizontal = 18.dp)) {
+    // Kept away from the page above, whose last line is often cut off right here.
+    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp)) {
         when {
             start.locating -> Note(stringResource(R.string.departure_locating))
             searching -> Note(stringResource(R.string.departure_finding))
