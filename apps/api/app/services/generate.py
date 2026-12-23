@@ -210,11 +210,13 @@ def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list
     모자보다 적으면 시간이 모자란다고 어림해서 뺀 지역도 규칙 조합기로 확인해 되는 곳을 더한다
     (12/23: 서울 09:30~19:00에 부여·영동·청주가 되는데도 제천만 셋 나왔다).
     그래도 적으면 모자를 둘 넘게 맡는 첫 자리에 코스가 많은 지역을 둔다.
+    일정에 비해 먼 지역(Reach.far)은 가까운 지역만으로 모자 수만큼 안 될 때만 가까운 순서로 더한다.
     모자를 다 채울 코스가 없으면 _look_harder가 단계를 낮춰 가며 더 찾는다. 그래도 없으면 비어 있다."""
     from app.services.stub_planner import stub_generate_courses
 
     passed: dict[str, Reach] = {}
     tight: dict[str, tuple[Reach, CourseTools]] = {}
+    far: dict[str, tuple[Reach, CourseTools]] = {}
     out = Options()
 
     def confirm(region: str, reach: Reach, tools: CourseTools) -> None:
@@ -231,18 +233,27 @@ def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list
         tools = build_tools(snap, request, region=region, travel=deps.travel)
         reach = judge(tools.data, rides.complete)
         log.info("도착 판정: %s %s %s", region, reach.grade, reach.reason_ko)
-        if reach.ok:
+        again = reach if reach.ok else stretch(reach, request.intensity)
+        if again is None:
+            continue
+        if again.far:
+            far[region] = (again, tools)
+        elif reach.ok:
             passed[region] = reach
             confirm(region, reach, tools)
-        elif (again := stretch(reach, request.intensity)) is not None:
+        else:
             tight[region] = (again, tools)
     if len(out.reach) < CARD_COUNT:
         for region, (reach, tools) in tight.items():
             confirm(region, reach, tools)
             if len(out.reach) >= CARD_COUNT:
                 break
+    for region in sorted(far, key=lambda r: far[r][0].ride_min):
+        if len(out.reach) >= CARD_COUNT:
+            break
+        confirm(region, *far[region])
     if sum(len(p) for p in out.ready.values()) < CARD_COUNT:
-        _look_harder(request, {**{r: (x, None) for r, x in passed.items()}, **tight}, out, snap, deps)
+        _look_harder(request, {**{r: (x, None) for r, x in passed.items()}, **tight, **far}, out, snap, deps)
     if len(out.reach) < CARD_COUNT:  # 같은 수면 앞 순서 그대로
         out.reach = {r: out.reach[r] for r in sorted(out.reach, key=lambda r: -len(out.ready[r]))}
     return out
