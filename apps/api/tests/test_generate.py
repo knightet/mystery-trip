@@ -772,7 +772,7 @@ def test_snapshot_cache_keeps_the_old_one_when_the_db_is_down(repo, monkeypatch)
 
 
 def test_ai_still_has_time_to_write_the_titles(client, monkeypatch):
-    """AI를 짧게 기다려도 파이프라인에는 카드 제목까지 쓸 마감을 준다 (12/23: 제목이 모두 기본 문구가 됐다)."""
+    """AI를 짧게 기다려도 파이프라인에는 카드 제목까지 쓸 마감을 준다 (12/23)."""
     import sys
     import types
 
