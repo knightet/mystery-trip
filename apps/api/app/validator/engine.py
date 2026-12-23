@@ -68,6 +68,7 @@ class ValidationData:
     first: TransitRoute | None = None  # 갈아탈 때만: 출발 지역 → 대전 (outbound 앞)
     last: TransitRoute | None = None  # 갈아탈 때만: 대전 → 돌아올 지역 (inbound 뒤)
     start_terminal: str | None = None  # 차를 안 타고 출발 위치도 안 골랐을 때 떠나는 출발 지역의 터미널·역
+    end_terminal: str | None = None  # 돌아오는 차도 고른 도착 위치도 없을 때 돌아가는 터미널·역
 
 
 def terminal_key(name: str) -> str:
@@ -174,6 +175,15 @@ class _Run:
         self.transit += leg.fare
         self.estimate |= leg.is_estimate
         return leg.arrive_at
+
+    def known_way(self, a: str, b: str, at: datetime, what: str) -> bool:
+        """터미널·역 좌표가 없어 걸리는 시간을 모르면 False. 코스를 떨어뜨리지 않고 그 이동만 뺀다."""
+        try:
+            self.data.travel(a, b, at)
+        except TravelUnavailable:
+            self.data.notes.append(f"{what} 걸리는 시간을 몰라 뺐다")
+            return False
+        return True
 
     # ------------------------------------------------------------ 1·2. 휴무·운영시간
     def visit(self, pid: str, stay_min: int, arrive: datetime) -> datetime | None:
@@ -318,11 +328,8 @@ class _Run:
             here = terminal_key(out.to_terminal)
         elif here is None and self.data.start_terminal and pids:
             base = terminal_key(self.data.start_terminal)
-            try:  # 좌표가 없어 시간을 모르면 전처럼 1번 장소에서 시작한다
-                self.data.travel(base, pids[0], now)
+            if self.known_way(base, pids[0], now, f"{self.data.start_terminal}에서 첫 장소까지"):
                 here = base
-            except TravelUnavailable:
-                self.data.notes.append(f"{self.data.start_terminal}에서 첫 장소까지 걸리는 시간을 몰라 뺐다")
 
         for pid in pids:
             if here is not None:
@@ -403,6 +410,11 @@ class _Run:
             if req.end_point is not None and here is not None:  # 마지막 장소 → 고른 도착 위치
                 got = self.move(here, END, now)
                 if got is not None:
+                    to_term, now = got - now, got
+            elif here is not None and self.data.end_terminal:  # 지역만 골랐으면 그 지역의 터미널·역까지
+                base = terminal_key(self.data.end_terminal)
+                if self.known_way(here, base, now, f"마지막 장소에서 {self.data.end_terminal}까지"):
+                    got = self.move(here, base, now) or now
                     to_term, now = got - now, got
             if now > deadline:
                 self.fail(

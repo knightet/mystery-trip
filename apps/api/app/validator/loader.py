@@ -37,5 +37,8 @@ def load_validation_data(
         start_terminal=(base_terminal(repo.transit_routes, region)
                         if rides.outbound is None and region == request.start_region
                         and request.start_point is None else None),
+        end_terminal=(base_terminal(repo.transit_routes, region)
+                      if rides.inbound is None and region == request.end_region
+                      and request.end_point is None else None),
         candidate_ids=candidate_ids,
     )
