@@ -176,6 +176,51 @@ def test_unknown_way_to_the_first_place_is_left_out(wide):
     assert check.passed and check.timeline[0].kind == "STAY"
 
 
+def test_course_ends_at_the_station_when_only_a_region_is_chosen(wide):
+    """지역만 고르면 마지막 장소에서 터미널·역까지 돌아가는 시간도 센다 (12/23)."""
+    travel = build_travel_service(wide, use_env=False)
+    city = ("대전", "대전", "대전", ("이응노", "성심당", "대전근현대사"), "terminal:대전역")
+    # 대전에서 부여로 가서 부여에 남는다: 가는 차만 있고 돌아오는 차는 없다
+    away = ("대전", "부여", "부여", ("국립부여박물관", "구드래돌쌈밥", "궁남지"),
+            "terminal:부여시외버스터미널")
+    for origin, region, back, stops, base in (city, away):
+        req = request(origin, back=back, start="09:00", end="20:00", budget=60000)
+        tools = build_tools(wide, req, region=region, travel=travel)
+        check = tools.validate_plan(plan(wide, region, "x", *stops))
+        assert check.passed, check.failures
+        way = check.timeline[-1]
+        assert tools.data.inbound is None and way.to_id == base and way.end_at > way.start_at
+        assert check.leave_last_place_by == req.return_by - (way.end_at - way.start_at)
+        # 마지막 장소는 제때 나왔지만 역에는 늦는 일정은 떨어진다
+        close = req.model_copy(update={"return_by": way.end_at - timedelta(minutes=1)})
+        late = build_tools(wide, close, region=region, travel=travel).validate_plan(
+            plan(wide, region, "x", *stops))
+        assert way.start_at < close.return_by and [f.rule for f in late.failures] == ["RETURN"]
+
+
+def test_no_station_at_the_end_of_other_courses(wide):
+    """돌아오는 차가 있거나 도착 위치를 골랐으면 전과 같다."""
+    travel = build_travel_service(wide, use_env=False)
+    bus = build_tools(wide, request("대전", start="08:30", end="21:00"), region="부여", travel=travel).data
+    point = build_tools(wide, request("대전", points=(HOME, HOME)), region="대전", travel=travel).data
+    assert bus.end_terminal is None and bus.inbound is not None and point.end_terminal is None
+
+
+def test_unknown_way_back_to_the_station_is_left_out(wide):
+    travel = build_travel_service(wide, use_env=False)
+
+    def no_station(a, b, at):
+        if b == "terminal:대전역":
+            raise TravelUnavailable("좌표 없음")
+        return travel(a, b, at)
+
+    req = request("대전", start="10:00", end="20:00")
+    check = build_tools(wide, req, region="대전", travel=no_station).validate_plan(
+        plan(wide, "대전", "x", "이응노", "성심당", "대전근현대사"))
+    assert check.passed and check.timeline[-1].kind == "STAY"
+    assert check.leave_last_place_by == req.return_by
+
+
 def test_two_times_to_leave_the_last_place(wide):
     """계획한 차를 타려면 떠날 시각과, 귀가 시각 안의 마지막 차를 타려면 떠날 시각은 다르다."""
     req = request("대전", start="08:30", end="21:00", budget=60000)
