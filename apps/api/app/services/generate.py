@@ -3,7 +3,8 @@
 도착 가능 판정(app/reachability.py: 못 가는 지역은 빼고, 가기 힘든 지역은 장소 수를 줄인다)
 → build_tools → 파이프라인 run_generation(request, tools, deadline_sec=남은 시간) (generate_timeout_sec 안에)
 → 통과한 코스를 서버가 한 번 더 검증
-→ 모자라면 예시 코스(fallback_ready) 중 그날 통과하는 것으로 채움 (fallback=true)
+→ 모자라면 예시 코스(fallback_ready) 중 그날 통과하는 것으로 채움 (fallback=true).
+  다른 코스와 장소가 많이 겹치는 것은 뒤로 미루고, 그것밖에 없을 때만 쓴다
 모자 3개의 지역은 card_regions가 정한다 (늘 서로 다른 지역. 갈 수 있는 지역이 3곳보다 적을 때만 겹친다).
 → 같은 지역 묶음마다 위를 한 번씩, 묶음들은 동시에. 묶음이 모자라면 아직 안 쓴 다음 지역으로
   그 묶음을 다시 (시간 안에서). 파이프라인이 plan_count를 받으면 묶음에 필요한 코스 수를 넘긴다.
@@ -33,7 +34,7 @@ from typing import Any, Protocol
 from agent_io import GenerateRequest, PlanDraft, PlanResult, PlanStop
 
 from app import config
-from app.candidates import NoRegionAvailable, card_regions, region_order
+from app.candidates import FOOD, NoRegionAvailable, card_regions, region_order
 from app.clock import KST
 from app.errors import ApiError
 from app.reachability import Reach, judge
@@ -249,14 +250,27 @@ def _plan_key(plan: PlanDraft) -> frozenset[str]:
     return frozenset(s.place_id for s in plan.stops)
 
 
+def _too_alike(plan: PlanDraft, others: list[PlanDraft], food: set[str]) -> bool:
+    """AI 파이프라인과 같은 기준 (docs/decisions.md '코스 겹침'): 한 코스와 max_overlap_ratio 넘게 겹치거나,
+    식당(맛집·카페)이 아닌 같은 장소가 코스 3개 모두에 들어간다."""
+    ids, taken = _plan_key(plan), [_plan_key(o) for o in others]
+    if any(len(ids & t) / max(1, min(len(ids), len(t))) > config.rules()["max_overlap_ratio"] for t in taken):
+        return True
+    return len(taken) == CARD_COUNT - 1 and bool(ids.intersection(*taken) - food)
+
+
 def _pick(tools: CourseTools, plans: list[PlanDraft], picked: list, seen: set,
-          limit: int = CARD_COUNT) -> None:
-    """서버가 한 번 더 검증해 통과한 것만, 같은 장소 묶음은 한 번만 (limit개까지)."""
+          limit: int = CARD_COUNT, apart_from: list[PlanDraft] | None = None) -> None:
+    """서버가 한 번 더 검증해 통과한 것만, 같은 장소 묶음은 한 번만 (limit개까지).
+    apart_from(다른 모자의 코스)을 주면 그 코스들이나 여기서 고른 코스와 많이 겹치는 것도 넘긴다."""
+    food = {c.place_id for c in tools.candidates.candidates if FOOD in c.categories}
     for plan in plans:
         if len(picked) >= limit:
             return
         key = _plan_key(plan)
         if plan.region != tools.region or key in seen:
+            continue
+        if apart_from is not None and _too_alike(plan, [*apart_from, *(p for p, _ in picked)], food):
             continue
         check = tools.validate_plan(plan)
         if check.passed:
@@ -315,9 +329,12 @@ def _without_ai(deps: GenerateDeps, request: GenerateRequest, snap, regions: lis
         fitted = _fitted(request, reach[region])
         out.tools = build_tools(snap, fitted, region=region, travel=deps.travel)
         got: set = {_plan_key(p) for p in used or []}
-        _pick(out.tools, _examples(deps, region), out.picked, got, limit=need)
+        ready = _examples(deps, region)
+        _pick(out.tools, ready, out.picked, got, limit=need, apart_from=used or [])
         if len(out.picked) < need:
-            _pick(out.tools, stub_generate_courses(fitted, out.tools).plans, out.picked, got, limit=need)
+            made = stub_generate_courses(fitted, out.tools).plans
+            _pick(out.tools, made, out.picked, got, limit=need, apart_from=used or [])
+            _pick(out.tools, [*ready, *made], out.picked, got, limit=need)  # 겹치는 것밖에 없으면 그것이라도
         if len(out.picked) == need:
             return out
     return None
@@ -348,7 +365,9 @@ def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str,
     _pick(tools, result.plans, out.picked, got, limit=need)
     if len(out.picked) < need:
         before = len(out.picked)
-        _pick(tools, _examples(deps, tools.region), out.picked, got, limit=need)
+        ready = _examples(deps, tools.region)
+        _pick(tools, ready, out.picked, got, limit=need, apart_from=[])
+        _pick(tools, ready, out.picked, got, limit=need)  # 겹치는 것밖에 없으면 그것이라도
         out.fallback = len(out.picked) == need and len(out.picked) > before
     out.ok = len(out.picked) == need
     out.short = f"{tools.region} 통과 {len(out.picked)}/{need}개 (파이프라인 ok={result.ok})"
