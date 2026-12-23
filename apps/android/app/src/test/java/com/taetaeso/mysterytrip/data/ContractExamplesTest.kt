@@ -205,6 +205,14 @@ class ContractExamplesTest {
     }
 
     @Test
+    fun `leaving for the planned ride is told apart from leaving for the last one`() {
+        val trip = parse<TripPublic>("trip_public_rides")
+        assertEquals("16:00", trip.earlierLeave?.inSeoul())
+        assertNull("both are the same ride", trip.copy(plannedLeaveAt = trip.leaveLastPlaceBy).earlierLeave)
+        assertNull("an older server", trip.copy(plannedLeaveAt = null).earlierLeave)
+    }
+
+    @Test
     fun `a trip inside Daejeon or from an older server has no rides`() {
         assertNull(parse<TripPublic>("trip_public").outboundBus)
         val older = Contracts.example("trip_public")
