@@ -322,14 +322,15 @@ def test_ai_gets_the_real_ride_times(client, repo, monkeypatch):
     assert seen["pool"]
 
 
-def test_timeout_with_nothing_ready_is_an_error(client, registry, monkeypatch):
+def test_timeout_with_nothing_ready_asks_to_change_conditions(client, registry, monkeypatch):
+    """준비된 코스까지 다 찾아본 뒤라 다시 눌러도 같다. '잠시 뒤 다시'가 아니라 조건을 바꾸라고 한다."""
     monkeypatch.setattr("app.services.stub_planner.stub_generate_courses",
                         lambda request, tools: PlanResult(ok=False, plans=[], attempts=1))
     client.deps.pipeline = slow
     client.deps.timeout_sec = 0.05
     r = client.post("/api/v1/courses/generate", json=body())
-    assert r.status_code == 504
-    assert r.json()["code"] == "GENERATION_TIMEOUT"
+    assert (r.status_code, r.json()["code"]) == (422, "NO_COURSE")
+    assert "시간" in r.json()["message_ko"] and "바꿔" in r.json()["message_ko"]
     assert component_validator(registry, "Error").is_valid(r.json())
 
 

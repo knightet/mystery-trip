@@ -537,9 +537,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
                 f"{ai_wait}s 안에 AI 코스를 못 받아" if timed_out else "AI가 코스를 못 채워")
             log.warning("%s: %s 준비된 코스로 채움", o.region, why)
     row["region"] = ",".join(dict.fromkeys(t.region for _, t in done.values())) or regions[0]
-    if timed_out and not done:
-        row.update(attempts=attempts, fallback=fallback)
-        raise fail("GENERATION_TIMEOUT", f"{timeout}s", sec=int(timeout))
+    # AI가 늦었어도 여기까지 왔으면 준비된 코스도 다 찾아본 뒤다. 다시 눌러도 같으니
+    # 시간 초과가 아니라 조건을 바꾸라고 안내한다
     if len(done) < len(want):
         plans = [p for picked, _ in done.values() for p, _ in picked]
         checks = [c for picked, _ in done.values() for _, c in picked]
