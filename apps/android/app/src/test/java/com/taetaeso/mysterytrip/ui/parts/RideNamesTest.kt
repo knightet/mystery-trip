@@ -1,5 +1,6 @@
 package com.taetaeso.mysterytrip.ui.parts
 
+import com.taetaeso.mysterytrip.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,4 +34,11 @@ class RideNamesTest {
 
     @Test
     fun `a name we do not know stays as it is`() = assertNull(terminalText("없는터미널"))
+
+    @Test
+    fun `trains and the subway do not look like a bus`() {
+        assertEquals(R.drawable.ic_train, rideIcon("KTX·열차"))
+        assertEquals(R.drawable.ic_subway, rideIcon("도시철도"))
+        listOf("시외버스", "고속버스", "시내·광역버스", "BRT").forEach { assertEquals(it, R.drawable.ic_bus, rideIcon(it)) }
+    }
 }

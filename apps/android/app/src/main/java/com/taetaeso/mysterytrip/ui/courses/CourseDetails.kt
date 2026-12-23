@@ -1,5 +1,6 @@
 package com.taetaeso.mysterytrip.ui.courses
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -32,8 +33,10 @@ import com.taetaeso.mysterytrip.data.model.CourseCard
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.ui.parts.PicturedText
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.duration
+import com.taetaeso.mysterytrip.ui.parts.rideIcon
 import com.taetaeso.mysterytrip.ui.parts.rideMode
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.parts.terminal
@@ -116,20 +119,21 @@ fun CourseDialog(
                 }
                 HorizontalDivider(color = colors.line)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CourseFact(R.string.course_time, stringResource(R.string.about, duration(card.durationMin)))
-                    CourseFact(R.string.course_cost, card.perPerson())
+                    CourseFact(R.drawable.ic_clock, R.string.course_time, stringResource(R.string.about, duration(card.durationMin)))
+                    CourseFact(R.drawable.ic_won, R.string.course_cost, card.perPerson())
                     card.outboundBus?.let {
                         CourseFact(
+                            rideIcon(it.mode),
                             R.string.course_ride,
                             stringResource(R.string.course_outbound, it.departAt.inSeoul(), terminal(it.fromTerminal), rideMode(it.mode)),
                         )
                     }
-                    card.returnTime?.let { CourseFact(R.string.course_return, it.inSeoul()) }
+                    card.returnTime?.let { CourseFact(R.drawable.ic_home, R.string.course_return, it.inSeoul()) }
                 }
                 if (card.outboundRides.orEmpty().size > 1 || card.returnRides.orEmpty().size > 1) {
-                    Text(stringResource(R.string.course_change), style = Lettering.note)
+                    PicturedText(stringResource(R.string.course_change), R.drawable.ic_redraw)
                 }
-                if (card.bookingRecommended) Text(stringResource(R.string.course_book_ahead), style = Lettering.note, color = colors.accent)
+                if (card.bookingRecommended) PicturedText(stringResource(R.string.course_book_ahead), R.drawable.ic_ticket, color = colors.accent)
                 ExtraCost(card.cost, menuHint = true)
                 FailureText(failure)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -143,13 +147,13 @@ fun CourseDialog(
 
 /** Plain text, as nothing here can be pressed. */
 @Composable
-private fun CourseFact(@StringRes name: Int, value: String) = Row(
+private fun CourseFact(@DrawableRes icon: Int, @StringRes name: Int, value: String) = Row(
     Modifier
         .fillMaxWidth()
         .semantics(mergeDescendants = true) {},
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    Text(stringResource(name), style = Lettering.body, color = SecretTheme.colors.textSoft)
+    PicturedText(stringResource(name), icon, style = Lettering.body, tint = SecretTheme.colors.accent)
     Text(value, Modifier.weight(1f), style = Lettering.cardTitle, textAlign = TextAlign.End)
 }
 

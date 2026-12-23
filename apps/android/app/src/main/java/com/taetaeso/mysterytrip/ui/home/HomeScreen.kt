@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -13,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,11 +40,15 @@ import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.nowInSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
+import com.taetaeso.mysterytrip.ui.parts.CardLabel
+import com.taetaeso.mysterytrip.ui.parts.IconTile
 import com.taetaeso.mysterytrip.ui.parts.MainButton
-import com.taetaeso.mysterytrip.ui.parts.NumberBadge
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
+import com.taetaeso.mysterytrip.ui.parts.SectionTitle
 import com.taetaeso.mysterytrip.ui.parts.StepBar
+import com.taetaeso.mysterytrip.ui.parts.ToTopButton
 import com.taetaeso.mysterytrip.ui.parts.dayText
+import com.taetaeso.mysterytrip.ui.parts.emphasized
 import com.taetaeso.mysterytrip.ui.parts.leaveIn
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.theme.Lettering
@@ -63,34 +70,37 @@ import java.time.LocalDate
 fun HomeScreen(onStart: () -> Unit, onGoOn: (String) -> Unit, onRemember: (String) -> Unit, onBooking: () -> Unit) {
     val diary = mysteryTripApp().diary
     val code = diary.code
-    Column(
+    val scroll = rememberScrollState()
+    Box(
         Modifier
             .fillMaxSize()
             .background(SecretTheme.colors.background)
-            .verticalScroll(rememberScrollState())
-            .safeDrawingPadding()
-            .padding(horizontal = 18.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            // Around the page and not in it, so that nothing scrolls up behind the clock of the phone.
+            .safeDrawingPadding(),
     ) {
-        LanguageSwitch(Modifier.align(Alignment.End))
-        Welcome()
-        if (code == null) {
-            MainButton(
-                stringResource(R.string.home_start),
-                onStart,
-                Modifier.fillMaxWidth(),
-                note = stringResource(R.string.home_start_note),
-            )
-        } else {
-            GoingOn(code, diary.course?.region) { onGoOn(code) }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll)
+                .padding(horizontal = 18.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            LanguageSwitch(Modifier.align(Alignment.End))
+            Welcome()
+            if (code == null) {
+                MainButton(stringResource(R.string.home_start), onStart, Modifier.fillMaxWidth(), icon = R.drawable.ic_hat)
+            } else {
+                GoingOn(code, diary.course?.region) { onGoOn(code) }
+            }
+            Booking(onBooking)
+            if (diary.past.isNotEmpty()) {
+                SectionTitle(stringResource(R.string.home_past), R.drawable.ic_calendar)
+                PastJourneys(diary.past, onRemember)
+            }
+            SectionTitle(stringResource(R.string.home_how), R.drawable.ic_quiz)
+            HowItWorks()
         }
-        Booking(onBooking)
-        if (diary.past.isNotEmpty()) {
-            Section(stringResource(R.string.home_past))
-            PastJourneys(diary.past, onRemember)
-        }
-        Section(stringResource(R.string.home_how))
-        HowItWorks()
+        ToTopButton(scroll)
     }
 }
 
@@ -139,7 +149,7 @@ private fun GoingOn(code: String, region: String?, onGoOn: () -> Unit) {
         }
     }
     PlainCard {
-        Text(stringResource(R.string.home_going_on), style = Lettering.chip, color = colors.accent)
+        CardLabel(stringResource(R.string.home_going_on), R.drawable.ic_go)
         if (region != null) Text(tripTo(region), style = Lettering.button)
         Text(progress(trip), style = Lettering.note, color = colors.textSoft)
         trip.let {
@@ -180,12 +190,17 @@ private fun Booking(onOpen: () -> Unit) {
         contentColor = colors.text,
         border = BorderStroke(1.dp, colors.line),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconTile(R.drawable.ic_ticket)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.home_booking), style = Lettering.cardTitle)
-                Text(stringResource(R.string.home_booking_note), style = Lettering.note, color = colors.textSoft)
+                Text(stringResource(R.string.home_booking_note).emphasized(), style = Lettering.note, color = colors.textSoft)
             }
-            Text(stringResource(R.string.home_booking_open), style = Lettering.chip, color = colors.accent)
+            Icon(painterResource(R.drawable.ic_next), stringResource(R.string.home_booking_open), Modifier.size(20.dp), tint = colors.accent)
         }
     }
 }
@@ -196,29 +211,23 @@ internal fun tripTo(region: String): String =
 
 @Composable
 private fun HowItWorks() {
-    val steps = listOf(R.string.home_how_1, R.string.home_how_2, R.string.home_how_3, R.string.home_how_4, R.string.home_how_5)
+    val steps = listOf(
+        R.drawable.ic_pencil to R.string.home_how_1,
+        R.drawable.ic_hat to R.string.home_how_2,
+        R.drawable.ic_tag to R.string.home_how_3,
+        R.drawable.ic_flag to R.string.home_how_4,
+        R.drawable.ic_bell to R.string.home_how_5,
+    )
     PlainCard {
-        steps.forEachIndexed { index, step ->
+        steps.forEach { (icon, step) ->
             Row(
                 Modifier.padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                NumberBadge(index + 1)
-                Text(stringResource(step), Modifier.weight(1f), style = Lettering.body)
+                IconTile(icon)
+                Text(stringResource(step).emphasized(), Modifier.weight(1f), style = Lettering.body)
             }
         }
     }
-}
-
-@Composable
-private fun Section(text: String) {
-    Text(
-        text,
-        Modifier
-            .padding(top = 10.dp)
-            .semantics { heading() },
-        style = Lettering.cardTitle,
-        color = SecretTheme.colors.text,
-    )
 }

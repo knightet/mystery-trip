@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.taetaeso.mysterytrip.R
+import com.taetaeso.mysterytrip.ui.trip.icon
 import com.taetaeso.mysterytrip.ui.trip.name
 import kotlin.math.roundToInt
 
@@ -56,7 +57,9 @@ val Cue.icon: Int
         }
         is Cue.WalkToStop -> R.drawable.ic_walk
         is Cue.Finish -> R.drawable.ic_flag
-        is Cue.Board, is Cue.Ride, is Cue.GetOff -> R.drawable.ic_ride
+        is Cue.Board -> ride.mode.icon
+        is Cue.Ride -> ride.mode.icon
+        is Cue.GetOff -> ride.mode.icon
     }
 
 /** Beside what comes after. Null when the words are only more about the same thing. */
@@ -64,7 +67,7 @@ val Cue.icon: Int
 val Cue.nextIcon: Int?
     get() = when (this) {
         is Cue.Turn -> side.icon.takeIf { near == Near.LATER }
-        is Cue.WalkToStop -> R.drawable.ic_ride
+        is Cue.WalkToStop -> ride.mode.icon
         else -> null
     }
 

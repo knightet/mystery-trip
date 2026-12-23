@@ -3,10 +3,8 @@ package com.taetaeso.mysterytrip.ui.returning
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,8 +22,11 @@ import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
+import com.taetaeso.mysterytrip.ui.parts.AskDialog
+import com.taetaeso.mysterytrip.ui.parts.CardLabel
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.ui.parts.Note
 import com.taetaeso.mysterytrip.ui.parts.OnRail
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
@@ -33,12 +34,12 @@ import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.StageText
 import com.taetaeso.mysterytrip.ui.parts.WaitingScreen
 import com.taetaeso.mysterytrip.ui.parts.isPast
+import com.taetaeso.mysterytrip.ui.parts.rideIcon
 import com.taetaeso.mysterytrip.ui.start.BaseField
 import com.taetaeso.mysterytrip.ui.start.BasePicker
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import com.taetaeso.mysterytrip.ui.trip.BookAhead
-import com.taetaeso.mysterytrip.ui.trip.Note
 import com.taetaeso.mysterytrip.ui.trip.RideText
 import com.taetaeso.mysterytrip.ui.trip.RouteDetails
 import com.taetaeso.mysterytrip.ui.trip.changeText
@@ -93,10 +94,10 @@ private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard
         PlainCard {
             val planned = trip.earlierLeave
             val ride = trip.ridesHome.firstOrNull()
+            CardLabel(stringResource(R.string.return_leave_when), R.drawable.ic_clock)
             if (planned == null || ride == null) {
                 Fact(stringResource(R.string.return_leave_by), trip.leaveLastPlaceBy.inSeoul())
             } else {
-                Text(stringResource(R.string.return_leave_when), style = Lettering.chip, color = SecretTheme.colors.accent)
                 Fact(stringResource(R.string.return_leave_planned, ride.departAt.inSeoul()), planned.inSeoul())
                 Fact(stringResource(R.string.return_leave_last), trip.leaveLastPlaceBy.inSeoul())
             }
@@ -107,9 +108,9 @@ private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard
             }
         }
         PlainCard {
-            Text(stringResource(R.string.return_way), style = Lettering.chip, color = SecretTheme.colors.accent)
+            CardLabel(stringResource(R.string.return_way), R.drawable.ic_home)
             trip.ridesHome.forEachIndexed { index, ride ->
-                OnRail(R.drawable.ic_ride, last = false) {
+                OnRail(rideIcon(ride.mode), last = false) {
                     changeText(trip.ridesHome.getOrNull(index - 1), ride)?.let { Note(it) }
                     RideText(ride)
                     if (!ride.departAt.isPast()) BookAhead(ride)
@@ -121,20 +122,16 @@ private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard
     }
 
     if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.return_ask_title), style = Lettering.button) },
-            text = { Text(stringResource(R.string.return_ask_text, left), style = Lettering.body) },
-            confirmButton = {
-                TextButton({
-                    asking = false
-                    model.finish()
-                }) { Text(stringResource(R.string.return_next), style = Lettering.cardTitle) }
-            },
-            dismissButton = {
-                TextButton({ asking = false }) { Text(stringResource(R.string.cancel), style = Lettering.cardTitle) }
-            },
-        )
+        AskDialog(
+            stringResource(R.string.return_ask_title),
+            stringResource(R.string.return_ask_text, left),
+            yes = stringResource(R.string.return_next),
+            no = stringResource(R.string.cancel),
+            onNo = { asking = false },
+        ) {
+            asking = false
+            model.finish()
+        }
     }
 }
 

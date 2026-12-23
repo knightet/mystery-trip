@@ -56,12 +56,13 @@ import com.taetaeso.mysterytrip.ui.map.showsPlaces
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.FrameButtons
 import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.ui.parts.Note
+import com.taetaeso.mysterytrip.ui.parts.PicturedText
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.duration
 import com.taetaeso.mysterytrip.ui.parts.terminal
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
-import com.taetaeso.mysterytrip.ui.trip.Note
 import com.taetaeso.mysterytrip.ui.trip.TripViewModel
 import com.taetaeso.mysterytrip.ui.trip.icon
 import com.taetaeso.mysterytrip.ui.trip.name
@@ -142,7 +143,7 @@ fun GuideScreen(model: TripViewModel, trip: TripPublic, guide: Guide) {
         val failure = model.failure ?: if (guide.goal == Goal.PLACE) model.wayFailure else model.departureFailure
         Column(Modifier.padding(horizontal = 18.dp)) {
             FailureText(failure)
-            Text(stringResource(R.string.guide_note), style = Lettering.note, color = SecretTheme.colors.textSoft)
+            PicturedText(stringResource(R.string.guide_note), R.drawable.ic_lock)
         }
         FrameButtons {
             val idle = model.work == TripViewModel.Work.NONE

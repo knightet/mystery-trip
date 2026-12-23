@@ -4,7 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,10 +14,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taetaeso.mysterytrip.R
@@ -25,9 +25,11 @@ import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.CoursesViewModel.Work
 import com.taetaeso.mysterytrip.ui.parts.FailureText
+import com.taetaeso.mysterytrip.ui.parts.Note
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
+import com.taetaeso.mysterytrip.ui.start.icon
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import kotlinx.coroutines.launch
@@ -63,11 +65,12 @@ private fun HatChoice(model: CoursesViewModel, offer: GenerateResponse, catalog:
                 { model.redraw(lang) },
                 Modifier.weight(1f),
                 enabled = model.redrawsLeft > 0 && model.work == Work.NONE && !table.busy,
+                icon = R.drawable.ic_redraw,
             )
         },
     ) {
         RevealModeLine(offer.revealMode, catalog)
-        if (offer.fallback) Notice(stringResource(R.string.courses_fallback))
+        if (offer.fallback) Note(stringResource(R.string.courses_fallback), warning = true)
         if (model.shown == null) FailureText(model.failure)
 
         if (redrawing) {
@@ -120,11 +123,14 @@ private fun RevealModeLine(mode: RevealMode, catalog: Catalog) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (name != null) {
             Surface(shape = CircleShape, color = colors.accentSoft, contentColor = colors.accent) {
-                Text(
-                    if (screenLanguage() == "en") name.nameEn else name.nameKo,
+                Row(
                     Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    style = Lettering.chip,
-                )
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(mode.icon), null, Modifier.size(16.dp))
+                    Text(if (screenLanguage() == "en") name.nameEn else name.nameKo, style = Lettering.chip)
+                }
             }
         }
         Text(stringResource(mode.whatIsShown()), style = Lettering.note, color = colors.textSoft)
@@ -136,14 +142,4 @@ private fun RevealMode.whatIsShown() = when (this) {
     RevealMode.FULL -> R.string.courses_full
     RevealMode.PARTIAL -> R.string.courses_partial
     RevealMode.RANDOM -> R.string.courses_random
-}
-
-@Composable
-private fun Notice(text: String) {
-    Text(
-        text,
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = Lettering.note,
-        color = SecretTheme.colors.warning,
-    )
 }

@@ -76,6 +76,11 @@ class MapSize(start: Float, val closes: Boolean, private val density: Float) {
 
     suspend fun settle() = glide(rest(finger))
 
+    /** Brings back a map that was put away, or was about to be. */
+    suspend fun reopen() {
+        if (height < SMALLEST) glide(SMALLEST)
+    }
+
     suspend fun switch() = glide(if (closed || large) SMALLEST else tallest)
 
     private suspend fun glide(to: Float) {

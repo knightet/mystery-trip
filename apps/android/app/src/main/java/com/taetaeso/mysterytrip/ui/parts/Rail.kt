@@ -72,5 +72,5 @@ fun OnRail(
 @Composable
 fun StageText(title: String, note: String?) = Column {
     Text(title, style = Lettering.cardTitle)
-    if (note != null) Text(note, style = Lettering.note, color = SecretTheme.colors.textSoft)
+    if (note != null) Text(note.emphasized(), style = Lettering.note, color = SecretTheme.colors.textSoft)
 }

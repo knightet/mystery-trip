@@ -6,8 +6,11 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,13 +23,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.ServerTime
 import com.taetaeso.mysterytrip.data.model.inSeoul
+import com.taetaeso.mysterytrip.ui.parts.IconTile
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
+import com.taetaeso.mysterytrip.ui.parts.emphasized
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 
@@ -56,7 +63,7 @@ fun NotificationsOffCard() {
         onPauseOrDispose {}
     }
     if (on) return
-    TurnOnCard(stringResource(R.string.alert_off)) {
+    TurnOnCard(stringResource(R.string.alert_off), R.drawable.ic_bell) {
         context.startActivity(
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
         )
@@ -65,10 +72,11 @@ fun NotificationsOffCard() {
 
 /** Says what the traveller misses while something is switched off. */
 @Composable
-fun TurnOnCard(text: String, onTurnOn: () -> Unit) {
+fun TurnOnCard(text: String, @DrawableRes icon: Int, onTurnOn: () -> Unit) {
     PlainCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f), style = Lettering.note, color = SecretTheme.colors.textSoft)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon)
+            Text(text.emphasized(), Modifier.weight(1f), style = Lettering.note, color = SecretTheme.colors.textSoft)
             TextButton(onTurnOn) { Text(stringResource(R.string.turn_on), style = Lettering.cardTitle) }
         }
     }
@@ -79,8 +87,9 @@ fun TurnOnCard(text: String, onTurnOn: () -> Unit) {
 fun TimeToGoDialog(leaveBy: ServerTime, onLater: () -> Unit, onWayHome: () -> Unit) {
     AlertDialog(
         onDismissRequest = onLater,
+        icon = { Icon(painterResource(R.drawable.ic_clock), null, tint = SecretTheme.colors.accent) },
         title = { Text(stringResource(R.string.last_ride_now), style = Lettering.button) },
-        text = { Text(stringResource(R.string.last_ride_leave_by, leaveBy.inSeoul()), style = Lettering.body) },
+        text = { Text(stringResource(R.string.last_ride_leave_by, leaveBy.inSeoul()).emphasized(), style = Lettering.body) },
         confirmButton = { TextButton(onWayHome) { Text(stringResource(R.string.alert_way_home), style = Lettering.cardTitle) } },
         dismissButton = { TextButton(onLater) { Text(stringResource(R.string.alert_later), style = Lettering.cardTitle) } },
     )

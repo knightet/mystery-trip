@@ -3,7 +3,6 @@ package com.taetaeso.mysterytrip.ui.trip
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -13,11 +12,14 @@ import com.taetaeso.mysterytrip.data.model.Ride
 import com.taetaeso.mysterytrip.data.model.Seoul
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.inSeoul
+import com.taetaeso.mysterytrip.ui.parts.CardLabel
+import com.taetaeso.mysterytrip.ui.parts.Note
+import com.taetaeso.mysterytrip.ui.parts.PicturedText
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.dayText
 import com.taetaeso.mysterytrip.ui.parts.isPast
-import com.taetaeso.mysterytrip.ui.theme.Lettering
+import com.taetaeso.mysterytrip.ui.parts.rideIcon
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 
 /** A ticket to see to before the day, and whether it is for the way there or back. */
@@ -34,10 +36,10 @@ fun TicketsCard(trip: TripPublic) {
     val left = trip.tickets.filterNot { it.ride.departAt.isPast() }
     if (left.isEmpty()) return
     PlainCard {
-        Text(stringResource(R.string.tickets_title), style = Lettering.chip, color = SecretTheme.colors.accent)
+        CardLabel(stringResource(R.string.tickets_title), R.drawable.ic_ticket)
         left.forEachIndexed { index, (ride, way) ->
             if (index > 0) HorizontalDivider(color = SecretTheme.colors.line)
-            Text(stringResource(way), style = Lettering.note, color = SecretTheme.colors.textSoft)
+            PicturedText(stringResource(way), rideIcon(ride.mode))
             RideText(ride)
             BookAhead(ride)
         }
@@ -52,7 +54,7 @@ fun BookAhead(ride: Ride) {
     if (sites.isEmpty()) Note(stringResource(R.string.book_ahead_counter))
     sites.forEach { site ->
         // A phone without a browser has nowhere to open it. Then the name is still there to look up.
-        SideButton(site.siteName, { runCatching { browser.openUri(site.url) } }, Modifier.fillMaxWidth())
+        SideButton(site.siteName, { runCatching { browser.openUri(site.url) } }, Modifier.fillMaxWidth(), icon = R.drawable.ic_out)
         if (site.prefilled) {
             Note(stringResource(R.string.book_ahead_filled))
         } else if (site.fromStation != null && site.toStation != null) {
