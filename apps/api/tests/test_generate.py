@@ -224,12 +224,15 @@ def test_example_course_closed_that_day_is_not_used(client, repo):
     client.deps.examples = FakeExampleRepo([example("EX-X", bad)])
     client.deps.pipeline = lambda req, tools: PlanResult(ok=False, plans=good_plans(repo)[:2], attempts=3)
     r = client.post("/api/v1/courses/generate", json=body())
-    assert r.status_code == 422
-    assert r.json()["code"] == "NO_COURSE"
+    # 문 닫은 예시 코스 대신 규칙 조합기 코스로 채운다
+    assert r.status_code == 200 and r.json()["fallback"] is False
+    assert "소제동 코스" not in [c["title"] for c in r.json()["cards"]]
+    row = client.deps.store.rows[r.json()["generation_id"]]
+    assert all(c["passed"] for c in row["checks"])
 
 
 def test_no_course_error_shape_and_record(client, registry):
-    r = client.post("/api/v1/courses/generate", json=body())
+    r = client.post("/api/v1/courses/generate", json=body(start="13:00", end="14:30"))  # 될 수 없는 일정
     assert r.status_code == 422
     err = r.json()
     assert err["code"] == "NO_COURSE" and err["message_ko"] and err["message_en"]
@@ -271,10 +274,9 @@ def test_timeout_is_filled_with_ready_courses(client, repo):
     assert row["fallback"] is True and all(c["passed"] for c in row["checks"])
 
 
-@pytest.mark.parametrize(("reason", "status"), [("LLM_UNAVAILABLE", 200), ("TIMEOUT", 200), ("NO_PASS", 422)])
-def test_silent_ai_is_filled_with_ready_courses(client, monkeypatch, reason, status):
-    """AI가 답하지 않아 제한 시간보다 일찍 멈춰도, 바꿔 볼 지역이 없으면 준비된 코스를 준다.
-    조건이 빡빡해서 못 만든 것(NO_PASS)은 전처럼 NO_COURSE다."""
+@pytest.mark.parametrize("reason", ["LLM_UNAVAILABLE", "TIMEOUT", "NO_PASS"])
+def test_silent_ai_is_filled_with_ready_courses(client, monkeypatch, reason):
+    """AI가 답하지 않거나 통과하는 코스를 못 만들어도, 바꿔 볼 지역이 없으면 준비된 코스를 준다 (12/23)."""
     import sys
     import types
     from types import SimpleNamespace
@@ -293,10 +295,9 @@ def test_silent_ai_is_filled_with_ready_courses(client, monkeypatch, reason, sta
     monkeypatch.setitem(sys.modules, fake.__name__, fake)
     client.deps.pipeline, client.deps.pipeline_name = generate_courses, "agent"
     r = client.post("/api/v1/courses/generate", json=body())
-    assert r.status_code == status, r.text
-    if status == 200:  # 조건에 맞춘 코스라 '예시 코스' 안내는 없다. 기록에는 남는다
-        assert r.json()["fallback"] is False
-        assert client.deps.store.rows[r.json()["generation_id"]]["fallback"] is True
+    assert r.status_code == 200, r.text  # 조건에 맞춘 코스라 '예시 코스' 안내는 없다. 기록에는 남는다
+    assert r.json()["fallback"] is False
+    assert client.deps.store.rows[r.json()["generation_id"]]["fallback"] is True
 
 
 def test_ai_gets_the_real_ride_times(client, repo, monkeypatch):
@@ -322,14 +323,16 @@ def test_ai_gets_the_real_ride_times(client, repo, monkeypatch):
     assert seen["pool"]
 
 
-def test_timeout_with_nothing_ready_is_an_error(client, registry, monkeypatch):
+def test_timeout_with_nothing_ready_asks_to_change_conditions(client, registry, monkeypatch):
+    """준비된 코스까지 다 찾아본 뒤라 다시 눌러도 같다. '잠시 뒤 다시'가 아니라 조건을 바꾸라고 한다."""
     monkeypatch.setattr("app.services.stub_planner.stub_generate_courses",
                         lambda request, tools: PlanResult(ok=False, plans=[], attempts=1))
+    monkeypatch.setattr("app.services.stub_planner.wide_courses", lambda request, tools, need: [])
     client.deps.pipeline = slow
     client.deps.timeout_sec = 0.05
     r = client.post("/api/v1/courses/generate", json=body())
-    assert r.status_code == 504
-    assert r.json()["code"] == "GENERATION_TIMEOUT"
+    assert (r.status_code, r.json()["code"]) == (422, "NO_COURSE")
+    assert "시간" in r.json()["message_ko"] and "바꿔" in r.json()["message_ko"]
     assert component_validator(registry, "Error").is_valid(r.json())
 
 
@@ -517,7 +520,7 @@ def test_demo_region_does_not_move_to_other_region(client, repo):
 
     client.deps.pipeline = nothing
     r = client.post("/api/v1/courses/generate", json=body())
-    assert r.status_code == 422 and r.json()["code"] == "NO_COURSE"
+    assert r.status_code == 200 and {c["region"] for c in r.json()["cards"]} == {"대전"}  # 준비된 코스
     assert tried == ["대전"]
 
 
@@ -828,3 +831,52 @@ def test_ai_still_has_time_to_write_the_titles(client, monkeypatch):
     calls = (1 + r["copy_max_retries"]) * (1 + r["llm_transport_retries"])
     left = seen["deadline"] - r["ai_wait_sec"] - r["copy_deadline_margin_sec"]  # 늦게 골라도
     assert left / calls >= r["copy_min_call_sec"]
+
+
+# ---------------------------------------------------------------- 짧은 일정: 막히면 다음 단계로 (12/23)
+@pytest.mark.parametrize("intensity", ["RELAXED", "NORMAL", "HARD"])
+@pytest.mark.parametrize("start,end", [("09:30", "14:00"), ("13:00", "18:00"), ("10:00", "17:00"),
+                                       ("09:30", "19:00")])
+def test_every_intensity_and_length_gets_three_courses(client, intensity, start, end):
+    """어느 강도·시간이든 서로 다른 코스 3개가 나온다. AI가 아무것도 못 줘도 그렇다."""
+    sent = {**body(start=start, end=end), "intensity": intensity}
+    r = client.post("/api/v1/courses/generate", json=sent)
+    assert r.status_code == 200, r.text
+    row = client.deps.store.rows[r.json()["generation_id"]]
+    assert all(c["passed"] for c in row["checks"])
+    assert len({frozenset(s["place_id"] for s in p["stops"]) for p in row["plans"]}) == 3
+    asked = {"RELAXED": 3, "NORMAL": 4, "HARD": 5}[intensity]
+    for card, p in zip(r.json()["cards"], row["plans"], strict=True):
+        assert (len(p["stops"]) < asked) == ("FEWER_STOPS" in card["risk_flags"])  # 줄였으면 알린다
+
+
+def test_short_trip_does_not_wait_for_the_ai(client):
+    """장소를 줄여야 되는 일정은 찾아 둔 코스를 바로 쓰고, 되는 코스가 없으면 바로 알린다."""
+    def ai(request, tools):
+        raise AssertionError("AI를 부르지 않는다")
+
+    client.deps.pipeline = ai
+    sent = {**body(start="13:00", end="18:00"), "intensity": "HARD"}
+    r = client.post("/api/v1/courses/generate", json=sent)
+    assert r.status_code == 200, r.text
+    r = client.post("/api/v1/courses/generate", json=body(start="13:00", end="14:30"))
+    assert (r.status_code, r.json()["code"]) == (422, "NO_COURSE")
+
+
+def test_wide_courses_keeps_the_rules(repo):
+    """넓게 찾아도 식당 1곳, 머무는 시간은 강도 범위까지만 줄이고, 앞의 코스들은 절반 넘게 겹치지 않는다."""
+    from app.services import stub_planner as sp
+
+    req = GenerateRequest(**{**body(start="13:00", end="18:00")})
+    tools = build_tools(repo, req, region="대전", travel=walk)
+    by_id = {c.place_id: c for c in tools.list_candidates(req)}
+    plans = sp.wide_courses(req, tools)
+    assert len(plans) >= 3
+    for p in plans:
+        assert tools.validate_plan(p).passed
+        stops = [by_id[s.place_id] for s in p.stops]
+        assert sum(sp.FOOD in c.categories for c in stops) == 1
+        assert all(s.stay_min == min(c.stay_min, 75) for s, c in zip(p.stops, stops, strict=True))
+    tops = [{s.place_id for s in p.stops} for p in plans[:3]]
+    assert all(len(a & b) <= 1 for i, a in enumerate(tops) for b in tops[i + 1:])
+    assert [p.stops for p in sp.wide_courses(req, tools)] == [p.stops for p in plans]  # 같은 seed면 같다

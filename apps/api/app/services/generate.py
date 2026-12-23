@@ -39,7 +39,7 @@ from app import config
 from app.candidates import FOOD, NoRegionAvailable, card_regions, region_order
 from app.clock import KST
 from app.errors import ApiError
-from app.reachability import Reach, judge, stretch
+from app.reachability import Reach, judge, levels, stretch
 from app.repo.examples import ExampleRepo
 from app.services.ahead import ContentAhead
 from app.services.cards import serialize_card
@@ -54,6 +54,8 @@ log = logging.getLogger(__name__)
 Pipeline = Callable[[GenerateRequest, CourseTools], PlanResult]
 CARD_COUNT = 3  # 계약 GenerateResponse.cards minItems = maxItems = 3
 SPARE_REGIONS = 2  # 모자 지역이 안 될 때 바꿔 볼 지역 수. 더 찾아도 AI를 기다리는 시간 안에 다 못 해 본다
+WIDE_REGIONS = 8  # 코스가 모자랄 때 넓게 찾아볼 지역 수와 시간(초). 작업량 상한이라 규칙 값이 아니다
+WIDE_SEC = 6.0
 
 
 # ---------------------------------------------------------------- generations 기록
@@ -207,7 +209,8 @@ def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list
     모자마다 지역이 달라서 한 지역에 하나면 된다. 모자와 바꿔 볼 지역만큼 찾으면 멈춘다.
     모자보다 적으면 시간이 모자란다고 어림해서 뺀 지역도 규칙 조합기로 확인해 되는 곳을 더한다
     (12/23: 서울 09:30~19:00에 부여·영동·청주가 되는데도 제천만 셋 나왔다).
-    그래도 적으면 모자를 둘 넘게 맡는 첫 자리에 코스가 많은 지역을 둔다. 하나도 없으면 판정만 통과한 지역."""
+    그래도 적으면 모자를 둘 넘게 맡는 첫 자리에 코스가 많은 지역을 둔다.
+    모자를 다 채울 코스가 없으면 _look_harder가 단계를 낮춰 가며 더 찾는다. 그래도 없으면 비어 있다."""
     from app.services.stub_planner import stub_generate_courses
 
     passed: dict[str, Reach] = {}
@@ -238,11 +241,51 @@ def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list
             confirm(region, reach, tools)
             if len(out.reach) >= CARD_COUNT:
                 break
+    if sum(len(p) for p in out.ready.values()) < CARD_COUNT:
+        _look_harder(request, {**{r: (x, None) for r, x in passed.items()}, **tight}, out, snap, deps)
     if len(out.reach) < CARD_COUNT:  # 같은 수면 앞 순서 그대로
         out.reach = {r: out.reach[r] for r in sorted(out.reach, key=lambda r: -len(out.ready[r]))}
-    if not out.reach:
-        out.reach = passed
     return out
+
+
+def _look_harder(request: GenerateRequest, regions: dict, out: Options, snap, deps: GenerateDeps) -> None:
+    """모자 3개를 채울 코스가 모자랄 때 (짧은 일정): 단계마다 넓게 찾고, 안 되면 다음 단계로 넘어간다.
+
+    고른 강도 → 장소를 하나씩 줄인 강도. 되는 코스가 가장 많은 강도를 쓰고, 3개를 채우면 멈춘다.
+    장소를 줄였거나 평소 방법으로 하나도 안 나온 지역은 AI도 되는 코스를 거의 못 찾으므로, 기다리지
+    않고(tight) 찾아 둔 코스를 바로 쓴다."""
+    from app.services.stub_planner import wide_courses
+
+    # 차를 타지 않는 지역, 현지 시간이 긴 지역부터
+    order = sorted(regions, key=lambda r: -(regions[r][0].local_min or 24 * 60))
+    started = time.monotonic()
+    for region in order[:WIDE_REGIONS]:
+        reach, tools = regions[region]
+        had = region in out.ready
+        tools = tools or build_tools(snap, request, region=region, travel=deps.travel)
+
+        def search(code: str, tools: CourseTools = tools) -> list[PlanDraft]:
+            fitted = request.model_copy(update={"intensity": code})
+            return wide_courses(fitted, replace(tools, request=fitted), CARD_COUNT)
+
+        *heavier, lightest = levels(reach.intensity)
+        light = search(lightest["code"])
+        if not light:  # 가장 가벼운 강도도 안 되면 장소가 더 많은 강도는 볼 것도 없다
+            heavier = []
+        for row in [*heavier, lightest]:
+            have = out.ready.get(region, [])
+            if len(have) >= CARD_COUNT or time.monotonic() - started > WIDE_SEC:
+                break
+            found = light if row is lightest else search(row["code"])
+            if len(found) > len(have):
+                same = row["code"] == reach.intensity
+                out.reach[region] = replace(reach, intensity=row["code"],
+                                            grade=reach.grade if same else "HARD",
+                                            tight=reach.tight or not (had and same),
+                                            fewer_stops=row["code"] != request.intensity)
+                out.ready[region] = found
+        if sum(len(p) for p in out.ready.values()) >= CARD_COUNT or time.monotonic() - started > WIDE_SEC:
+            return
 
 
 def _prepare(deps: GenerateDeps, gid: str, request: GenerateRequest, plans: list, places: dict) -> None:
@@ -352,7 +395,6 @@ class _Attempt:
     glog: Any = None
     ok: bool = False
     timed_out: bool = False
-    ai_down: bool = False  # AI가 답하지 않았거나 시간이 모자라 멈췄다 (조건이 빡빡한 것과 구분)
     short: str = ""
     sample: bool = False  # 예시 코스가 들어갔다 (응답 fallback). 규칙 조합기 코스는 조건에 맞춘 것이라 아니다
 
@@ -427,7 +469,6 @@ def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str,
     # AI가 고른 코스가 아닌 것이 들어갔는지는 generations.fallback에 남긴다
     out.fallback = any(t.get("kind") == "ready" and t.get("passed")
                        for t in getattr(out.glog, "trace", None) or [])
-    out.ai_down = getattr(out.glog, "reason", None) in ("LLM_UNAVAILABLE", "TIMEOUT")
     got: set = set()  # 지역이 다르면 장소도 달라서 묶음끼리 겹칠 일은 없다
     _pick(tools, result.plans, out.picked, got, limit=need)
     if len(out.picked) < need:
@@ -486,7 +527,7 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     # 시간이 빠듯한 지역은 되는 코스가 몇 개 없어 AI가 거의 못 찾는다. 기다리지 않고 찾아 둔 코스를 쓴다
     pending = [g for g in want if not reach[g].tight]
     sample = False
-    attempts, fallback, short, timed_out, ai_down = 1, False, "", False, False
+    attempts, fallback, short, timed_out = 1, False, "", False
     while pending:
         spent = time.monotonic() - t0
         if spent >= ai_wait:
@@ -523,34 +564,29 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
                 retry.append(g)
             else:
                 failed = True
-                ai_down = ai_down or o.ai_down
-        if failed:  # 한 묶음이라도 끝내 못 채우면 응답은 NO_COURSE라 더 해 볼 필요가 없다
+        if failed:  # AI로 더 해 볼 지역이 없다. 못 채운 모자는 아래에서 준비된 코스로 채운다
             break
         pending = retry
-    # 오류 화면 대신 준비된 코스를 준다. 대전 밖 출발은 갈 수 있는 지역이 적어 바꿔 볼 지역이 모자랄 때도.
-    # 다른 모자는 채웠는데 한 지역만 못 채웠을 때도 (일정이 짧아 갈 수 있는 지역이 3곳뿐이면 바꿀 지역이 없다)
-    tight = any(reach[g].tight for g in want)
-    if timed_out or ai_down or done or tight or not _round_trip_from_hub(request):
-        for g in want:
-            if g in done:
-                continue
-            used = [p for picked, _ in done.values() for p, _ in picked]
-            # 그 지역도 남은 지역도 안 되면 이미 채운 지역에서 다른 코스를 고른다 (지역은 겹친다)
-            again = list(dict.fromkeys(t.region for _, t in done.values()))
-            o = _without_ai(deps, request, snap, [current[g], *spare, *again], want[g], options, used)
-            if o is None:
-                break
-            if o.region in spare:
-                spare.remove(o.region)
-            done[g] = (o.picked, o.tools)
-            fallback, sample = True, sample or o.sample
-            why = "시간이 빠듯한 지역이라" if reach[o.region].tight else (
-                f"{ai_wait}s 안에 AI 코스를 못 받아" if timed_out else "AI가 코스를 못 채워")
-            log.warning("%s: %s 준비된 코스로 채움", o.region, why)
+    # AI가 못 채운 모자는 까닭과 상관없이 준비된 코스로 채운다 (오류 화면은 되는 코스가 정말 없을 때만)
+    for g in want:
+        if g in done:
+            continue
+        used = [p for picked, _ in done.values() for p, _ in picked]
+        # 그 지역도 남은 지역도 안 되면 이미 채운 지역에서 다른 코스를 고른다 (지역은 겹친다)
+        again = list(dict.fromkeys(t.region for _, t in done.values()))
+        o = _without_ai(deps, request, snap, [current[g], *spare, *again], want[g], options, used)
+        if o is None:
+            break
+        if o.region in spare:
+            spare.remove(o.region)
+        done[g] = (o.picked, o.tools)
+        fallback, sample = True, sample or o.sample
+        why = "시간이 빠듯한 지역이라" if reach[o.region].tight else (
+            f"{ai_wait}s 안에 AI 코스를 못 받아" if timed_out else "AI가 코스를 못 채워")
+        log.warning("%s: %s 준비된 코스로 채움", o.region, why)
     row["region"] = ",".join(dict.fromkeys(t.region for _, t in done.values())) or regions[0]
-    if timed_out and not done:
-        row.update(attempts=attempts, fallback=fallback)
-        raise fail("GENERATION_TIMEOUT", f"{timeout}s", sec=int(timeout))
+    # AI가 늦었어도 여기까지 왔으면 준비된 코스도 다 찾아본 뒤다. 다시 눌러도 같으니
+    # 시간 초과가 아니라 조건을 바꾸라고 안내한다
     if len(done) < len(want):
         plans = [p for picked, _ in done.values() for p, _ in picked]
         checks = [c for picked, _ in done.values() for _, c in picked]

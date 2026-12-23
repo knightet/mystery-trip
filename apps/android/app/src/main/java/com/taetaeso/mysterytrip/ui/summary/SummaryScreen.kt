@@ -87,7 +87,7 @@ private fun Memories(summary: TripSummary, ways: Map<Int, StepRoute>, kept: Past
                         style = Lettering.body,
                         color = colors.textSoft,
                     )
-                    Text(course.perPerson(), style = Lettering.cardTitle)
+                    Text(course.perPerson(R.string.per_person), style = Lettering.cardTitle)
                 }
                 ExtraCost(course.cost)
             }

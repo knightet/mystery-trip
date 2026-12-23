@@ -5,6 +5,7 @@
 - 판정 함수는 임소영 님 app.agent.photo.judge_photo (A6-1).
   없으면 PHOTO_JUDGE_UNAVAILABLE(502)로 건너뛰기 안내.
   rules.json photo_judge_timeout_sec 안에 안 끝나거나 오류면 PHOTO_JUDGE_FAILED(502)로 건너뛰기 안내.
+  AI가 애매하다고 하면 코드는 같고 문구만 '다시 찍어 주세요' (미션은 열린 채라 다시 보낼 수 있다).
 - 받는 형식: jpg·png, 5MB 이하 (계약 openapi.yaml MissionMultipartRequest.photo 설명).
 """
 
@@ -111,7 +112,12 @@ def judge(fn: JudgeFn | None, photo: Photo, question: str, lang: str = "ko",
     pool = ThreadPoolExecutor(max_workers=1)
     try:
         fut = pool.submit(fn, photo.data, photo.content_type, question, lang)
-        return _passed(fut.result(timeout=timeout))
+        result = fut.result(timeout=timeout)
+        if getattr(result, "kind", None) == "unclear":  # LLMError. 어둡거나 흐린 사진 → 다시 찍기 안내
+            raise ApiError("PHOTO_JUDGE_FAILED", "unclear", say="PHOTO_UNCLEAR")
+        return _passed(result)
+    except ApiError:
+        raise
     except FutureTimeout as e:
         raise ApiError("PHOTO_JUDGE_FAILED", f"{timeout}초 넘음") from e
     except Exception as e:  # 오류 메시지에 사진 내용이 섞일 수 있어 종류만 남긴다
