@@ -458,6 +458,7 @@ def typed(daejeon):
     b = daejeon[0]
     return [
         _named(b, "영동향교"),
+        _named(b, "황간향교"),
         _named(b, "월영산 출렁다리", "액티비티"),
         _named(b, "카페 벨리", "맛집·카페"),
         _named(b, "온천칼국수 (봉명동)", "맛집·카페"),
@@ -479,7 +480,7 @@ def test_hidden_modes_never_send_names(typed, daejeon, d1_plans, mode):
 
 def test_types_per_mode(typed):
     partial = [s.get("type") for s in _rows(typed, "PARTIAL")[0]["stops"]]
-    assert partial == ["향교", None, "카페", "식당", "먹을 곳"]  # 드문 시설(출렁다리)은 카테고리만
+    assert partial == ["향교", "향교", None, "카페", "식당", "먹을 곳"]  # 드문 시설(출렁다리)은 카테고리만
     full = _rows(typed, "FULL")[0]["stops"]
     assert [s["name"] for s in full] == [c.name for c in typed]
     assert [s.get("type") for s in full] == partial
@@ -514,6 +515,46 @@ def test_title_form_depends_on_seed_and_region(typed, lang):
     assert {form(s) for s in range(40)} == set(forms)
     assert len({form(1, region=r) for r in ("대전", "공주", "부여", "청주", "세종", "영동")}) > 1
     assert form(1, "RANDOM") is None
+
+
+def test_only_one_of_its_kind_is_not_told_in_partial(daejeon):
+    """지역이 보이면 '남원 + 미술관'만으로 어디인지 안다. 하나뿐인 시설은 종류도, 재료의 그 말도 뺀다."""
+    b = daejeon[0]
+    cands = [
+        _named(b, "가나미술관", "전시·예술", material="미술관 앞 연못 | 큰 그림"),
+        _named(b, "다라향교"), _named(b, "마바향교"),
+    ]
+    art, *schools = _rows(cands, "PARTIAL")[0]["stops"]
+    assert "type" not in art and art["tag_material"] == "큰 그림"
+    assert [s["type"] for s in schools] == ["향교", "향교"]
+    assert _rows(cands, "FULL")[0]["stops"][0]["type"] == "미술관"  # 이름이 다 보이는 카드는 그대로
+
+
+@pytest.mark.parametrize(
+    ("mode", "lang", "first", "calls"),
+    [
+        ("PARTIAL", "ko", "식사하고 미술관 보기", 2),
+        ("PARTIAL", "en", "Lunch Before the Art Museum", 2),
+        ("PARTIAL", "ko", "식사하고 향교 보기", 1),  # 향교는 두 곳이라 어디인지 모른다
+        ("PARTIAL", "en", "Sparkling Winter Lunch", 1),
+        ("FULL", "ko", "식사하고 미술관 보기", 1),
+    ],
+)
+def test_title_naming_the_only_one_is_written_again(request_normal, daejeon, mode, lang, first, calls):
+    b = daejeon[0]
+    cands = [_named(b, "가나미술관", "전시·예술"), _named(b, "다라향교"), _named(b, "마바향교"),
+             _named(b, "사아공원", "자연·풍경")]
+    stops = [PlanStop(place_id=c.place_id, stay_min=60) for c in cands]
+    plan = PlanDraft(region=REGION, title="x", stops=stops)
+    ok = "그림 보고 한 끼" if lang == "ko" else "Paintings and Lunch"
+    client = FakeLLMClient([cards_json([(first, ok)]), cards_json([(ok, ok)])])
+    req = request_normal.model_copy(update={"reveal_mode": mode, "lang": lang})
+    got = make_card_copies(req, [plan], cands, client=client)
+    assert (got.source, got.calls, got.cards[0].title) == ("llm", calls, ok if calls == 2 else first)
+
+
+def test_every_facility_word_has_an_english_one():
+    assert set(card_text.FACILITY_WORDS_EN) == set(card_text.FACILITY_WORDS)
 
 
 def test_peace_park_is_quiet_by_name_only(daejeon):
