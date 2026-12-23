@@ -68,8 +68,11 @@
     <string name="home_go_on">Continue</string>
     <string name="home_trip_to">Trip to %1$s</string>
     <string name="home_past">Past journeys</string>
-    <string name="home_past_note">%1$s · places visited: %2$d</string>
+    <string name="home_past_note">places: %1$d · stamps: %2$d</string>
     <string name="home_day_trips">%1$s, journeys: %2$d</string>
+    <string name="home_day_more">Show %1$d more</string>
+    <string name="home_day_less">Show less</string>
+    <string name="home_month_trips">Journeys: %1$d</string>
     <string name="home_month_before">Previous month</string>
     <string name="home_month_after">Next month</string>
     <string name="home_month_empty">No journeys this month</string>

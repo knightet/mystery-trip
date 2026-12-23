@@ -1,8 +1,8 @@
 package com.taetaeso.mysterytrip.ui.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -39,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.TripDiary.PastTrip
 import com.taetaeso.mysterytrip.data.nowInSeoul
-import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.dayText
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
@@ -71,6 +71,7 @@ fun PastJourneys(trips: List<PastTrip>, onOpen: (String) -> Unit) {
         PlainCard {
             Month(
                 month,
+                trips = trips.count { YearMonth.from(it.day) == month },
                 months = days.keys.months(today),
                 onTurn = {
                     month = it
@@ -108,17 +109,22 @@ fun PastJourneys(trips: List<PastTrip>, onOpen: (String) -> Unit) {
         if (shown == null) {
             Text(stringResource(R.string.home_month_empty), style = Lettering.note, color = SecretTheme.colors.textSoft)
         } else {
-            shown.forEach { trip -> Memory(trip) { onOpen(trip.code) } }
+            DayTrips(shown.first().day, shown, onOpen)
         }
     }
 }
 
 @Composable
-private fun Month(month: YearMonth, months: ClosedRange<YearMonth>, onTurn: (YearMonth) -> Unit) {
+private fun Month(month: YearMonth, trips: Int, months: ClosedRange<YearMonth>, onTurn: (YearMonth) -> Unit) {
     val pattern = DateTimeFormatter.ofPattern(stringResource(R.string.month_pattern), Locale.forLanguageTag(screenLanguage()))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Turn(R.string.home_month_before, enabled = month > months.start) { onTurn(month.minusMonths(1)) }
-        Text(month.format(pattern), Modifier.weight(1f), style = Lettering.cardTitle, textAlign = TextAlign.Center)
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(month.format(pattern), style = Lettering.cardTitle)
+            if (trips > 0) {
+                Text(stringResource(R.string.home_month_trips, trips), style = Lettering.note, color = SecretTheme.colors.textSoft)
+            }
+        }
         Turn(R.string.home_month_after, enabled = month < months.endInclusive, Modifier.rotate(180f)) { onTurn(month.plusMonths(1)) }
     }
 }
@@ -183,30 +189,48 @@ private fun DayInMonth(day: LocalDate, trips: Int, today: Boolean, chosen: Boole
     }
 }
 
+/** The trips of one day in one card. A day with many shows the first [ShownFirst] until asked for the rest. */
 @Composable
-private fun Memory(trip: PastTrip, onOpen: () -> Unit) {
+private fun DayTrips(day: LocalDate, trips: List<PastTrip>, onOpen: (String) -> Unit) {
     val colors = SecretTheme.colors
-    Surface(
-        onClick = onOpen,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = colors.card,
-        contentColor = colors.text,
-        border = BorderStroke(1.dp, colors.line),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(tripTo(trip.region), style = Lettering.cardTitle)
+    var all by rememberSaveable(day) { mutableStateOf(false) }
+    PlainCard {
+        Text(stringResource(R.string.home_day_trips, dayText(day), trips.size), style = Lettering.note, color = colors.textSoft)
+        Column {
+            (if (all) trips else trips.take(ShownFirst)).forEachIndexed { index, trip ->
+                if (index > 0) HorizontalDivider(color = colors.line)
+                Memory(trip) { onOpen(trip.code) }
+            }
+        }
+        if (trips.size > ShownFirst) {
+            TextButton({ all = !all }, Modifier.align(Alignment.CenterHorizontally)) {
                 Text(
-                    stringResource(R.string.home_past_note, dayText(trip.day), trip.visited),
-                    style = Lettering.note,
-                    color = colors.textSoft,
+                    if (all) stringResource(R.string.home_day_less) else stringResource(R.string.home_day_more, trips.size - ShownFirst),
+                    style = Lettering.cardTitle,
                 )
             }
-            FactChip(stringResource(R.string.stamps, trip.stamps))
         }
     }
 }
+
+@Composable
+private fun Memory(trip: PastTrip, onOpen: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 48.dp)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(tripTo(trip.region), Modifier.weight(1f), style = Lettering.cardTitle)
+        Text(stringResource(R.string.home_past_note, trip.visited, trip.stamps), style = Lettering.note, color = SecretTheme.colors.textSoft)
+    }
+}
+
+/** How many trips of a day are there at first, so a full day does not fill the home screen. */
+private const val ShownFirst = 3
 
 /** The days of the week, from Sunday on. */
 private val Week = List(7) { DayOfWeek.SUNDAY.plus(it.toLong()) }
