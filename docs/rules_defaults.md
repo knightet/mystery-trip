@@ -60,6 +60,9 @@
 | photo_judge_timeout_sec | 15 |
 | reach_move_min | 30 (12/22 추가, 도착 가능 판정: 이동 한 번 어림값) |
 | reach_move_min_low | 18 (12/22 추가, 이 값으로도 안 되면 그 지역을 뺀다) |
+| ride_keep_min | 120 (12/23 추가, 차 타는 시간의 상한 = (일정 - 이 값) x 아래 %) |
+| ride_share_near | 45 (12/23 추가, 이 안의 지역을 먼저 고른다) |
+| ride_share_max | 60 (12/23 추가, 이보다 멀면 뺀다) |
 | tags_timeout_sec | 20 |
 | region_min_verified | 10 |
 | region_min_food | 3 |

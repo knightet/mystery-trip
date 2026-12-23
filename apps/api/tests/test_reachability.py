@@ -6,7 +6,7 @@ from datetime import time
 import pytest
 from agent_io import PlanDraft, PlanStop
 
-from app.reachability import FEWER_STOPS, Reach, stretch
+from app.reachability import FEWER_STOPS, Reach, ride_limit, stretch
 from app.reachability import judge as judge_data
 from app.repo import FakePlaceRepo
 from app.repo.places import Departure
@@ -215,3 +215,45 @@ def test_search_stops_when_there_are_enough_regions(repo, client, monkeypatch): 
     monkeypatch.setattr(g, "SPARE_REGIONS", 0)
     out = _reachable(client.deps, ask(intensity="RELAXED"), repo, ["대전", "부여", "세종"])
     assert list(out.reach) == ["대전"] and len(seen) == 1 and out.ready["대전"]
+
+
+# ---------------------------------------------------------------- 일정에 비해 먼 지역 (12/23)
+def test_shorter_trips_allow_much_less_riding():
+    """일정이 짧을수록 비율로도 더 적게 탄다. 아주 짧으면 차를 타지 않는 지역만 남는다."""
+    windows = [("09:00", end) for end in ("11:00", "14:00", "16:00", "19:00", "21:00")]
+    limits = [ride_limit(ask(*w), 45) for w in windows]
+    assert limits[0] == 0 and limits == sorted(limits)
+    shares = [m / ((int(e[:2]) - 9) * 60) for m, (_, e) in zip(limits, windows, strict=True)]
+    assert shares == sorted(shares) and shares[1] < shares[-1]
+
+
+def test_too_far_for_the_day_is_dropped_for_good(repo):  # noqa: F811
+    """왕복 2시간: 긴 일정에서는 그냥, 짧아지면 먼 편, 더 짧아지면 뺀다 (다시 보지도 않는다)."""
+    r = with_times(repo, "부여", ["09:00"], ["13:00", "14:00", "19:00"])
+    long, middle, short = (judge("부여", ask(end=end), r) for end in ("20:00", "15:10", "14:10"))
+    assert long.ok and long.ride_min == 120 and not long.far
+    assert middle.ride_min == 120 and middle.far
+    assert short.grade == "NO" and "너무 멀다" in short.reason_ko and stretch(short, "HARD") is None
+
+
+@pytest.mark.parametrize("near_enough", [True, False])
+def test_far_regions_fill_in_only_when_near_ones_run_out(client, monkeypatch, near_enough):  # noqa: F811
+    from types import SimpleNamespace
+
+    from agent_io import PlanResult
+
+    from app.services import generate as g
+
+    ride = {"먼곳": 200, "덜먼곳": 150, "가": 10, "나": 20, "다": 30}
+    monkeypatch.setattr(g, "plan_rides", lambda *a: SimpleNamespace(complete=True))
+    monkeypatch.setattr(g, "build_tools", lambda snap, request, region, travel: g.CourseTools(
+        request, region, None, None, None, SimpleNamespace(region=region)))
+    monkeypatch.setattr(g, "judge", lambda data, complete: Reach(
+        data.region, "EASY", "NORMAL", "", ride_min=ride[data.region], far=ride[data.region] > 100))
+    course = PlanDraft(region="x", title="t", stops=[PlanStop(place_id="p", stay_min=30)])
+    monkeypatch.setattr("app.services.stub_planner.stub_generate_courses",
+                        lambda request, tools: PlanResult(ok=True, plans=[course] * 3, attempts=1))
+    snap = SimpleNamespace(transit_routes=None, direct_routes=None)
+    regions = ["먼곳", "덜먼곳", "가", "나", *(["다"] if near_enough else [])]
+    got = list(_reachable(client.deps, ask(intensity="NORMAL"), snap, regions).reach)
+    assert got == (["가", "나", "다"] if near_enough else ["가", "나", "덜먼곳"])  # 가까운 순서로 하나만
