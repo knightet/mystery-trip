@@ -120,7 +120,7 @@ def test_prompt_has_no_fixed_three_wording():
     from app.agent.prompt import prompt_set
     from app.paths import PROMPTS_DIR
 
-    for name in (prompt_set().planner_file, "card_text.v1.md"):
+    for name in (prompt_set().planner_file, "card_text.v1.md", "card_text.v2.md"):
         text = (PROMPTS_DIR / name).read_text(encoding="utf-8")
         assert "세 코스" not in text and "3장" not in text, name
 

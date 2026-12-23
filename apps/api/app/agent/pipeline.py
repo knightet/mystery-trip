@@ -92,7 +92,7 @@ class GenerationLog:
     replan_notes: list[str] = field(default_factory=list)
     trace: list[dict[str, Any]] = field(default_factory=list)  # 시도별 초안·실패 이유·다시 고른 코스
     replan_prompt_version: str = REPLAN_PROMPT_VERSION
-    # 카드 글 (card_text.v1). 계약 CourseCard에 summary 칸이 없어 summary는 여기에만 남긴다.
+    # 카드 글 (card_text). 계약 CourseCard에 summary 칸이 없어 summary는 여기에만 남긴다.
     # 코스 순서와 같은 순서. [{"index","title","summary"}]. 3장을 못 채웠으면 빈 목록.
     card_copy: list[dict[str, Any]] = field(default_factory=list)
     card_copy_source: str | None = None  # "llm" / "template"

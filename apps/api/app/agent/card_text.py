@@ -1,11 +1,15 @@
-"""코스 카드 제목·한 줄 소개 (prompts/card_text.v1.md).
+"""코스 카드 제목·한 줄 소개 (prompts/card_text.v2.md).
 
 - 검증을 통과한 코스 3개가 다 모인 뒤 LLM을 한 번 불러 3장의 글을 같이 만든다.
 - 코드 검사(LLM이 아니라 코드): JSON 형식·cards 길이·index, 금지어(장소 이름·별칭·지역·정류장·역), 길이.
   실패하면 이유를 붙여 최대 copy_max_retries번 다시 부르고, 그래도 안 되거나 시간이 없으면 템플릿 글.
 - 카드 글이 실패해도 코스 생성은 실패하지 않는다 (make_card_copies는 예외를 밖으로 내지 않는다).
 - 계약 CourseCard에는 summary 칸이 없다. title은 PlanDraft.title에, summary는 GenerationLog에만 남긴다.
-- LLM에 보내는 코스 정보에는 장소 이름·place_id·지역을 넣지 않는다.
+- LLM에 보내는 코스 정보에는 place_id·지역을 넣지 않는다. 코스 고르기가 붙인 제목(plan.title)도
+  넣지 않는다 (분위기 말 제목을 따라 쓰게 된다).
+- 장소가 무엇인지는 공개 방식에 따라 다르게 준다. FULL: 장소 이름(화면에 다 보인다)과 종류,
+  PARTIAL: 종류(흔한 시설 낱말, 카페·식당·먹을 곳)만, RANDOM: 아무것도 주지 않는다.
+  어느 쪽이든 답에 장소 이름을 그대로 쓰면 금지어 검사에서 걸린다.
 """
 
 from __future__ import annotations
@@ -17,20 +21,22 @@ import random
 import re
 import time
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Literal
 
 from agent_io import Candidate, GenerateRequest, PlanDraft
 from pydantic import BaseModel, ConfigDict
 
 from app.agent.llm import LLMClient, LLMError, complete_json
+from app.agent.planner import food_category
 from app.agent.prompt import APP_NAME, fill, load_templates, party_type, unresolved_names
 from app.config import load, rules
 from app.paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 
-COPY_PROMPT_FILE = "card_text.v1.md"
-COPY_PROMPT_VERSION = "v1"
+COPY_PROMPT_FILE = "card_text.v2.md"
+COPY_PROMPT_VERSION = "v2"
 
 # 글자 수·재시도 횟수·마감 여유 숫자는 rules.json에만 있다. 여기에는 읽을 키 이름만 둔다.
 COPY_LIMIT_KEYS = (
@@ -73,11 +79,34 @@ TEMPLATE_EN_SUMMARY = "You'll find out where you are when you arrive"
 TEMPLATE_KO_TITLE = "{focus} 미스터리 코스"
 TEMPLATE_EN_TITLE = "{focus} Mystery Trip"
 
-# 낱말로 쪼갤 때 뺄 흔한 시설·행위 말 (이름이 아니라 일반 명사라 글에 써도 된다)
+# PARTIAL에도 알려 주는 시설 낱말: 검증완료 장소 이름(괄호 앞)이 이 낱말로 끝나는 곳이 3곳 이상
+# (12/23 DB 기준).
+# 흔해도 눈에 띄는 '출렁다리'(3곳)는 장소를 짐작하게 해서 뺐다. 장소가 늘면 다시 세어 고친다.
+FACILITY_WORDS = (
+    "박물관", "미술관", "기념관", "문학관", "과학관", "공원", "수목원", "향교", "서원", "전망대",
+    "저수지", "계곡", "산성", "마을",
+)  # fmt: skip
+# 맛집·카페는 이름에 이 낱말이 있을 때만 카페·식당이라고 한다 (모르면 '먹을 곳')
+CAFE_WORDS = ("카페", "커피", "찻집")
+RESTAURANT_WORDS = (
+    "식당", "갈비", "칼국수", "국밥", "해장국", "냉면", "막국수", "순대", "찜닭", "매운탕", "어탕",
+    "추어탕", "삼계탕", "두부", "분식", "돌솥밥", "삼합", "시락국", "돈까스",
+)  # fmt: skip
+EAT_PLACE = "먹을 곳"
+
+# 낱말로 쪼갤 때 뺄 흔한 시설·행위 말 (이름이 아니라 일반 명사라 글에 써도 된다). 태그·미션 검사가 쓰는 목록
 GENERIC_WORDS = frozenset(
     {"전망대", "박물관", "미술관", "전시관", "천문대", "공원", "본점", "본관", "등산", "산책"}
 )
+# 카드 글 검사에서만 더 허용한다: AI에 종류로 알려 주는 낱말은 글에 써도 걸리면 안 된다
+CARD_GENERIC_WORDS = GENERIC_WORDS | frozenset((*FACILITY_WORDS, *CAFE_WORDS, *RESTAURANT_WORDS))
+# 제목의 문장 모양. 제목끼리 서로 볼 수 없어 코드가 seed와 지역으로 하나씩 고른다
+TITLE_FORMS = {
+    "ko": ("A하고 B하기", "B 전에 A", "A와 B가 있는 날", "A부터 B까지"),
+    "en": ("A and B", "A before B", "A day of A and B", "From A to B"),
+}
 
+_PARENS = re.compile(r"\(.*?\)|\[.*?\]")
 _SPLIT = re.compile(r"[()（）\[\]·・,，/]")
 _NON_WORD = re.compile(r"[\W_]+")
 # '역'으로 끝나지만 정류장이 아닌 일반 낱말 (○○지역 같은 합성어도 여기 걸려 통과한다)
@@ -119,17 +148,18 @@ def _variants(token: str) -> set[str]:
     return out
 
 
-def name_tokens(name: str) -> set[str]:
+def name_tokens(name: str, generic: frozenset[str] = GENERIC_WORDS) -> set[str]:
     """장소 이름을 괄호·가운뎃점 기준으로 쪼갠 조각과 별칭 꼴 (공백 뺀 소문자, 2글자 이상).
 
-    조각 안의 낱말(3글자 이상, 흔한 시설 말 제외)도 따로 넣는다: '보문산 등산' → '보문산'.
+    조각 안의 낱말(3글자 이상, generic에 든 말 제외)도 따로 넣는다: '보문산 등산' → '보문산'.
     """
     out: set[str] = set()
     for part in _SPLIT.split(name):
         part = part.strip()
-        if not part:
+        # 카드 검사: '생가·문학관'의 '문학관'처럼 나뉜 조각이 허용 낱말이면 뺀다 (전체 이름은 아래에서 막는다)
+        if not part or (generic is not GENERIC_WORDS and part in generic):
             continue
-        words = [w for w in part.split() if len(w) >= 3 and w not in GENERIC_WORDS]
+        words = [w for w in part.split() if len(w) >= 3 and w not in generic]
         for piece in (part, *words):
             for v in _variants(piece):
                 out.add(_norm(v))
@@ -162,7 +192,7 @@ class Banned:
 def build_banned(candidates: list[Candidate]) -> Banned:
     places: set[str] = set()
     for c in candidates:
-        places |= name_tokens(c.name)
+        places |= name_tokens(c.name, CARD_GENERIC_WORDS)
     regions = {_norm(n) for n in REGION_NAMES_KO} | {_norm(n) for n in REGION_NAMES_EN}
     for r in load("regions.json")["regions"]:
         regions |= {_norm(r["name_ko"]), _norm(r.get("name_en") or "")}
@@ -209,6 +239,23 @@ def _clean_material(text: str | None, banned: Banned) -> str | None:
     return " | ".join(kept) or None
 
 
+def place_type(c: Candidate) -> str | None:
+    """장소 종류를 이름에서 뽑는다. 맛집·카페는 카페/식당/먹을 곳, 그 밖은 FACILITY_WORDS 또는 None."""
+    if food_category() in c.categories:
+        if any(w in c.name for w in CAFE_WORDS):
+            return "카페"
+        return "식당" if any(w in c.name for w in RESTAURANT_WORDS) else EAT_PLACE
+    head = _PARENS.sub("", c.name).strip()
+    return next((w for w in FACILITY_WORDS if head.endswith(w)), None)
+
+
+def _is_quiet(c: Candidate) -> bool:
+    """추모 장소·무덤 (tags.py와 같은 판정). 후보에는 이야기 글이 없어 이름·태그 재료만 본다."""
+    from app.agent.tags import is_quiet_place  # tags가 이 모듈을 가져다 써서 여기서 부른다
+
+    return is_quiet_place(SimpleNamespace(tag_material=c.tag_material, story=None), [c.name])
+
+
 def plans_for_copy(
     plans: list[PlanDraft],
     candidates: list[Candidate],
@@ -216,6 +263,7 @@ def plans_for_copy(
     *,
     reveal_mode: str,
     seed: int,
+    lang: str = "ko",
 ) -> list[dict]:
     by_id = {c.place_id: c for c in candidates}
     out: list[dict] = []
@@ -227,14 +275,21 @@ def plans_for_copy(
                 "hidden_level": c.hidden_level,
                 "indoor": c.indoor,
                 **({"tag_material": m} if (m := _clean_material(c.tag_material, banned)) else {}),
+                **({"name": c.name} if reveal_mode == "FULL" else {}),
+                **({"type": t} if reveal_mode != "RANDOM" and (t := place_type(c)) else {}),
             }
             for c in picks
         ]
         if reveal_mode == "RANDOM":  # 순서가 새어 나가지 않게 섞는다 (같은 seed면 같은 순서)
             random.Random(seed * 1000 + i).shuffle(stops)
         row: dict = {"index": i, "focus": _focus(picks), "stops": stops}
-        if plan.title and not find_banned(plan.title, banned):
-            row["draft_title"] = plan.title
+        if reveal_mode != "RANDOM":
+            forms = TITLE_FORMS.get(lang, TITLE_FORMS["ko"])
+            # 같은 지역 코스가 한 번에 여럿이면 순서대로 다음 모양 (문자열 seed는 실행마다 같다)
+            start = random.Random(f"{seed}:{plan.region}").randrange(len(forms))
+            row["title_form"] = forms[(start + i) % len(forms)]
+        if any(_is_quiet(c) for c in picks):  # 어느 장소인지는 알리지 않는다 (RANDOM 순서·종류 숨김)
+            row["quiet"] = True
         out.append(row)
     return out
 
@@ -407,7 +462,9 @@ def _make(
     count = len(plans)
     banned = build_banned(candidates)
     plans_json = json.dumps(
-        plans_for_copy(plans, candidates, banned, reveal_mode=request.reveal_mode, seed=seed),
+        plans_for_copy(
+            plans, candidates, banned, reveal_mode=request.reveal_mode, seed=seed, lang=lang
+        ),
         ensure_ascii=False,
         separators=(",", ":"),
     )

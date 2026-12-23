@@ -189,6 +189,8 @@ def photo_text(step: StepMaterial) -> str | None:
 def is_quiet_place(step: StepMaterial, names: list[str] | None = None) -> bool:
     """추모 장소·무덤인가. StepMaterial에는 이름이 없어서
     forbidden[seq]의 이름(names), tag_material, story에서 낱말로 찾는다."""
+    if any("평화공원" in n for n in names or []):  # 학살·희생을 기리는 곳이 많다. 이름에서만 본다
+        return True
     head = " ".join([*(names or []), step.tag_material or ""])
     return any(w in head for w in QUIET_NAME_WORDS) or any(w in (step.story or "") for w in QUIET_STORY_WORDS)
 
