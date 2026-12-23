@@ -25,18 +25,3656 @@
    "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2905710&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
    "chk": "2026-12-22",
    "why": "세종 맛집이 region_min_food(3)에 1곳 모자라 추가. 노션 '검증 완료' 부강옥은 TourAPI(contentid 2678886)에서 빠져 좌표를 받을 수 없었다. 국립세종도서관·세종호수공원과 가깝다. 시간은 TourAPI 평일 값(주말은 20:40까지, 준비시간 없음 — 평일 값이 더 좁아 그대로 씀)."
+  },
+  {
+   "u": "tourapi:2580294",
+   "contentid": "2580294",
+   "name": "경동오징어국수",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3447196514, 127.4331450164",
+   "stop": null,
+   "hours": "10:30~21:00, 매주 일요일·설날 연휴 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "두부오징어국수 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2580294&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:30~21:00' 휴무 '매주 일요일 / 설날 연휴'"
+  },
+  {
+   "u": "tourapi:3452778",
+   "contentid": "3452778",
+   "name": "담온식당",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3522636486, 127.3872646071",
+   "stop": null,
+   "hours": "11:00~21:30, 연중무휴",
+   "last": "20:40 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "담온 수제비 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=3452778&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:00~21:30- 마지막 주문 20:40' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2766971",
+   "contentid": "2766971",
+   "name": "더 빛나",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3753032823, 127.3941118251",
+   "stop": null,
+   "hours": "11:00~15:00(주문 마감 14:00), 17:00~20:30(주문 마감 20:00), 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2766971&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '[월요일~토요일]- 11:00~21:00- 준비시간 15:00~17:00- 마지막 주문 14:00, 20:00[일요일]- 10:00~20:30 준비시간 15:30~17:00- 마지막 주문 14:30, 19:30' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2580935",
+   "contentid": "2580935",
+   "name": "미소본가스마일칼국수",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3243858743, 127.4271239275",
+   "stop": null,
+   "hours": "11:00~20:30, 브레이크 15:30~17:00, 매주 일요일 휴무",
+   "last": "19:50 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "손칼국수 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2580935&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00~20:30 (브레이크 타임 15:30~17:00 / 라스트오더 19:50)' 휴무 '매주 일요일'"
+  },
+  {
+   "u": "tourapi:2580968",
+   "contentid": "2580968",
+   "name": "바다황제",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3253649548, 127.4244780288",
+   "stop": null,
+   "hours": "11:30~22:00, 브레이크 15:00~17:00, 매주 월요일·설·추석 연휴 휴무",
+   "last": "20:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2580968&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:30~22:00- 준비시간 15:00~17:00- 마지막 주문 20:30※ 주말에는 준비시간 없이 영업함' 휴무 '매주 월요일 / 설·추석 연휴'"
+  },
+  {
+   "u": "tourapi:2581080",
+   "contentid": "2581080",
+   "name": "복록수",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3271768311, 127.4062147412",
+   "stop": null,
+   "hours": "11:30~21:00, 브레이크 15:00~17:00, 명절 연휴 휴무",
+   "last": "20:10 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2581080&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:30~21:00 (브레이크타임 15:00~17:00/ 라스트오더 20:10)' 휴무 '명절 연휴'"
+  },
+  {
+   "u": "tourapi:2866275",
+   "contentid": "2866275",
+   "name": "비래키키",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3679084302, 127.4491831439",
+   "stop": null,
+   "hours": "11:00~15:00(주문 마감 14:50), 17:00~20:00(주문 마감 19:50), 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2866275&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '[카페]- 11:00~22:00- 마지막 주문 21:50[레스토랑]- 11:00~20:00- 준비시간(평일) 15:00~17:00- 마지막 주문 14:50, 19:50' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:1923953",
+   "contentid": "1923953",
+   "name": "서원골 유황오리",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3804593196, 127.4062355020",
+   "stop": null,
+   "hours": "11:00~22:00, 브레이크 16:00~16:30, 연중무휴",
+   "last": "21:00 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "한방전골 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=1923953&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:00~22:00- 준비시간 16:00~16:30- 마지막 주문 21:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2899313",
+   "contentid": "2899313",
+   "name": "쌍촌본가",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3786088711, 127.4063147869",
+   "stop": null,
+   "hours": "10:30~21:30, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "갈비탕 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2899313&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:30~21:30' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2738027",
+   "contentid": "2738027",
+   "name": "월산본가",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3252961775, 127.4275172127",
+   "stop": null,
+   "hours": "11:30~21:20, 설·추석 연휴 휴무",
+   "last": "20:20 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "석갈비 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2738027&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:30~21:20 (마지막 주문 20:20)' 휴무 '설·추석 연휴'"
+  },
+  {
+   "u": "tourapi:2582389",
+   "contentid": "2582389",
+   "name": "코다리밥상",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3657394279, 127.4375551288",
+   "stop": null,
+   "hours": "10:30~21:30, 브레이크 15:00~17:00, 매주 월요일 휴무",
+   "last": "20:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "코다리 조림 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2582389&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '-10:30~21:30-준비 시간 15:00~17:00- 마지막 주문 20:30' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:2582526",
+   "contentid": "2582526",
+   "name": "풍년삼계탕",
+   "r": "대전",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3480025602, 127.4314561992",
+   "stop": null,
+   "hours": "10:00~21:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "삼계탕 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2582526&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:00~21:00' 휴무 '연중무휴※ 자세한 사항은 전화문의 요망'"
+  },
+  {
+   "u": "tourapi:2869758",
+   "contentid": "2869758",
+   "name": "윤가네들깨수제비보쌈",
+   "r": "세종",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.4744458015, 127.2758692795",
+   "stop": null,
+   "hours": "11:00~21:00, 브레이크 15:00~17:00, 매주 월요일 휴무",
+   "last": "20:10 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "생삼겹살 보쌈 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2869758&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:00~21:00- 준비시간(평일) 15:00~17:00- 준비시간(주말) 15:30~17:00- 마지막 주문 20:10' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:2738656",
+   "contentid": "2738656",
+   "name": "밥상차려주는집",
+   "r": "세종",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.4956272429, 127.2649075686",
+   "stop": null,
+   "hours": "11:00~15:00(주문 마감 13:50), 17:00~21:00(주문 마감 19:50), 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2738656&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '- 11:00~21:00- 준비시간 15:00~17:00- 마지막 주문 13:50, 19:50' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2761463",
+   "contentid": "2761463",
+   "name": "세종복칼국수",
+   "r": "세종",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.4713740240, 127.2866916934",
+   "stop": null,
+   "hours": "10:30~15:30, 매주 일요일 휴무",
+   "last": "14:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "물총탕 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2761463&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '10:30~15:30 (마지막 주문 14:30)' 휴무 '매주 일요일'"
+  },
+  {
+   "u": "tourapi:2753915",
+   "contentid": "2753915",
+   "name": "충남순대",
+   "r": "세종",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.4676188120, 127.2806284893",
+   "stop": null,
+   "hours": "월~금 09:30~14:00, 월~금 16:30~20:00(주문 마감 19:30), 토 09:30~14:00(주문 마감 13:30), 매주 일요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "순대국밥 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2753915&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '[월요일~금요일]- 09:30~20:00- 준비시간 14:00~16:30- 마지막 주문 19:30[토요일]- 09:30~14:00- 마지막 주문 13:30' 휴무 '매주 일요일'"
+  },
+  {
+   "u": "tourapi:2905653",
+   "contentid": "2905653",
+   "name": "올진스시",
+   "r": "세종",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.5011321801, 127.2588509819",
+   "stop": null,
+   "hours": "11:30~15:00(주문 마감 14:10), 17:00~21:00(주문 마감 20:10), 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "회전초밥 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2905653&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '- 11:30~21:00- 점심 마지막 주문 14:10- 준비시간 15:00~17:00- 저녁 마지막 주문 20:10' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:134174",
+   "contentid": "134174",
+   "name": "고마나루1999",
+   "r": "공주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.4649788584, 127.1227318225",
+   "stop": null,
+   "hours": "11:00~14:30, 17:00~20:00(주문 마감 19:00), 매주 화요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "고마나루밥상 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=134174&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00~20:00-준비 시간 14:30~17:00-마지막 주문 점심 14:30 / 저녁 19:00' 휴무 '매주 화요일'"
+  },
+  {
+   "u": "tourapi:1946298",
+   "contentid": "1946298",
+   "name": "시장정육점식당",
+   "r": "공주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.4658245407, 127.1222326368",
+   "stop": null,
+   "hours": "수~금 11:00~15:00(주문 마감 14:00), 주말 11:00~15:00(주문 마감 14:00), 주말 17:00~20:00(주문 마감 19:00), 매주 월·화요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "육회비빔밥 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=1946298&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '[평일]-11:00~15:00- 마지막 주문 14:00[주말]- 11:00~20:00- 점심 마지막 주문 14:00- 준비시간 15:00~17:00- 저녁 마지막 주문 19:00' 휴무 '매주 월요일~화요일'"
+  },
+  {
+   "u": "tourapi:2912905",
+   "contentid": "2912905",
+   "name": "양달가든",
+   "r": "공주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.4801111964, 127.0933128051",
+   "stop": null,
+   "hours": "11:00~21:00, 브레이크 16:00~17:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "옻닭 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2912905&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00~21:00 (준비시간 16:00~17:00)' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2738733",
+   "contentid": "2738733",
+   "name": "유가네칼국수",
+   "r": "공주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.4418775340, 127.1284604672",
+   "stop": null,
+   "hours": "10:00~21:00, 브레이크 14:30~17:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "복 해물 칼국수 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2738733&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:00~21:00 (브레이크타임 14:30~17:00)※ 명절과 주말은 브레이크 타임 없이 운영' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2389603",
+   "contentid": "2389603",
+   "name": "구드래 한우타운",
+   "r": "부여",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.2848397996, 126.9099856726",
+   "stop": null,
+   "hours": "11:00~21:00, 브레이크 15:00~17:00, 매주 월요일 휴무",
+   "last": "20:00 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2389603&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:00~21:00- 준비시간 15:00~17:00- 마지막 주문 20:00' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:801453",
+   "contentid": "801453",
+   "name": "구드래황토정",
+   "r": "부여",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.2788151021, 126.8858548163",
+   "stop": null,
+   "hours": "11:00~21:30, 브레이크 15:00~17:00, 매주 월요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "한우구이 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=801453&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00~21:30 (준비시간 15:00~17:00 )' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:133393",
+   "contentid": "133393",
+   "name": "나루터식당",
+   "r": "부여",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.2856313555, 126.9090968479",
+   "stop": null,
+   "hours": "11:30~21:00, 브레이크 15:00~17:00, 연중무휴",
+   "last": "20:00 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "장어구이 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=133393&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:30~21:00- 준비시간 15:00~17:00- 마지막 주문 20:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2926985",
+   "contentid": "2926985",
+   "name": "메밀꽃필무렵",
+   "r": "부여",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.2911114953, 126.9229870350",
+   "stop": null,
+   "hours": "평일 11:00~15:00, 주말 11:00~16:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "메밀들기름막국수 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2926985&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '[평일]- 11:00~15:00[주말]-11:00~16:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:133950",
+   "contentid": "133950",
+   "name": "백제가든",
+   "r": "부여",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.2955570000, 126.9455820000",
+   "stop": null,
+   "hours": "11:30~20:30, 브레이크 14:00~17:00, 매주 일요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "생갈비 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=133950&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:30~20:30 (준비시간 14:00~17:00)' 휴무 '매주 일요일'"
+  },
+  {
+   "u": "tourapi:1797807",
+   "contentid": "1797807",
+   "name": "백제고을 누룽지백숙",
+   "r": "부여",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.2780733296, 126.9165021518",
+   "stop": null,
+   "hours": "11:00~21:00, 브레이크 14:00~17:30, 연중무휴",
+   "last": "20:00 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "백제고을누룽지백숙 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=1797807&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:00~21:00- 준비시간 14:00~17:30- 마지막 주문 20:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2489102",
+   "contentid": "2489102",
+   "name": "백제궁 수라간",
+   "r": "부여",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3064067852, 126.9176815800",
+   "stop": null,
+   "hours": "10:00~20:40, 매월 첫째·셋째 수요일 휴무",
+   "last": "19:40 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "연잎정식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2489102&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 10:00~20:40- 마지막 주문 19:40' 휴무 '매월 첫째, 셋째 수요일'"
+  },
+  {
+   "u": "tourapi:801443",
+   "contentid": "801443",
+   "name": "향우정",
+   "r": "부여",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.2854313860, 126.9094634847",
+   "stop": null,
+   "hours": "10:00~22:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=801443&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:00~22:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:132960",
+   "contentid": "132960",
+   "name": "가화한정식",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6570329825, 127.4833315664",
+   "stop": null,
+   "hours": "10:00~22:00, 브레이크 15:00~17:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=132960&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 10:00~22:00- 준비시간 15:00~17:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2859399",
+   "contentid": "2859399",
+   "name": "개신동해장국",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6246810081, 127.4658174837",
+   "stop": null,
+   "hours": "08:00~21:00, 브레이크 15:30~17:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "내장탕 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2859399&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 08:00~21:00- 준비시간 15:30~17:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:133343",
+   "contentid": "133343",
+   "name": "경주집버섯찌개",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6328720437, 127.4854764785",
+   "stop": null,
+   "hours": "10:00~14:30, 매주 월요일 휴무, 재료 소진 시 조기 마감",
+   "last": "14:00 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "버섯찌개 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=133343&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:00~14:30 (마지막 주문 14:00)※ 재료소진시 조기마감' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:2857093",
+   "contentid": "2857093",
+   "name": "경화대반점",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6187206984, 127.4684451164",
+   "stop": null,
+   "hours": "11:30~21:00, 브레이크 14:30~17:00, 매주 일요일 휴무",
+   "last": "20:00 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "삼선간짜장 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2857093&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:30~21:00- 준비시간 14:30~17:00- 마지막 주문 20:00' 휴무 '매주 일요일'"
+  },
+  {
+   "u": "tourapi:2859810",
+   "contentid": "2859810",
+   "name": "대추나무집",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6772778764, 127.4806896166",
+   "stop": null,
+   "hours": "11:00~20:00, 매월 둘째·넷째 월요일 휴무",
+   "last": "19:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "갈비 짜글짜글찌개 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2859810&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00~20:00 (마지막 주문 19:30)' 휴무 '매월 둘째, 넷째 주 월요일'"
+  },
+  {
+   "u": "tourapi:2616130",
+   "contentid": "2616130",
+   "name": "삼미족발",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6488701339, 127.4864564939",
+   "stop": null,
+   "hours": "월~금 11:00~21:00, 토 11:00~20:00, 매주 일요일 휴무, 재료 소진 시 조기 마감",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "족발 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2616130&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 월요일~금요일 11:00~21:00- 토요일 11:00~20:00※ 재료 소진 시 영업 종료' 휴무 '매주 일요일'"
+  },
+  {
+   "u": "tourapi:2680923",
+   "contentid": "2680923",
+   "name": "서문우동",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6354939442, 127.4851542142",
+   "stop": null,
+   "hours": "10:20~20:00, 브레이크 15:00~17:00, 연중무휴",
+   "last": "19:40 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "서문우동 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2680923&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:20~20:00 - 평일 준비시간 15:00~17:00- 마지막 주문 19:40※ 주말은 준비시간 없이 운영' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:132963",
+   "contentid": "132963",
+   "name": "성안골",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6333164867, 127.4883539675",
+   "stop": null,
+   "hours": "11:00~15:00(주문 마감 14:30), 17:00~20:00(주문 마감 19:10)",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "영양돌솥정식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=132963&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '평일 11:00~20:00 (준비시간 15:00~17:00)주말 10:30~20:00-마지막 주문 점심 14:30 / 저녁 19:10' 휴무 '-'"
+  },
+  {
+   "u": "tourapi:2860641",
+   "contentid": "2860641",
+   "name": "소로리",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6403317654, 127.4884122896",
+   "stop": null,
+   "hours": "11:00~15:00(주문 마감 14:30), 17:00~20:30(주문 마감 20:00), 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "갈비 솥밥 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2860641&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:00~20:30 - 평일 준비시간 15:00~17:00- 평일 점심 마지막 주문 14:30- 저녁 마지막 주문 20:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2860723",
+   "contentid": "2860723",
+   "name": "아키아키",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6457062144, 127.4637087674",
+   "stop": null,
+   "hours": "11:30~14:50(주문 마감 13:50), 16:30~21:40(주문 마감 20:40), 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2860723&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '[월요일~토요일]- 11:30~21:40- 준비시간 14:50~16:30- 마지막 주문 13:50, 20:40[일요일]- 11:30~21:40- 준비시간 14:50~16:30- 마지막 주문 13:50, 20:20' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:132965",
+   "contentid": "132965",
+   "name": "조선면옥",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6346079748, 127.4870873865",
+   "stop": null,
+   "hours": "11:00~21:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=132965&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00~21:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:133342",
+   "contentid": "133342",
+   "name": "청송통닭",
+   "r": "청주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6317916607, 127.4878207279",
+   "stop": null,
+   "hours": "10:30~20:30, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "통닭 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=133342&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:30~20:30' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2913872",
+   "contentid": "2913872",
+   "name": "민스시",
+   "r": "논산",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.1920291049, 127.0897514753",
+   "stop": null,
+   "hours": "11:30~22:00, 브레이크 14:30~17:30, 매주 월요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "활연초밥 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2913872&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:30~22:00 (준비시간 14:30~17:30)' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:2744546",
+   "contentid": "2744546",
+   "name": "강경해물칼국수",
+   "r": "논산",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.1574736138, 127.0154261828",
+   "stop": null,
+   "hours": "10:30~21:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "해물칼국수 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2744546&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '10:30~21:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2877377",
+   "contentid": "2877377",
+   "name": "사비면옥",
+   "r": "논산",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.1916781513, 127.1135104632",
+   "stop": null,
+   "hours": "10:30~20:00, 브레이크 15:00~17:30, 매주 일요일 휴무",
+   "last": "19:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "물냉면 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2877377&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '- 10:30~20:00- 준비시간 15:00~17:30- 마지막 주문 19:30' 휴무 '매주 일요일'"
+  },
+  {
+   "u": "tourapi:2735160",
+   "contentid": "2735160",
+   "name": "천안문",
+   "r": "논산",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.1918156582, 127.1134047718",
+   "stop": null,
+   "hours": "평일 11:00~16:00(주문 마감 15:30), 주말 11:00~15:30, 주말 17:00~20:00(주문 마감 19:30), 매주 월요일 휴무, 재료 소진 시 조기 마감",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "삼선짬뽕 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2735160&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '[평일]- 11:00~16:00- 마지막 주문 15:30[주말]- 11:00~20:00- 휴게시간 15:30~17:00- 마지막 주문 19:30※ 재료 소진 시 조기 마감' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:2750928",
+   "contentid": "2750928",
+   "name": "너구리의피난처",
+   "r": "금산",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.1426587267, 127.4860427003",
+   "stop": null,
+   "hours": "11:30~19:00, 브레이크 14:30~17:30, 매주 일요일 휴무",
+   "last": "18:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "해물수제비 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2750928&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:30~19:00- 준비시간 14:30~17:30- 마지막 주문 18:30' 휴무 '매주 일요일'"
+  },
+  {
+   "u": "tourapi:801139",
+   "contentid": "801139",
+   "name": "삼원가든",
+   "r": "금산",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.0809000000, 127.5129000000",
+   "stop": null,
+   "hours": "10:00~21:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "인삼한정식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=801139&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:00~21:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:404228",
+   "contentid": "404228",
+   "name": "적벽강가든",
+   "r": "금산",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.0476220941, 127.5970708108",
+   "stop": null,
+   "hours": "11:00~17:00, 매주 월요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "어죽 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=404228&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00~17:00' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:2876610",
+   "contentid": "2876610",
+   "name": "리옌",
+   "r": "옥천",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3007614175, 127.5770843460",
+   "stop": null,
+   "hours": "화~토 11:00~15:00(주문 마감 14:00), 화~토 17:00~20:00(주문 마감 19:00), 일 11:00~15:00(주문 마감 14:00), 매주 월요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "리옌짜장 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2876610&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '[월요일~토요일]- 11:00~20:00 - 준비시간 15:00~17:00- 마지막 주문 14:00 / 19:00[일요일]- 11:00~15:00 - 마지막 주문 14:00' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:134564",
+   "contentid": "134564",
+   "name": "새강변가든",
+   "r": "옥천",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3394703013, 127.5885302953",
+   "stop": null,
+   "hours": "10:00~21:30, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "인삼메기탕 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=134564&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:00~21:30' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2860706",
+   "contentid": "2860706",
+   "name": "방아실돼지집",
+   "r": "옥천",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3885635104, 127.5389059098",
+   "stop": null,
+   "hours": "11:00~20:00, 브레이크 14:30~16:00, 매주 화요일 휴무",
+   "last": "19:20 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "생고기 모둠 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2860706&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '- 11:00~20:00- 준비시간 14:30~16:00- 마지막 주문 19:20' 휴무 '매주 화요일'"
+  },
+  {
+   "u": "tourapi:2876649",
+   "contentid": "2876649",
+   "name": "프란스테이션",
+   "r": "옥천",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3612957273, 127.6033727177",
+   "stop": null,
+   "hours": "11:00~20:00, 매주 수요일 휴무",
+   "last": "19:00 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "비프스튜 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2876649&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '11:00~20:00 (마지막 주문 19:00)' 휴무 '매주 수요일'"
+  },
+  {
+   "u": "tourapi:1590356",
+   "contentid": "1590356",
+   "name": "모든이의하우스",
+   "r": "무주",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.0073086376, 127.6620323899",
+   "stop": null,
+   "hours": "08:00~21:00, 명절 연휴 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "콩나물국밥 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=1590356&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '08:00~21:00' 휴무 '명절연휴 (전화문의)'"
+  },
+  {
+   "u": "tourapi:801674",
+   "contentid": "801674",
+   "name": "삼우갈비",
+   "r": "예산",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.6806771255, 126.8486170360",
+   "stop": null,
+   "hours": "11:30~20:00, 브레이크 14:00~17:00, 설·추석 연휴 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "갈비살 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=801674&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:30~20:00 (준비시간 14:00~17:00)' 휴무 '설·추석'"
+  },
+  {
+   "u": "tourapi:2782913",
+   "contentid": "2782913",
+   "name": "청해회수산",
+   "r": "보령",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.4392950109, 126.5218105820",
+   "stop": null,
+   "hours": "11:30~20:00, 브레이크 15:00~17:00, 매주 월요일 휴무",
+   "last": "18:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2782913&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '11:30~20:00- 준비시간 15:00~17:00- 마지막 주문 18:30' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:2022701",
+   "contentid": "2022701",
+   "name": "오양손칼국수",
+   "r": "보령",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3329014203, 126.6201300829",
+   "stop": null,
+   "hours": "10:30~19:00, 브레이크 15:00~16:30, 매주 월요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2022701&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '10:30~19:00 (준비시간 15:00~16:30)' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:2877361",
+   "contentid": "2877361",
+   "name": "황해원",
+   "r": "보령",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3360579945, 126.6508210155",
+   "stop": null,
+   "hours": "10:30~14:00, 매월 첫째·셋째 수요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "짬뽕 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2877361&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '10:30~14:00' 휴무 '매월 첫째, 셋째 주 수요일'"
+  },
+  {
+   "u": "tourapi:135860",
+   "contentid": "135860",
+   "name": "김가네 전통사골수제비",
+   "r": "보령",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.3205064905, 126.5183029374",
+   "stop": null,
+   "hours": "09:30~14:00, 매주 화·수요일·설·추석 연휴 휴무",
+   "last": "13:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "도가니수제비 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=135860&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "관광지와 가까운 곳. TourAPI 이용시간 '09:30~14:00 (마지막 주문 13:30)' 휴무 '매주 화요일~수요일 / 설·추석 연휴'"
+  },
+  {
+   "u": "tourapi:2758165",
+   "contentid": "2758165",
+   "name": "국화회관",
+   "r": "정읍",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "35.5701103940, 126.8455355487",
+   "stop": null,
+   "hours": "11:00~15:00(주문 마감 14:30), 17:00~20:00(주문 마감 19:30), 매주 화요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "우렁이 쌈밥 정식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2758165&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:00~20:00- 준비시간 15:00~17:00- 마지막 주문 14:30 / 19:30' 휴무 '매주 화요일'"
+  },
+  {
+   "u": "tourapi:1604663",
+   "contentid": "1604663",
+   "name": "갯마을",
+   "r": "남원",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "35.4041010769, 127.3823494659",
+   "stop": null,
+   "hours": "10:00~21:00, 매주 일요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=1604663&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:00~21:00 ※영업 상황에 따라 휴게 시간이 달라지므로 방문 전 전화 문의 필수' 휴무 '매주 일요일'"
+  },
+  {
+   "u": "tourapi:1604948",
+   "contentid": "1604948",
+   "name": "춘원회관",
+   "r": "남원",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "35.4020536549, 127.3859525063",
+   "stop": null,
+   "hours": "11:00~14:30, 연중무휴",
+   "last": "14:20 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=1604948&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00~14:30- 마지막 주문 14:20※ 변동 가능성 있으므로 홈페이지 참조' 휴무 '연중무휴 (홈페이지 참조)'"
+  },
+  {
+   "u": "tourapi:1604836",
+   "contentid": "1604836",
+   "name": "향우정",
+   "r": "남원",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "35.4015063252, 127.3760978976",
+   "stop": null,
+   "hours": "11:00~21:00, 브레이크 14:00~16:30, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=1604836&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00~21:00 (준비시간 14:00~16:30)' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:4136209",
+   "contentid": "4136209",
+   "name": "동화반점",
+   "r": "밀양",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "35.4968007679, 128.7486651700",
+   "stop": null,
+   "hours": "11:30~20:00, 브레이크 14:30~17:00, 매주 월요일 휴무",
+   "last": "19:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "탕수육 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=4136209&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:30 - 20:00/ 14:30 -17:00(브레이크타임)/19:30 (마지막 주문)' 휴무 '매주 월요일'"
+  },
+  {
+   "u": "tourapi:4103203",
+   "contentid": "4103203",
+   "name": "서울삼계탕",
+   "r": "밀양",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "35.4855895684, 128.7474701343",
+   "stop": null,
+   "hours": "10:30~20:30, 연중무휴",
+   "last": "19:50 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "옻전복삼계탕 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=4103203&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:30 - 20:30 / 19:50(마지막 주문)' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:4103214",
+   "contentid": "4103214",
+   "name": "소전껄",
+   "r": "밀양",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "35.4805067235, 128.7533491647",
+   "stop": null,
+   "hours": "11:00~21:00, 브레이크 15:00~16:30, 매주 화요일 휴무",
+   "last": "20:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "한우 육회비빔밥 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=4103214&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00 - 21:00 / 15:00 - 16:30(준비시간) / 20:30(마지막 주문)' 휴무 '매주 화요일'"
+  },
+  {
+   "u": "tourapi:1875981",
+   "contentid": "1875981",
+   "name": "대보명가",
+   "r": "제천",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "37.1511086215, 128.1884940353",
+   "stop": null,
+   "hours": "11:00~21:00, 브레이크 15:00~16:30, 매주 목요일 휴무, 재료 소진 시 조기 마감",
+   "last": "20:00 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "제천약초밥상 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=1875981&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:00~21:00- 준비시간 15:00~16:30- 마지막 주문 20:00※ 재료 소진 시 조기마감' 휴무 '매주 목요일'"
+  },
+  {
+   "u": "tourapi:2369640",
+   "contentid": "2369640",
+   "name": "명가박달재",
+   "r": "제천",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "37.1599527094, 128.2261679272",
+   "stop": null,
+   "hours": "11:30~21:00, 브레이크 15:00~17:00, 매주 수요일 휴무",
+   "last": "20:00 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "약선불고기정식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2369640&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '- 11:30~21:00- 준비시간 15:00~17:00- 마지막 주문 20:00' 휴무 '매주 수요일'"
+  },
+  {
+   "u": "tourapi:2664576",
+   "contentid": "2664576",
+   "name": "경상도추어탕",
+   "r": "안동",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.5668942895, 128.7323507390",
+   "stop": null,
+   "hours": "11:00~19:00, 매주 일요일 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "경상도 추어탕 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2664576&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '11:00~19:00' 휴무 '매주 일요일'"
+  },
+  {
+   "u": "tourapi:4176470",
+   "contentid": "4176470",
+   "name": "옛날이야기",
+   "r": "안동",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "36.5789575642, 128.7759848142",
+   "stop": null,
+   "hours": "08:00~20:00",
+   "last": "19:55 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "한우국밥 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=4176470&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '매일 08:00~20:00 (라스트오더 19:55)' 휴무 '-'"
+  },
+  {
+   "u": "tourapi:585813",
+   "contentid": "585813",
+   "name": "대가한우촌",
+   "r": "통영",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "34.8591224093, 128.4235943048",
+   "stop": null,
+   "hours": "10:00~22:00, 연중무휴",
+   "last": "21:00 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=585813&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:00~22:00 (마지막 주문 21:00)' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2756584",
+   "contentid": "2756584",
+   "name": "동피랑전복마을",
+   "r": "통영",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "34.8432538244, 128.4274015283",
+   "stop": null,
+   "hours": "09:00~21:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "전복돌솥밥 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2756584&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '09:00 ~ 21:00' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:2574637",
+   "contentid": "2574637",
+   "name": "청도소갈비",
+   "r": "통영",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "34.8590557338, 128.4226693929",
+   "stop": null,
+   "hours": "10:00~22:00, 브레이크 15:00~17:00, 연중무휴",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2574637&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:00 ~ 22:00 (브레이크타임 15:00~17:00)' 휴무 '연중무휴'"
+  },
+  {
+   "u": "tourapi:585525",
+   "contentid": "585525",
+   "name": "은혜한우숯불갈비",
+   "r": "통영",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "34.8861135925, 128.4188134773",
+   "stop": null,
+   "hours": "12:00~21:30, 설·추석 연휴 휴무",
+   "last": null,
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=585525&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '12:00~21:30' 휴무 '설·추석 연휴'"
+  },
+  {
+   "u": "tourapi:2572892",
+   "contentid": "2572892",
+   "name": "도남식당",
+   "r": "통영",
+   "st": "검증 완료",
+   "kind": "식당",
+   "hid": null,
+   "ind": "__YES__",
+   "loc": "__YES__",
+   "stay": 60,
+   "fee": null,
+   "xy": "34.8272926749, 128.4326273538",
+   "stop": null,
+   "hours": "10:00~21:00, 브레이크 15:00~16:00, 매주 월요일 휴무",
+   "last": "19:30 (주문 마감)",
+   "off": null,
+   "hint": null,
+   "mis": "주문한 음식 인증샷",
+   "ans": null,
+   "conf": "TourAPI",
+   "src": "https://apis.data.go.kr/B551011/KorService2/detailIntro2?contentId=2572892&contentTypeId=39&MobileOS=ETC&MobileApp=MysteryTrip&_type=json",
+   "chk": "2026-12-23",
+   "why": "공무원이 자주 가는 식당 조사(지자체 업무추진비 공개 집계)에 나온 곳. TourAPI 이용시간 '10:00~21:00 / - 준비 시간 15:00~16:00 / - 마지막 주문 19:30' 휴무 '매주 월요일'"
   }
  ],
  "themes": [
   {
-   "pool": ["tourapi:2905710"],
+   "pool": [
+    "tourapi:2905710"
+   ],
    "r": "세종",
    "name": "진주냉면 남가옥",
-   "cats": ["맛집·카페"],
+   "cats": [
+    "맛집·카페"
+   ],
    "tags": null,
-   "comp": ["혼자", "커플", "친구 2~3", "4명 이상"],
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
    "act": "1 가벼움",
-   "slots": ["낮", "해 질 녘"],
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2580294"
+   ],
+   "r": "대전",
+   "name": "경동오징어국수",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:3452778"
+   ],
+   "r": "대전",
+   "name": "담온식당",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2766971"
+   ],
+   "r": "대전",
+   "name": "더 빛나",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2580935"
+   ],
+   "r": "대전",
+   "name": "미소본가스마일칼국수",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2580968"
+   ],
+   "r": "대전",
+   "name": "바다황제",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2581080"
+   ],
+   "r": "대전",
+   "name": "복록수",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2866275"
+   ],
+   "r": "대전",
+   "name": "비래키키",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:1923953"
+   ],
+   "r": "대전",
+   "name": "서원골 유황오리",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2899313"
+   ],
+   "r": "대전",
+   "name": "쌍촌본가",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2738027"
+   ],
+   "r": "대전",
+   "name": "월산본가",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2582389"
+   ],
+   "r": "대전",
+   "name": "코다리밥상",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2582526"
+   ],
+   "r": "대전",
+   "name": "풍년삼계탕",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2869758"
+   ],
+   "r": "세종",
+   "name": "윤가네들깨수제비보쌈",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2738656"
+   ],
+   "r": "세종",
+   "name": "밥상차려주는집",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2761463"
+   ],
+   "r": "세종",
+   "name": "세종복칼국수",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2753915"
+   ],
+   "r": "세종",
+   "name": "충남순대",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2905653"
+   ],
+   "r": "세종",
+   "name": "올진스시",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:134174"
+   ],
+   "r": "공주",
+   "name": "고마나루1999",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:1946298"
+   ],
+   "r": "공주",
+   "name": "시장정육점식당",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2912905"
+   ],
+   "r": "공주",
+   "name": "양달가든",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2738733"
+   ],
+   "r": "공주",
+   "name": "유가네칼국수",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2389603"
+   ],
+   "r": "부여",
+   "name": "구드래 한우타운",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:801453"
+   ],
+   "r": "부여",
+   "name": "구드래황토정",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:133393"
+   ],
+   "r": "부여",
+   "name": "나루터식당",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2926985"
+   ],
+   "r": "부여",
+   "name": "메밀꽃필무렵",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:133950"
+   ],
+   "r": "부여",
+   "name": "백제가든",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:1797807"
+   ],
+   "r": "부여",
+   "name": "백제고을 누룽지백숙",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2489102"
+   ],
+   "r": "부여",
+   "name": "백제궁 수라간",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:801443"
+   ],
+   "r": "부여",
+   "name": "향우정",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:132960"
+   ],
+   "r": "청주",
+   "name": "가화한정식",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2859399"
+   ],
+   "r": "청주",
+   "name": "개신동해장국",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:133343"
+   ],
+   "r": "청주",
+   "name": "경주집버섯찌개",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2857093"
+   ],
+   "r": "청주",
+   "name": "경화대반점",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2859810"
+   ],
+   "r": "청주",
+   "name": "대추나무집",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2616130"
+   ],
+   "r": "청주",
+   "name": "삼미족발",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2680923"
+   ],
+   "r": "청주",
+   "name": "서문우동",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:132963"
+   ],
+   "r": "청주",
+   "name": "성안골",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2860641"
+   ],
+   "r": "청주",
+   "name": "소로리",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2860723"
+   ],
+   "r": "청주",
+   "name": "아키아키",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:132965"
+   ],
+   "r": "청주",
+   "name": "조선면옥",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:133342"
+   ],
+   "r": "청주",
+   "name": "청송통닭",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2913872"
+   ],
+   "r": "논산",
+   "name": "민스시",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2744546"
+   ],
+   "r": "논산",
+   "name": "강경해물칼국수",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2877377"
+   ],
+   "r": "논산",
+   "name": "사비면옥",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2735160"
+   ],
+   "r": "논산",
+   "name": "천안문",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2750928"
+   ],
+   "r": "금산",
+   "name": "너구리의피난처",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:801139"
+   ],
+   "r": "금산",
+   "name": "삼원가든",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:404228"
+   ],
+   "r": "금산",
+   "name": "적벽강가든",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2876610"
+   ],
+   "r": "옥천",
+   "name": "리옌",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:134564"
+   ],
+   "r": "옥천",
+   "name": "새강변가든",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2860706"
+   ],
+   "r": "옥천",
+   "name": "방아실돼지집",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2876649"
+   ],
+   "r": "옥천",
+   "name": "프란스테이션",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:1590356"
+   ],
+   "r": "무주",
+   "name": "모든이의하우스",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:801674"
+   ],
+   "r": "예산",
+   "name": "삼우갈비",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2782913"
+   ],
+   "r": "보령",
+   "name": "청해회수산",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2022701"
+   ],
+   "r": "보령",
+   "name": "오양손칼국수",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2877361"
+   ],
+   "r": "보령",
+   "name": "황해원",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:135860"
+   ],
+   "r": "보령",
+   "name": "김가네 전통사골수제비",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2758165"
+   ],
+   "r": "정읍",
+   "name": "국화회관",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:1604663"
+   ],
+   "r": "남원",
+   "name": "갯마을",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:1604948"
+   ],
+   "r": "남원",
+   "name": "춘원회관",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:1604836"
+   ],
+   "r": "남원",
+   "name": "향우정",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:4136209"
+   ],
+   "r": "밀양",
+   "name": "동화반점",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:4103203"
+   ],
+   "r": "밀양",
+   "name": "서울삼계탕",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:4103214"
+   ],
+   "r": "밀양",
+   "name": "소전껄",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:1875981"
+   ],
+   "r": "제천",
+   "name": "대보명가",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2369640"
+   ],
+   "r": "제천",
+   "name": "명가박달재",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2664576"
+   ],
+   "r": "안동",
+   "name": "경상도추어탕",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:4176470"
+   ],
+   "r": "안동",
+   "name": "옛날이야기",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:585813"
+   ],
+   "r": "통영",
+   "name": "대가한우촌",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2756584"
+   ],
+   "r": "통영",
+   "name": "동피랑전복마을",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2574637"
+   ],
+   "r": "통영",
+   "name": "청도소갈비",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:585525"
+   ],
+   "r": "통영",
+   "name": "은혜한우숯불갈비",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
+   "wx": "__NO__",
+   "rsv": null
+  },
+  {
+   "pool": [
+    "tourapi:2572892"
+   ],
+   "r": "통영",
+   "name": "도남식당",
+   "cats": [
+    "맛집·카페"
+   ],
+   "tags": null,
+   "comp": [
+    "혼자",
+    "커플",
+    "친구 2~3",
+    "4명 이상"
+   ],
+   "act": "1 가벼움",
+   "slots": [
+    "낮",
+    "해 질 녘"
+   ],
    "wx": "__NO__",
    "rsv": null
   }
