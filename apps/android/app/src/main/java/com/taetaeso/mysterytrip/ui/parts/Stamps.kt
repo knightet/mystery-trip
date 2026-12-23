@@ -29,9 +29,9 @@ fun StampCount(stamps: Int) {
         Box(
             Modifier
                 .size(26.dp)
-                .background(if (stamps > 0) colors.accent else colors.line, CircleShape),
+                .background(if (stamps > 0) colors.point else colors.line, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = colors.onAccent) }
+        ) { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = if (stamps > 0) colors.onPoint else colors.onAccent) }
         Text(stringResource(R.string.stamps, stamps), style = Lettering.cardTitle)
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 private val Navy = Color(0xFF1B1C37)
 private val Purple = Color(0xFF873687)
 private val Pink = Color(0xFFD89DC5)
+private val Mint = Color(0xFF8CE2CE)
 
 /** The traveller on the map, by night and by day. Nothing else is blue. */
 val WhereIAm = Color(0xFF2F7BFF)
@@ -31,22 +32,28 @@ data class Palette(
     val warning: Color,
     val secret: Color = Purple,
     val onSecret: Color = Color.White,
+    /** The next thing to press, how far we are and what is chosen. For nothing else, or it stops standing out. */
+    val point: Color = Mint,
+    val onPoint: Color = Navy,
+    /** What a screen lies on, from top to bottom. */
+    val sky: List<Color> = listOf(background, background),
 )
 
-/** Until the traveller arrives, everything is a secret. */
+/** Until the traveller arrives, everything is a secret. The sky has the last of the evening light in it. */
 val Night = Palette(
     isNight = true,
     background = Navy,
-    card = Color(0xFF272948),
-    line = Color(0xFF454768),
+    card = Color(0xFF28234A),
+    line = Color(0xFF4B4270),
     text = Color.White,
     textSoft = Color(0xFFB4B4C4),
     textOff = Color(0xFF8385A0),
     accent = Pink,
     accentSoft = Color(0xFF43305A),
     onAccent = Navy,
-    quiet = Color(0xFF33355B),
+    quiet = Color(0xFF382F5E),
     warning = Color(0xFFF0B67F),
+    sky = listOf(Color(0xFF15162C), Color(0xFF211B3B), Color(0xFF3E2749)),
 )
 
 /** After arriving, once the place is out in the open. */

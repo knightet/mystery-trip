@@ -31,7 +31,7 @@ fun MainButton(
     @DrawableRes icon: Int? = null,
 ) {
     val colors = SecretTheme.colors
-    WideButton(text, onClick, modifier, enabled, container = colors.accent, content = colors.onAccent, border = null, icon)
+    WideButton(text, onClick, modifier, enabled, container = colors.point, content = colors.onPoint, border = null, icon)
 }
 
 /** Anything else that can be done, next to or instead of the main button. */
