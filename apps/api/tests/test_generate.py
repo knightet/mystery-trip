@@ -309,6 +309,8 @@ def test_ai_gets_the_real_ride_times(client, repo, monkeypatch):
               for r in client.deps.conn.transit_routes()]
     timed = FakePlaceRepo(repo.places(verified_only=False), repo.holidays(), routes)
     monkeypatch.setattr(client.deps, "conn", timed)
+    # 테스트 데이터는 부여 장소가 적어 코스가 3개가 안 된다. 여기서는 AI에 주는 조건만 본다
+    monkeypatch.setattr("app.services.generate._look_harder", lambda *a: None)
     seen = {}
 
     def spy(request, tools):
@@ -861,6 +863,24 @@ def test_short_trip_does_not_wait_for_the_ai(client):
     assert r.status_code == 200, r.text
     r = client.post("/api/v1/courses/generate", json=body(start="13:00", end="14:30"))
     assert (r.status_code, r.json()["code"]) == (422, "NO_COURSE")
+
+
+def test_scarce_courses_do_not_wait_for_the_ai(client, monkeypatch):
+    """평소 방법으로 1개만 나오는 일정은 넓게 찾아 채우고 AI를 부르지 않는다 (12/23: 20초 걸렸다)."""
+    def one(request, tools):
+        made = stub_generate_courses(request, tools)
+        return PlanResult(ok=False, plans=made.plans[:1], attempts=1)
+
+    def ai(request, tools):
+        raise AssertionError("AI를 부르지 않는다")
+
+    monkeypatch.setattr("app.services.stub_planner.stub_generate_courses", one)
+    client.deps.pipeline = ai
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 200, r.text
+    row = client.deps.store.rows[r.json()["generation_id"]]
+    assert len({frozenset(s["place_id"] for s in p["stops"]) for p in row["plans"]}) == 3
+    assert all(card["risk_flags"] == [] for card in r.json()["cards"])  # 고른 강도 그대로다
 
 
 def test_wide_courses_keeps_the_rules(repo):

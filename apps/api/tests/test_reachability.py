@@ -153,8 +153,9 @@ def test_unreachable_region_never_asks_the_ai(post, repo):  # noqa: F811
 
 
 def test_unreachable_region_is_skipped_for_one_we_can_reach(post, repo):  # noqa: F811
-    _, asked = post(with_times(repo, "부여", ["10:00"], ["12:00"]), "부여,대전")
-    assert {region for region, _ in asked} == {"대전"}
+    res, asked = post(with_times(repo, "부여", ["10:00"], ["12:00"]), "부여,대전")
+    assert res.status_code == 200 and {card["region"] for card in res.json()["cards"]} == {"대전"}
+    assert "부여" not in {region for region, _ in asked}
 
 
 def test_hard_region_gets_a_lighter_course_and_a_flag(post, repo):  # noqa: F811

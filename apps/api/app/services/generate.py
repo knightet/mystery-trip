@@ -263,16 +263,16 @@ def _look_harder(request: GenerateRequest, regions: dict, out: Options, snap, de
     """모자 3개를 채울 코스가 모자랄 때 (짧은 일정): 단계마다 넓게 찾고, 안 되면 다음 단계로 넘어간다.
 
     고른 강도 → 장소를 하나씩 줄인 강도. 되는 코스가 가장 많은 강도를 쓰고, 3개를 채우면 멈춘다.
-    장소를 줄였거나 평소 방법으로 하나도 안 나온 지역은 AI도 되는 코스를 거의 못 찾으므로, 기다리지
-    않고(tight) 찾아 둔 코스를 바로 쓴다."""
+    평소 방법으로 3개가 안 나오는 일정은 AI도 거의 못 채우므로, 기다리지 않고(tight) 찾아 둔 코스를 바로 쓴다
+    (12/23: 세종 13:00~18:00은 코스를 6개 찾아 두고도 AI를 20초 기다렸다)."""
     from app.services.stub_planner import wide_courses
 
     # 차를 타지 않는 지역, 현지 시간이 긴 지역부터
     order = sorted(regions, key=lambda r: -(regions[r][0].local_min or 24 * 60))
     started = time.monotonic()
+    out.reach = {r: replace(x, tight=True) for r, x in out.reach.items()}
     for region in order[:WIDE_REGIONS]:
         reach, tools = regions[region]
-        had = region in out.ready
         tools = tools or build_tools(snap, request, region=region, travel=deps.travel)
 
         def search(code: str, tools: CourseTools = tools) -> list[PlanDraft]:
@@ -289,10 +289,8 @@ def _look_harder(request: GenerateRequest, regions: dict, out: Options, snap, de
                 break
             found = light if row is lightest else search(row["code"])
             if len(found) > len(have):
-                same = row["code"] == reach.intensity
-                out.reach[region] = replace(reach, intensity=row["code"],
-                                            grade=reach.grade if same else "HARD",
-                                            tight=reach.tight or not (had and same),
+                out.reach[region] = replace(reach, intensity=row["code"], tight=True,
+                                            grade=reach.grade if row["code"] == reach.intensity else "HARD",
                                             fewer_stops=row["code"] != request.intensity)
                 out.ready[region] = found
         if sum(len(p) for p in out.ready.values()) >= CARD_COUNT or time.monotonic() - started > WIDE_SEC:
