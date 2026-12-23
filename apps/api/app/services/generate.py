@@ -243,13 +243,15 @@ def _window(data) -> tuple[datetime, datetime]:
 
 
 def _run_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools,
-                  timeout: float, need: int = CARD_COUNT) -> tuple[PlanResult, Any]:
-    """(PlanResult, 파이프라인 기록 또는 None). 시간 제한은 파이프라인에도 넘기고 여기서도 막는다."""
-    remaining = max(timeout, 0.001)
+                  wait: float, deadline: float, need: int = CARD_COUNT) -> tuple[PlanResult, Any]:
+    """(PlanResult, 파이프라인 기록 또는 None). 여기서는 wait초까지만 기다린다.
+
+    파이프라인에는 전체 제한까지 남은 시간(deadline)을 알린다. wait를 알리면 카드 제목을 쓸 시간이 모자란다고
+    보고 제목을 만들지 않는다 (12/23: 코스를 5초에 골라도 제목이 모두 기본 문구였다)."""
     pool = ThreadPoolExecutor(max_workers=1)
-    fut = pool.submit(_call_pipeline, deps, request, tools, remaining, need)
+    fut = pool.submit(_call_pipeline, deps, request, tools, max(deadline, 0.001), need)
     try:
-        out = fut.result(timeout=remaining)
+        out = fut.result(timeout=max(wait, 0.001))
     except FutureTimeout:
         raise
     except Exception:  # 파이프라인 오류는 예시 코스로 채운다 (로그만)
@@ -383,13 +385,13 @@ def _examples(deps: GenerateDeps, region: str) -> list[PlanDraft]:
 
 
 def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str, need: int,
-                left: float, max_retries: int) -> _Attempt:
+                wait: float, deadline: float, max_retries: int) -> _Attempt:
     """한 지역에서 need개를 채워 본다: 파이프라인 → 서버 재검증 → 모자라면 예시 코스."""
     out = _Attempt(region=region)
     tools = build_tools(snap, request, region=region, travel=deps.travel)
     out.tools = tools
     try:
-        result, out.glog = _run_pipeline(deps, *_for_ai(request, tools), left, need)
+        result, out.glog = _run_pipeline(deps, *_for_ai(request, tools), wait, deadline, need)
     except FutureTimeout:
         out.timed_out = True
         return out
@@ -454,14 +456,15 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
     sample = False
     attempts, fallback, short, timed_out, ai_down = 1, False, "", False, False
     while pending:
-        left = ai_wait - (time.monotonic() - t0)
-        if left <= 0:
+        spent = time.monotonic() - t0
+        if spent >= ai_wait:
             timed_out = True
             break
         pool = ThreadPoolExecutor(max_workers=len(pending))
         try:
             futs = {g: pool.submit(_try_region, deps, _fitted(request, reach[current[g]]), snap, current[g],
-                                   want[g], left, rules["max_retries"]) for g in pending}
+                                   want[g], ai_wait - spent, timeout - spent, rules["max_retries"])
+                    for g in pending}
             outs = {g: futs[g].result() for g in pending}
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
