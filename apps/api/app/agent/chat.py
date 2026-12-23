@@ -1,4 +1,4 @@
-"""여행자의 말 알아듣기 (A10, prompts/trip_chat.v1.md, decisions.md '대화로 일정 바꾸기').
+"""여행자의 말 알아듣기 (A10, prompts/trip_chat.v2.md, decisions.md '대화로 일정 바꾸기').
 
 서버(app/services/trip_change.py)가 부르는 함수는 하나다:
 
@@ -27,8 +27,8 @@ from app.config import enabled_categories, rules
 
 log = logging.getLogger(__name__)
 
-PROMPT_FILE = "trip_chat.v1.md"
-PROMPT_VERSION = "v1"
+PROMPT_FILE = "trip_chat.v2.md"
+PROMPT_VERSION = "v2"
 
 
 class _Budgeted:
