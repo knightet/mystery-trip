@@ -25,3 +25,14 @@ name,lat,lng,source,checked_at,note
 세종 (BRT B1),36.500845,127.259633,https://www.data.go.kr/data/15067528/fileData.do,2026-12-22,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 SJB293062006 '정부세종청사 남측'. 대전에서 온 BRT B1에서 내리는 곳으로 정함
 "세종 (BRT B2, 대전월드컵경기장~오송역)",36.500845,127.259633,https://www.data.go.kr/data/15067528/fileData.do,2026-12-22,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 SJB293062006 '정부세종청사 남측'. 반석역에서 온 BRT B2에서 내리는 곳으로 정함
 "세종 (BRT B2, 오송역~대전월드컵경기장)",36.501765,127.259955,https://www.data.go.kr/data/15067528/fileData.do,2026-12-22,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 SJB293062007 '정부세종청사 남측'. 반석역으로 가는 BRT B2를 타는 곳으로 정함
+서울역,37.553887,126.969880,https://www.openstreetmap.org/node/7368810705,2026-12-23,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 서울 출발·도착
+용산역,37.529802,126.964638,https://www.openstreetmap.org/way/210309806,2026-12-23,팀 직접 입력: OpenStreetMap 역 건물 좌표를 씀 (© OpenStreetMap contributors ODbL). 서울 출발·도착 (호남·전라·장항선)
+청량리역,37.580596,127.048257,https://www.openstreetmap.org/node/3436803670,2026-12-23,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 서울 출발·도착 (중앙선)
+서울남부터미널,37.484322,127.015564,https://www.openstreetmap.org/node/11640074899,2026-12-23,팀 직접 입력: OpenStreetMap 터미널 좌표를 씀 (© OpenStreetMap contributors ODbL). 서울 출발·도착 (부여)
+동서울종합터미널,37.534605,127.094249,https://www.openstreetmap.org/way/175320328,2026-12-23,팀 직접 입력: OpenStreetMap 터미널 건물 좌표를 씀 (© OpenStreetMap contributors ODbL). 서울 출발·도착 (청주)
+세종고속시외버스터미널,36.469352,127.273506,https://www.openstreetmap.org/way/470926402,2026-12-23,팀 직접 입력: OpenStreetMap 터미널 건물 좌표를 씀 (© OpenStreetMap contributors ODbL). 세종 ↔ 공주·부여·청주 시외버스
+대천역,36.341733,126.586449,https://www.openstreetmap.org/node/13376351324,2026-12-23,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 보령 ↔ 서울·예산 열차
+예산역,36.687114,126.828467,https://www.openstreetmap.org/node/8874484801,2026-12-23,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 예산 ↔ 서울·보령 열차
+안동역,36.574143,128.674925,https://www.openstreetmap.org/node/13504830295,2026-12-23,팀 직접 입력: OpenStreetMap 역(송현동 새 역) 좌표를 씀 (© OpenStreetMap contributors ODbL). 안동 ↔ 서울·제천 열차
+청주역,36.647113,127.392361,https://www.openstreetmap.org/node/368638242,2026-12-23,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 청주 ↔ 제천 열차
+논산시외버스터미널,36.203310,127.087705,https://www.data.go.kr/data/15067528/fileData.do,2026-12-23,국토교통부_전국 버스정류장 위치정보(2026-11-09 수집) 정류장번호 TSB290000313 '시외버스터미널'(논산시). 논산 ↔ 공주·부여 시외버스

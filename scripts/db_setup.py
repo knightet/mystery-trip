@@ -21,7 +21,7 @@ MIGRATIONS = REPO / "db" / "migrations"
 SEEDS = REPO / "db" / "seed"
 RAW = REPO / "data" / "raw"
 
-TABLES = ["places", "place_hours", "closure_rules", "place_missions", "holidays", "transit_routes",
+TABLES = ["places", "place_hours", "closure_rules", "place_missions", "holidays", "transit_routes", "direct_routes",
           "example_courses", "generations", "trips", "trip_steps", "travel_cache", "eval_runs"]
 
 
@@ -81,7 +81,14 @@ def main(argv: list[str] | None = None) -> int:
         check(url)
         return 0
 
-    from scripts.ingest import notion_extra, notion_import, tourapi_coords, tourapi_overview, transit_timetable
+    from scripts.ingest import (
+        direct_routes,
+        notion_extra,
+        notion_import,
+        tourapi_coords,
+        tourapi_overview,
+        transit_timetable,
+    )
 
     if (RAW / "notion_places_v0.json").exists():
         print("2) 노션 가져오기")
@@ -92,6 +99,8 @@ def main(argv: list[str] | None = None) -> int:
     notion_extra.main(["--apply"])
     print("2-1) 교통편 시각표 (db/seed/transit_timetable.json)")
     transit_timetable.main(["--apply"])
+    print("2-2) 바로 가는 차 (db/seed/direct_routes.json)")
+    direct_routes.main(["--apply"])
     print("3) 직접 입력 좌표 (data/raw/coords_manual.csv)")
     tourapi_coords.main(["--manual-only", "--apply"])
     if tourapi_overview.CACHE.exists():

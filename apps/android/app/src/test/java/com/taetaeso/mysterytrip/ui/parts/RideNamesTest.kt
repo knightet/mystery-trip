@@ -16,8 +16,8 @@ class RideNamesTest {
 
     @Test
     fun `every terminal in the timetable has a name in both languages`() {
-        val timetable = "db/seed/transit_timetable.json"
-        val used = values(timetable, "from_terminal") + values(timetable, "to_terminal")
+        val used = listOf("db/seed/transit_timetable.json", "db/seed/direct_routes.json")
+            .flatMap { values(it, "from_terminal") + values(it, "to_terminal") }.toSet()
         assertTrue(used.size > 10)
         assertEquals(emptyList<String>(), used.filter { terminalText(it) == null })
     }

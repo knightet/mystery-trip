@@ -1,7 +1,8 @@
 {
-  "_note": "v0 지역 5곳 (docs/decisions.md 12/18 확정, docs/spec.md 12장) + v1 인구감소지역 논산·금산·옥천 (spec v1 지역 확장, 노션 보강안 2-3 안건 7) + 인구감소지역 영동·무주·김제 (행안부 지정 2026-10-20 시행, 대전에서 열차·시외버스로 가기 편한 곳, 12/22 B 정리) + 인구감소지역 보령·예산·정읍·남원·밀양·제천·안동·통영 (대전에서 멀어도 갈아타지 않고 다녀올 편이 있는 곳, 12/22). 그날 갈 수 있는지는 요청마다 app/reachability.py가 판정한다. name_ko가 DB region 값(정본). enabled=v0 대상 여부. 실제 코스 생성에 쓰는지는 실행 때 rules.json region_min_verified(검증완료 장소 수)·region_min_food(검증완료 맛집·카페 수)로 다시 판단한다 (decisions.md '지역 고르기' 기본안). 기준 숫자는 rules.json에만 둔다. name_en은 제안(근거 문서 없음).",
+  "_note": "v0 지역 5곳 (docs/decisions.md 12/18 확정, docs/spec.md 12장) + v1 인구감소지역 논산·금산·옥천 (spec v1 지역 확장, 노션 보강안 2-3 안건 7) + 인구감소지역 영동·무주·김제 (행안부 지정 2026-10-20 시행, 대전에서 열차·시외버스로 가기 편한 곳, 12/22 B 정리) + 인구감소지역 보령·예산·정읍·남원·밀양·제천·안동·통영 (대전에서 멀어도 갈아타지 않고 다녀올 편이 있는 곳, 12/22). 그날 갈 수 있는지는 요청마다 app/reachability.py가 판정한다. name_ko가 DB region 값(정본). enabled=v0 대상 여부. 실제 코스 생성에 쓰는지는 실행 때 rules.json region_min_verified(검증완료 장소 수)·region_min_food(검증완료 맛집·카페 수)로 다시 판단한다 (decisions.md '지역 고르기' 기본안). 기준 숫자는 rules.json에만 둔다. name_en은 제안(근거 문서 없음). start_only=true(서울, 12/23)는 떠나고 돌아올 수만 있고 코스는 만들지 않는 곳이다.",
   "regions": [
     { "code": "daejeon", "name_ko": "대전", "name_en": "Daejeon", "enabled": true },
+    { "code": "seoul", "name_ko": "서울", "name_en": "Seoul", "enabled": true, "start_only": true },
     { "code": "gongju", "name_ko": "공주", "name_en": "Gongju", "enabled": true },
     { "code": "sejong", "name_ko": "세종", "name_en": "Sejong", "enabled": true },
     { "code": "buyeo", "name_ko": "부여", "name_en": "Buyeo", "enabled": true },

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, time
 from pathlib import Path
 from typing import Protocol
@@ -117,6 +117,7 @@ class TransitRoute:
     last_departure_next_day: bool
     headway_note: str | None = None
     departures: tuple[Departure, ...] = ()  # 비어 있으면 시각표를 모르는 노선
+    from_region: str | None = None  # 직행(direct_routes)만: 떠나는 지역. 그때 region은 닿는 지역이다
 
 
 class PlaceRepo(Protocol):
@@ -124,6 +125,9 @@ class PlaceRepo(Protocol):
     def place(self, place_id: str) -> Place | None: ...
     def holidays(self) -> list[Holiday]: ...
     def transit_routes(self, region: str | None = None) -> list[TransitRoute]: ...
+    def direct_routes(self, a: str | None = None, b: str | None = None) -> list[TransitRoute]:
+        """대전을 거치지 않고 a에서 b로 바로 가는 차 (서울은 대전행도). 안 주면 모두."""
+        ...
 
 
 # ---------------------------------------------------------------- 바꾸기 도우미
@@ -201,6 +205,12 @@ def transit_from(t: dict) -> TransitRoute:
     )
 
 
+def direct_from(t: dict) -> TransitRoute:
+    """direct_routes 한 행. 방향이 from→to 하나라 늘 '가는 편'으로 읽는다."""
+    row = {**t, "region": t["to_region"], "direction": "가는 편"}
+    return replace(transit_from(row), from_region=t["from_region"])
+
+
 # ---------------------------------------------------------------- 가짜 저장소
 @dataclass
 class FakePlaceRepo:
@@ -209,6 +219,7 @@ class FakePlaceRepo:
     _places: list[Place] = field(default_factory=list)
     _holidays: list[Holiday] = field(default_factory=list)
     _transit: list[TransitRoute] = field(default_factory=list)
+    _direct: list[TransitRoute] = field(default_factory=list)
 
     @classmethod
     def from_json(cls, path: Path) -> FakePlaceRepo:
@@ -218,6 +229,7 @@ class FakePlaceRepo:
              for p in data.get("places", [])],
             [Holiday(_d(h["date"]), h["name"], h["holiday_key"]) for h in data.get("holidays", [])],
             [transit_from(t) for t in data.get("transit_routes", [])],
+            [direct_from(t) for t in data.get("direct_routes", [])],
         )
 
     def places(self, region=None, verified_only=True):
@@ -232,6 +244,9 @@ class FakePlaceRepo:
 
     def transit_routes(self, region=None):
         return [t for t in self._transit if region is None or t.region == region]
+
+    def direct_routes(self, a=None, b=None):
+        return [t for t in self._direct if a in (None, t.from_region) and b in (None, t.region)]
 
 
 # ---------------------------------------------------------------- 실제 DB
@@ -282,6 +297,13 @@ class PgPlaceRepo:
             rows = conn.execute("select * from transit_routes where %s::text is null or region = %s",
                                 [region, region]).fetchall()
         return [transit_from(r) for r in rows]
+
+    def direct_routes(self, a=None, b=None):
+        with self._connect() as conn:
+            rows = conn.execute(
+                "select * from direct_routes where (%s::text is null or from_region = %s)"
+                " and (%s::text is null or to_region = %s)", [a, a, b, b]).fetchall()
+        return [direct_from(r) for r in rows]
 
 
 def get_place_repo() -> PlaceRepo:

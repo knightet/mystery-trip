@@ -60,8 +60,9 @@ def _as_repo(conn) -> PlaceRepo:
 
 
 def snapshot(repo: PlaceRepo) -> FakePlaceRepo:
-    """장소·공휴일·교통편을 한 번에 읽어 메모리 저장소로 (요청 한 번에 DB 3번)."""
-    return FakePlaceRepo(repo.places(verified_only=False), repo.holidays(), repo.transit_routes())
+    """장소·공휴일·교통편을 한 번에 읽어 메모리 저장소로 (요청 한 번에 DB 4번)."""
+    return FakePlaceRepo(repo.places(verified_only=False), repo.holidays(), repo.transit_routes(),
+                         repo.direct_routes())
 
 
 def _with_points(travel: TravelFn, request: GenerateRequest) -> TravelFn:

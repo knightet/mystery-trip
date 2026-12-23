@@ -326,6 +326,17 @@
     <string name="terminal_jecheon">Jecheon Station</string>
     <string name="terminal_andong">Andong Bus Terminal</string>
     <string name="terminal_tongyeong">Tongyeong Bus Terminal</string>
+    <string name="terminal_seoul">Seoul Station</string>
+    <string name="terminal_yongsan">Yongsan Station</string>
+    <string name="terminal_cheongnyangni">Cheongnyangni Station</string>
+    <string name="terminal_seoul_nambu">Seoul Nambu Bus Terminal</string>
+    <string name="terminal_dong_seoul">Dong Seoul Bus Terminal</string>
+    <string name="terminal_sejong">Sejong Express and Intercity Bus Terminal</string>
+    <string name="terminal_nonsan">Nonsan Intercity Bus Terminal</string>
+    <string name="terminal_daecheon">Daecheon Station</string>
+    <string name="terminal_yesan_station">Yesan Station</string>
+    <string name="terminal_andong_station">Andong Station</string>
+    <string name="terminal_cheongju_station">Cheongju Station</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">Where do you start?</string>

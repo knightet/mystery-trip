@@ -519,8 +519,8 @@ components:
       default: ko
     RegionName:
       type: string
-      enum: [대전, 공주, 세종, 부여, 청주, 논산, 금산, 옥천, 영동, 무주, 김제, 보령, 예산, 정읍, 남원, 밀양, 제천, 안동, 통영]
-      description: config/regions.json name_ko
+      enum: [대전, 서울, 공주, 세종, 부여, 청주, 논산, 금산, 옥천, 영동, 무주, 김제, 보령, 예산, 정읍, 남원, 밀양, 제천, 안동, 통영]
+      description: config/regions.json name_ko. 서울은 출발·도착 지역으로만 쓴다 (start_only, 12/23)
     CategoryName:
       type: string
       enum: [역사·유산, 전시·예술, 자연·풍경, 쉼·힐링, 액티비티, 맛집·카페]
@@ -579,6 +579,9 @@ components:
           type: string
         enabled:
           type: boolean
+        start_only:
+          type: boolean
+          description: true면 떠나고 돌아올 수만 있고 코스는 만들지 않는 곳 (서울). 없으면 false
     RegionsResponse:
       type: object
       additionalProperties: false
@@ -687,7 +690,7 @@ components:
     Ride:
       type: object
       additionalProperties: false
-      description: 시외 이동 한 번. 대전이 아닌 두 지역 사이는 대전에서 갈아타서 두 번이다
+      description: 시외 이동 한 번. 바로 가는 차가 없는 두 지역 사이는 대전에서 갈아타서 두 번이다
       required: [mode, from_terminal, to_terminal, depart_at, arrive_at, fare]
       properties:
         mode:

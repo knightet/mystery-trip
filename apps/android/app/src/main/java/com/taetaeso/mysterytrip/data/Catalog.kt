@@ -23,7 +23,7 @@ class Catalog(
     fun category(nameKo: String, english: Boolean): String =
         categories.find { it.nameKo == nameKo }?.nameEn?.takeIf { english } ?: nameKo
 
-    /** The Korean names of the regions a trip can start from, end in and go to. */
+    /** The Korean names of the regions a trip can start from and end in. Seoul is one, though no trip goes there. */
     val regionNames: List<String> get() = regions.filter { it.enabled }.map { it.nameKo }
 
     fun region(nameKo: String, english: Boolean): String =

@@ -329,6 +329,17 @@
     <string name="terminal_jecheon">제천역</string>
     <string name="terminal_andong">안동터미널</string>
     <string name="terminal_tongyeong">통영종합버스터미널</string>
+    <string name="terminal_seoul">서울역</string>
+    <string name="terminal_yongsan">용산역</string>
+    <string name="terminal_cheongnyangni">청량리역</string>
+    <string name="terminal_seoul_nambu">서울남부터미널</string>
+    <string name="terminal_dong_seoul">동서울종합터미널</string>
+    <string name="terminal_sejong">세종고속시외버스터미널</string>
+    <string name="terminal_nonsan">논산시외버스터미널</string>
+    <string name="terminal_daecheon">대천역</string>
+    <string name="terminal_yesan_station">예산역</string>
+    <string name="terminal_andong_station">안동역</string>
+    <string name="terminal_cheongju_station">청주역</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">어디서 출발하나요?</string>

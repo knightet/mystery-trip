@@ -84,7 +84,7 @@ def build_travel_service(
     return TravelService(
         points={**place_points(places), **load_terminal_points()},
         rules=config.rules(),
-        routes=repo.transit_routes(),
+        routes=[*repo.transit_routes(), *repo.direct_routes()],
         demo_legs=resolve_demo_legs(places),
         tmap=tmap,
         cache=cache,

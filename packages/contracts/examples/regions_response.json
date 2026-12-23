@@ -1,6 +1,7 @@
 {
   "regions": [
     { "code": "daejeon", "name_ko": "대전", "name_en": "Daejeon", "enabled": true },
+    { "code": "seoul", "name_ko": "서울", "name_en": "Seoul", "enabled": true, "start_only": true },
     { "code": "gongju", "name_ko": "공주", "name_en": "Gongju", "enabled": true },
     { "code": "sejong", "name_ko": "세종", "name_en": "Sejong", "enabled": true },
     { "code": "buyeo", "name_ko": "부여", "name_en": "Buyeo", "enabled": true },

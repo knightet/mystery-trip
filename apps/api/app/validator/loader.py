@@ -20,7 +20,8 @@ def load_validation_data(
     travel: TravelFn,
     candidate_ids: set[str] | None = None,
 ) -> ValidationData:
-    rides = plan_rides(repo.transit_routes, request.start_region, region, request.end_region)
+    rides = plan_rides(repo.transit_routes, request.start_region, region, request.end_region,
+                       repo.direct_routes)
     # 다른 지역·확인필요 장소도 읽어 두어야 실패 이유를 정확히 쓴다 (v0 장소 100여 곳)
     places = {p.id: p for p in repo.places(verified_only=False)}
     return ValidationData(

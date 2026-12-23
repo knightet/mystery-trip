@@ -1,8 +1,8 @@
 """타는 차 정하기: 출발 지역 → 코스 지역 → 돌아올 지역 (12/22 이태희 요청, 출발지를 대전 밖으로도).
 
-교통편 표(transit_routes)에는 대전 ↔ 지역 노선만 있다. 그래서
-- 대전에서 떠나 지역으로 가거나 그 반대면 차 한 번,
-- 대전이 아닌 두 지역 사이는 대전에서 한 번 갈아탄다 (지역끼리 바로 가는 차는 아직 데이터가 없다).
+- 바로 가는 차(direct_routes)가 있으면 그 차 한 번 (12/23. 서울 ↔ 대전도 여기에 있다),
+- 없으면 대전 ↔ 지역 노선(transit_routes)으로: 한쪽이 대전이면 차 한 번, 아니면 대전에서 한 번 갈아탄다.
+가는 길과 오는 길은 따로 정한다 (한쪽만 직행일 수 있다).
 출발·도착이 모두 대전이면 예전과 같은 차가 나온다.
 """
 
@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from app.repo.places import TransitRoute
 from app.validator.pick import IN, OUT, pick_route
 
-HUB = "대전"  # 교통편 표의 모든 노선이 지나는 곳
+HUB = "대전"  # 직행이 없을 때 갈아타는 곳
 HUB_TERMINAL = "대전역"  # 대전 안에서만 도는 코스가 떠나고 돌아가는 곳 (data/terminals.csv에 좌표가 있다)
 
 START, END = "point:start", "point:end"  # 고른 출발·도착 위치. 좌표는 요청을 처리하는 동안만 들고 있다
@@ -49,7 +49,18 @@ def base_terminal(routes_of: Callable[[str], list[TransitRoute]], region: str) -
     return back.from_terminal if back else go.to_terminal if go else None
 
 
-def plan_rides(routes_of: Callable[[str], list[TransitRoute]], start: str, region: str, end: str) -> Rides:
+def _no_direct(a: str, b: str) -> list[TransitRoute]:
+    return []
+
+
+def plan_rides(
+    routes_of: Callable[[str], list[TransitRoute]],
+    start: str,
+    region: str,
+    end: str,
+    direct_of: Callable[[str, str], list[TransitRoute]] = _no_direct,
+) -> Rides:
+    """routes_of는 repo.transit_routes, direct_of는 repo.direct_routes."""
     if start == HUB and end == HUB:  # 예전과 똑같이 (걸리는 시간이 빈 노선도 그대로 검증 엔진이 추정)
         routes = routes_of(region)
         return Rides(outbound=pick_route(routes, OUT), inbound=pick_route(routes, IN))
@@ -72,8 +83,12 @@ def plan_rides(routes_of: Callable[[str], list[TransitRoute]], start: str, regio
     def between(a: str, b: str) -> list[TransitRoute]:
         if a == b:
             return []
-        legs = [(a, IN), (b, OUT)]
-        return [leg(place, direction) for place, direction in legs if place != HUB]
+        straight = pick_route(direct_of(a, b), OUT)
+        if straight is not None:
+            return [straight]
+        if HUB in (a, b):
+            return [leg(b, OUT) if a == HUB else leg(a, IN)]
+        return [*between(a, HUB), *between(HUB, b)]
 
     going, returning = between(start, region), between(region, end)
     return Rides(
