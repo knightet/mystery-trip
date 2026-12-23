@@ -22,6 +22,7 @@ from app.paths import REPO_ROOT
 from app.repo.places import Place, PlaceRepo
 from app.transit.cache import PgTravelCache, TravelCache
 from app.transit.estimate import Point
+from app.transit.local_bus import load_local_buses
 from app.transit.service import TravelService
 from app.transit.tmap import TmapClient
 from app.validator.engine import terminal_key
@@ -81,9 +82,12 @@ def build_travel_service(
             tmap = TmapClient(key)
         if cache is None and tmap is not None and os.getenv("DATABASE_URL"):
             cache = PgTravelCache()
+    points, rules = {**place_points(places), **load_terminal_points()}, config.rules()
+    ids = {(p.region, p.name): p.id for p in places}
     return TravelService(
-        points={**place_points(places), **load_terminal_points()},
-        rules=config.rules(),
+        points=points,
+        rules=rules,
+        local_buses=load_local_buses(ids, points, rules),
         routes=[*repo.transit_routes(), *repo.direct_routes()],
         demo_legs=resolve_demo_legs(places),
         tmap=tmap,

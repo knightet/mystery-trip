@@ -7,13 +7,15 @@
 2. 터미널 ↔ 터미널: transit_routes(seed)에서만 읽는다. API로 부르지 않는다.
    표에 없는 쌍은 대전 안에서 갈아타는 길이다: 두 터미널 좌표로 거리 추정.
 3. demo_legs.json에 있는 구간이면 travel_cache → (없으면) TMAP. 하루 상한을 넘었거나 실패하면 거리 추정.
-4. 그 밖은 좌표 거리 추정. 터미널 좌표가 없으면 terminal_access_min 추정.
+4. 버스가 드문 장소(data/local_bus.json)를 오가면 실제 버스 시각 (local_bus.py). 남은 차가 없으면 갈 수 없다.
+5. 그 밖은 좌표 거리 추정. 터미널 좌표가 없으면 terminal_access_min 추정.
 카카오 대중교통은 서버에서 부르지 않는다 (앱 화면에서 실시간).
 """
 
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -23,7 +25,8 @@ from agent_io import TravelLeg
 from app.clock import KST, now_kst
 from app.repo.places import TransitRoute
 from app.transit.cache import TMAP, CachedLeg, TravelCache
-from app.transit.estimate import Point, estimate_leg, same_place_leg, terminal_access_leg
+from app.transit.estimate import CITY_BUS, WALK, Point, estimate_leg, same_place_leg, terminal_access_leg
+from app.transit.local_bus import LocalBus, arrival
 from app.transit.tmap import TmapClient, TmapError
 from app.validator.engine import TravelUnavailable
 
@@ -51,6 +54,7 @@ class TravelService:
     rules: dict
     routes: list[TransitRoute] = field(default_factory=list)
     demo_legs: set[tuple[str, str]] = field(default_factory=set)
+    local_buses: list[LocalBus] = field(default_factory=list)  # 버스가 드문 장소의 실제 시각
     tmap: TmapClient | None = None
     cache: TravelCache | None = None
     clock: Callable[[], datetime] = now_kst
@@ -98,11 +102,35 @@ class TravelService:
     def _estimate(self, from_id: str, to_id: str, depart_at: datetime) -> TravelLeg:
         a, b = self.points.get(from_id), self.points.get(to_id)
         if a is not None and b is not None:
-            return estimate_leg(from_id, to_id, a, b, depart_at, self.rules)
+            leg = estimate_leg(from_id, to_id, a, b, depart_at, self.rules)
+            buses = [x for x in self.local_buses if from_id in x.ride or to_id in x.ride]
+            return leg if leg.mode == WALK or not buses else self._local_bus_leg(leg, buses)
         for key, pt in ((from_id, a), (to_id, b)):
             if pt is None and not is_terminal(key):
                 raise TravelUnavailable(f"{key} 좌표가 없어 이동 시간을 구할 수 없다")
         return terminal_access_leg(from_id, to_id, depart_at, self.rules)
+
+    def follows_timetable(self, from_id: str, to_id: str) -> bool:
+        """떠나는 때마다 걸리는 시간이 다른 구간인지 (버스가 드문 장소). 검증의 '떠나야 할 시각'이 쓴다."""
+        return any(from_id in x.ride or to_id in x.ride for x in self.local_buses)
+
+    def _local_bus_leg(self, guess: TravelLeg, buses: list[LocalBus]) -> TravelLeg:
+        """거리 추정 대신 실제 버스 시각으로. 시내에서 갈아타는 구간은 거리 추정을 쓴다."""
+
+        def hop(a: str, b: str) -> tuple[int, int]:
+            leg = estimate_leg(a, b, self.points[a], self.points[b], guess.depart_at, self.rules)
+            return leg.minutes, leg.fare
+
+        got = arrival(buses, guess.from_id, guess.to_id, guess.depart_at, hop)
+        if got is None:
+            raise TravelUnavailable(f"{guess.depart_at.astimezone(KST):%H:%M} 뒤에 다니는 버스가 없다")
+        end, fare = got
+        return guess.model_copy(update={
+            "mode": CITY_BUS,
+            "minutes": math.ceil((end - guess.depart_at).total_seconds() / 60),
+            "arrive_at": end,
+            "fare": fare,
+        })
 
     # ---------- TMAP (데모 구간만) ----------
 

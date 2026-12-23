@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from agent_io import (
     GenerateRequest,
@@ -102,7 +102,7 @@ class _Run:
 
     def name(self, pid: str) -> str:
         p = self.data.places.get(pid)
-        return p.name if p else pid
+        return p.name if p else pid.removeprefix("terminal:")
 
     # ------------------------------------------------------------ 6. 장소 풀
     def check_pool(self) -> list[str]:
@@ -176,8 +176,16 @@ class _Run:
         self.estimate |= leg.is_estimate
         return leg.arrive_at
 
+    def follows_timetable(self, a: str, b: str) -> bool:
+        """버스가 드물어 실제 버스 시각을 따르는 구간인지 (transit/local_bus.py)."""
+        check = getattr(self.data.travel, "follows_timetable", None)
+        return check is not None and check(a, b)
+
     def known_way(self, a: str, b: str, at: datetime, what: str) -> bool:
-        """터미널·역 좌표가 없어 걸리는 시간을 모르면 False. 코스를 떨어뜨리지 않고 그 이동만 뺀다."""
+        """터미널·역 좌표가 없어 걸리는 시간을 모르면 False. 코스를 떨어뜨리지 않고 그 이동만 뺀다.
+        남은 버스가 없는 것은 모르는 게 아니라 갈 수 없는 것이라 True (move가 TRAVEL 실패로 알린다)."""
+        if self.follows_timetable(a, b):
+            return True
         try:
             self.data.travel(a, b, at)
         except TravelUnavailable:
@@ -343,11 +351,36 @@ class _Run:
 
         return self.finish(now, here, pids)
 
+    def leave_by(self, here: str | None, home: str | None, deadline: datetime, took: timedelta) -> datetime:
+        """마지막 장소를 늦어도 언제 떠나야 deadline까지 닿나.
+
+        보통은 언제 떠나도 걸리는 시간이 같다. 버스 시각을 따르는 곳(transit/local_bus.py)은 떠나는 때마다
+        기다리는 시간이 달라서, 닿을 수 있는 가장 늦은 때를 찾는다."""
+        usual = deadline - took
+        if here is None or home is None or not self.follows_timetable(here, home):
+            return usual
+
+        def arrives(at: datetime) -> datetime | None:
+            try:
+                return self.data.travel(here, home, at).arrive_at
+            except TravelUnavailable:
+                return None
+
+        start = _at(self.day, time.min)
+        at = deadline
+        while at > start:
+            end = arrives(at)
+            if end is not None and end <= deadline:
+                return at
+            at -= timedelta(minutes=1)
+        return usual
+
     # ------------------------------------------------------------ 3. 귀가 · 4. 예산
     def finish(self, now: datetime, here: str | None, pids: list[str]) -> ValidationResult:
         rules, req = self.rules, self.req
         buffer = timedelta(minutes=rules["return_buffer_min"])
         inb = self.data.inbound
+        home: str | None = None  # 마지막 장소에서 가는 곳 (터미널·역 또는 고른 도착 위치)
         # 고른 도착 위치까지 가는 시간과 대전에서 갈아탈 시간을 뺀, 지역에서 타고 온 차가 닿아야 하는 시각
         return_by = latest_arrival(self.data)
         to_term = timedelta(0)
@@ -379,7 +412,7 @@ class _Run:
                     deadline = last_bus - buffer
                     gap = rules["return_buffer_min"]
                     why = f"막차 {inb.last_departure:%H:%M}의 {gap}분 전({_hm(deadline)})을"
-            term = terminal_key(inb.from_terminal)
+            home = term = terminal_key(inb.from_terminal)
             at_terminal = now
             if here is not None:
                 got = self.move(here, term, now)
@@ -408,11 +441,12 @@ class _Run:
             if self.data.outbound is not None and req.end_region != self.data.region:
                 self.data.notes.append(f"{self.data.region} 오는 편 교통 정보가 없어 귀가 시각만 봤다")
             if req.end_point is not None and here is not None:  # 마지막 장소 → 고른 도착 위치
+                home = END
                 got = self.move(here, END, now)
                 if got is not None:
                     to_term, now = got - now, got
             elif here is not None and self.data.end_terminal:  # 지역만 골랐으면 그 지역의 터미널·역까지
-                base = terminal_key(self.data.end_terminal)
+                home = base = terminal_key(self.data.end_terminal)
                 if self.known_way(here, base, now, f"마지막 장소에서 {self.data.end_terminal}까지"):
                     got = self.move(here, base, now) or now
                     to_term, now = got - now, got
@@ -425,7 +459,7 @@ class _Run:
                     "DROP_PLACE",
                 )
 
-        leave_by = deadline - to_term
+        leave_by = self.leave_by(here, home, deadline, to_term)
         lead = timedelta(minutes=rules.get("return_alert_lead_min", rules["return_buffer_min"]))
 
         food = 0  # 식비 추정은 쓰지 않는다 (안건 6)
