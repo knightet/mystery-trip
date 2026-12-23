@@ -2,7 +2,7 @@
 
 1. 소영 님 app.agent.tags.make_tags_missions(steps, party, lang, forbidden=...) (A6)을
    rules.json tags_timeout_sec 안에 부른다.
-   - steps의 tag_material이 비면 sub_tags를 ' | '로 이어서 넣는다.
+   - steps의 tag_material에서는 조사 메모(가격·시각·전화·'못 찾음')를 빼고, 뺀 곳과 빈 곳은 sub_tags로 채운다.
    - forbidden은 {seq: 그 장소 이름 조각}. 함수가 forbidden을 받지 않으면 넘기지 않는다.
 2. 함수가 없거나, 시간이 넘거나, 실패하거나, 그 단계 결과가 비면 장소 풀 재료로 만든 템플릿을 쓴다 (로그만).
 
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import re
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -57,11 +58,39 @@ def _usable(m: MissionRow) -> bool:
     return m.mission_type != "퀴즈" or (m.answer_verified and bool(m.accepted_answers))
 
 
+# 노션 '힌트 재료' 칸에는 장소의 특징과 조사 메모가 섞여 있다. A6는 이 글에서만 태그를 고르므로
+# 메모가 남으면 '#영업시간', '#25분' 같은 태그가 나온다
+_PAREN = re.compile(r"\([^()]*\)")
+_SPLIT = re.compile(r"\s+·\s+|\s*\|\s*|\.\s+|:\s+|,\s+(?=(?:[^']*'[^']*')*[^']*$)")  # 따옴표 안 쉼표는 그대로
+_CLOCK = r"\d{1,2}(?::\d{2})?(?:[·~]\d{1,2}(?::\d{2})?)*시(?![가-힣])|\d{1,2}:\d{2}(?:[·~]\d{1,2}:\d{2})*"
+_FIGURES = re.compile(rf"(?:[\s/][소중대])?\s*[\d,]+원~?|{_CLOCK}"
+                      r"|\d{1,2}월\s|\d+(?:~\d+)?층\s|무료|유료|회차")
+_MEMO = re.compile(r"못 찾|확인|가격|요금|시간|영업|할인|휴무|휴관|공사|관리사무소|전화|예약|이용|이상|이하"
+                   r"|초과|매월|평일|주말|냉동|스캔|\d+분|\d{2,4}-\d{3,4}")
+_EDGES = " /·,.~"
+
+
+def feature_pieces(text: str) -> tuple[list[str], bool]:
+    """(특징 조각들, 메모를 뺐나). '하얀국밥 11,000원' → '하얀국밥', '가격은 못 찾음' → 없음."""
+    out, cut = [], any("퀴즈" in p for p in _PAREN.findall(text))
+    for raw in _SPLIT.split(_PAREN.sub("", text)):
+        piece = " ".join(_FIGURES.sub(" ", raw).split()).strip(_EDGES)
+        changed = piece != " ".join(raw.split()).strip(_EDGES)
+        if _MEMO.search(piece) or (changed and len(piece) <= 2):  # '상설 무료' → '상설'은 특징이 아니다
+            piece = ""
+        cut = cut or changed or not piece
+        if piece:
+            out.append(piece)
+    return out, cut
+
+
 def tag_material(place: Place) -> str | None:
-    """A6에 줄 태그 재료. tag_material이 비면 sub_tags(노션 세부 태그)를 ' | '로 이어서 쓴다."""
-    if place.tag_material and place.tag_material.strip():
-        return place.tag_material
-    return " | ".join(t for t in place.sub_tags if t.strip()) or None
+    """A6에 줄 태그 재료. 메모를 뺐거나 비었으면 sub_tags(노션 세부 태그)를 더해 ' | '로 잇는다."""
+    text = (place.tag_material or "").strip()
+    pieces, cut = feature_pieces(text) if text else ([], True)
+    if not cut:
+        return text
+    return " | ".join(dict.fromkeys([*pieces, *(t for t in place.sub_tags if t.strip())])) or None
 
 
 def forbidden_words(place: Place) -> list[str]:
