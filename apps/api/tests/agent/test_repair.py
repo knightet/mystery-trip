@@ -167,3 +167,44 @@ def test_pipeline_repairs_without_asking_the_ai_again(request_monday, region_can
     assert "코드로 고친 코스" in render_trace(run.log.trace)
     off, client = go(quick_repair=False)
     assert len(plan_calls(client)) > 1 or not off.result.ok
+
+
+def _drafts(items):
+    return [draft(*((s["place_id"], s["stay_min"]) for s in i["stops"])) for i in items]
+
+
+def test_ready_course_is_used_instead_of_asking_again(request_monday, region_candidates):
+    """고쳐도 안 되면 AI에 다시 묻지 않고 서버가 찾아 둔 코스를 쓴다. 검증에서 떨어지는 것은 건너뛴다."""
+    closed = region_candidates[0].place_id
+    first = disjoint_plans(region_candidates, "공주", 4, plans=1)
+    good = _drafts(disjoint_plans(region_candidates, "공주", 4, plans=1, start=5))[0]
+    unknown = draft(("모르는-장소", 60), ("또-모름", 60), ("x", 60), ("y", 60))
+
+    def go(ready):
+        client = FakeLLMClient(responses=[answer(first)])
+        t = FakeTools(request=request_monday, candidates=region_candidates, closed_on={"월": {closed}})
+        run = run_generation(request_monday, t, client=client, plan_count=1, quick_repair=False, ready=ready)
+        return run, len(plan_calls(client))
+
+    run, calls = go([unknown, *_drafts(first), good])
+    assert run.result.ok and run.result.attempts == 1 and calls == 1
+    assert ids(run.result.plans[0]) == ids(good) and run.result.checks[0].passed
+    assert [(e["kind"], e["passed"]) for e in run.log.trace] == [("compose", False), ("ready", True)]
+    assert "미리 찾아 둔 코스" in render_trace(run.log.trace)
+    for nothing in (None, [], [unknown, *_drafts(first)]):  # 쓸 것이 없으면 전처럼 AI에 다시 묻는다
+        assert go(nothing)[1] > 1
+
+
+def test_ready_courses_do_not_repeat(request_monday, region_candidates):
+    """한 지역에서 여러 개를 채울 때 찾아 둔 같은 코스를 두 번 넣지 않는다."""
+    shut = {c.place_id for c in region_candidates[:1]}
+    bad = disjoint_plans(region_candidates, "공주", 4, plans=1)[0]
+    drafts = [dict(bad, title=f"떨어질 코스 {i}") for i in range(2)]
+    a, b = _drafts(disjoint_plans(region_candidates, "공주", 4, plans=2, start=1))
+    client = FakeLLMClient(responses=[answer(drafts)])
+    t = FakeTools(request=request_monday, candidates=region_candidates, closed_on={"월": shut})
+    run = run_generation(
+        request_monday, t, client=client, plan_count=2, quick_repair=False, ready=[a, a, b]
+    )
+    assert run.result.ok and len(plan_calls(client)) == 1
+    assert [ids(p) for p in run.result.plans] == [ids(a), ids(b)]

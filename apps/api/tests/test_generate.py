@@ -681,6 +681,36 @@ def test_pipeline_gets_needed_plan_count(monkeypatch):
 
 
 # ---------------------------------------------------------------- 기다리는 시간 (12/23)
+def test_ready_courses_go_to_the_pipeline(client, monkeypatch):
+    """지역마다 찾아 둔 코스를 그 지역 파이프라인에 넘기고, 그것을 썼으면 generations.fallback에 남긴다."""
+    import sys
+    import types
+    from types import SimpleNamespace
+
+    seen = []
+    mod = types.ModuleType("fake_agent_pipeline")
+
+    def generate_courses(request, tools):
+        raise AssertionError("run_generation이 있으면 이건 부르지 않는다")
+
+    def run_generation(request, tools, *, deadline_sec=None, plan_count=3, ready=None):
+        seen.append((tools.region, {p.region for p in ready}))
+        plans = ready[:plan_count]
+        glog = SimpleNamespace(trace=[{"kind": "ready", "passed": True}])
+        return SimpleNamespace(log=glog, result=PlanResult(
+            ok=True, plans=plans, checks=[tools.validate_plan(p) for p in plans], attempts=1))
+
+    generate_courses.__module__ = mod.__name__
+    mod.run_generation = run_generation
+    monkeypatch.setitem(sys.modules, mod.__name__, mod)
+    client.deps.pipeline, client.deps.pipeline_name = generate_courses, "agent"
+    r = client.post("/api/v1/courses/generate", json=body(start="08:30", end="21:00"))
+    assert r.status_code == 200, r.text
+    assert seen and all(regions == {region} for region, regions in seen)
+    row = client.deps.store.rows[r.json()["generation_id"]]
+    assert row["fallback"] is True and r.json()["fallback"] is False  # 예시 코스 안내는 하지 않는다
+
+
 def test_ai_is_not_waited_for_longer_than_the_rule(client, monkeypatch):
     """AI가 오래 걸리면 ai_wait_sec까지만 기다리고 규칙 조합기 코스를 준다."""
     from app import config
