@@ -10,6 +10,7 @@
 - 장소가 무엇인지는 공개 방식에 따라 다르게 준다. FULL: 장소 이름(화면에 다 보인다)과 종류,
   PARTIAL: 종류(흔한 시설 낱말, 카페·식당·먹을 곳)만, RANDOM: 아무것도 주지 않는다.
   PARTIAL은 지역이 보여서, 그 지역에 하나뿐인 시설이면 종류도 주지 않고 글에도 못 쓰게 한다 (lone_types).
+  태그 재료(tag_material)는 그 장소만의 특징('천체투영관')이라 이름이 다 보이는 FULL에만 준다.
   어느 쪽이든 답에 장소 이름을 그대로 쓰면 금지어 검사에서 걸린다.
 """
 
@@ -241,15 +242,18 @@ def _focus(stops: list[Candidate], limit: int = 2) -> list[str]:
     return sorted(counts, key=lambda k: -counts[k])[:limit]  # sorted는 안정 정렬
 
 
-def _clean_material(text: str | None, banned: Banned, lone: frozenset[str] = frozenset()) -> str | None:
-    """태그 재료를 ' | ' 조각으로 나눠, 금지어나 하나뿐인 시설 종류가 든 조각은 지우고 나머지만 보낸다."""
+def _clean_material(text: str | None, banned: Banned) -> str | None:
+    """태그 재료를 ' | ' 조각으로 나눠, 금지어가 든 조각은 지우고 나머지만 보낸다."""
     if not text:
         return None
-    kept = [
-        s.strip() for s in text.split("|")
-        if s.strip() and not find_banned(s, banned) and not _lone_hits(s, lone)
-    ]
+    kept = [s.strip() for s in text.split("|") if s.strip() and not find_banned(s, banned)]
     return " | ".join(kept) or None
+
+
+def _shown_in_full(c: Candidate, banned: Banned) -> dict:
+    """이름이 다 보이는 카드(FULL)에만 주는 것: 장소 이름과 그 장소만의 특징."""
+    material = _clean_material(c.tag_material, banned)
+    return {"name": c.name, **({"tag_material": material} if material else {})}
 
 
 def place_type(c: Candidate) -> str | None:
@@ -303,8 +307,7 @@ def plans_for_copy(
                 "categories": c.categories,
                 "hidden_level": c.hidden_level,
                 "indoor": c.indoor,
-                **({"tag_material": m} if (m := _clean_material(c.tag_material, banned, lone)) else {}),
-                **({"name": c.name} if reveal_mode == "FULL" else {}),
+                **(_shown_in_full(c, banned) if reveal_mode == "FULL" else {}),
                 **({"type": t} if reveal_mode != "RANDOM" and (t := place_type(c)) and t not in lone else {}),
             }
             for c in picks

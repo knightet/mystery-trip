@@ -518,16 +518,24 @@ def test_title_form_depends_on_seed_and_region(typed, lang):
 
 
 def test_only_one_of_its_kind_is_not_told_in_partial(daejeon):
-    """지역이 보이면 '남원 + 미술관'만으로 어디인지 안다. 하나뿐인 시설은 종류도, 재료의 그 말도 뺀다."""
+    """지역이 보이면 '남원 + 미술관'만으로 어디인지 안다. 하나뿐인 시설은 종류를 뺀다."""
     b = daejeon[0]
     cands = [
-        _named(b, "가나미술관", "전시·예술", material="미술관 앞 연못 | 큰 그림"),
+        _named(b, "가나미술관", "전시·예술", material="큰 그림"),
         _named(b, "다라향교"), _named(b, "마바향교"),
     ]
     art, *schools = _rows(cands, "PARTIAL")[0]["stops"]
-    assert "type" not in art and art["tag_material"] == "큰 그림"
+    assert "type" not in art
     assert [s["type"] for s in schools] == ["향교", "향교"]
     assert _rows(cands, "FULL")[0]["stops"][0]["type"] == "미술관"  # 이름이 다 보이는 카드는 그대로
+
+
+@pytest.mark.parametrize(("mode", "told"), [("FULL", "천체투영관"), ("PARTIAL", None), ("RANDOM", None)])
+def test_material_of_a_place_is_told_only_when_its_name_is_shown(daejeon, mode, told):
+    """'대전 + 천체투영관'이면 어디인지 안다. 재료는 그 장소만의 특징이라 숨기는 카드에는 주지 않는다."""
+    cands = [_named(daejeon[0], "가나천문대", material="천체투영관"), _named(daejeon[0], "다라향교")]
+    assert [s.get("tag_material") for r in _rows(cands, mode) for s in r["stops"] if "tag_material" in s] == (
+        [told] if told else [])
 
 
 @pytest.mark.parametrize(
