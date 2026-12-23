@@ -160,14 +160,15 @@ def test_return_passes_and_leave_times(repo):
 
 
 # ------------------------------------------------------------ 4. 예산
-def test_buyeo_budget_20000_fails(repo):
+def test_budget_is_held_against_transport_alone(repo):
     stops = [(pid(repo, "백제문화단지"), 120), (pid(repo, "궁남지"), 60)]
-    res, _ = run(repo, "부여", stops, req("2026-12-22", budget=20000))
+    res, _ = run(repo, "부여", stops, req("2026-12-22", budget=19199))
     assert rules_of(res) == [("BUDGET", "REPLACE_PLACE")]
-    assert res.cost.transit == 19200 and res.cost.admission == 6000 and res.cost.total == 25200
-    assert "백제문화단지" in res.failures[0].message_ko
-    ok, _ = run(repo, "부여", stops, req("2026-12-22", budget=30000))
+    assert "교통비 19,200원" in res.failures[0].message_ko
+    # 입장료 6,000원은 예산에 넣지 않고 따로 알린다 (12/23)
+    ok, _ = run(repo, "부여", stops, req("2026-12-22", budget=19200))
     assert ok.passed
+    assert ok.cost.transit == 19200 and ok.cost.admission == 6000 and ok.cost.total == 25200
 
 
 # ------------------------------------------------------------ 5. 이동

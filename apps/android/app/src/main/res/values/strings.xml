@@ -67,6 +67,7 @@
     <string name="home_start_note">미스터리한 하루의 시작</string>
     <string name="home_going_on">진행 중인 여정</string>
     <string name="home_going_on_note">여행이 이어지고 있어요</string>
+    <string name="home_leave_on">%1$s · %2$s</string>
     <string name="home_at_place">%1$d번째 장소에 있어요</string>
     <string name="home_all_passed">모든 장소를 지났어요</string>
     <string name="home_go_on">이어서 하기</string>
@@ -99,8 +100,8 @@
     <string name="count_less">%1$s 한 명 빼기</string>
     <string name="count_more">%1$s 한 명 더하기</string>
     <string name="problem_nobody">한 명 이상 골라 주세요</string>
-    <string name="start_budget">1인 예산</string>
-    <string name="start_budget_is">1인 예산 %1$s</string>
+    <string name="start_budget">1인 교통비 예산</string>
+    <string name="start_budget_is">1인 교통비 예산 %1$s</string>
     <string name="start_date">언제 떠나나요?</string>
     <string name="date_today">오늘</string>
     <string name="date_tomorrow">내일</string>
@@ -143,14 +144,18 @@
     <string name="hat_seen_label">%1$s · %2$s</string>
     <string name="hat_seen_spoken">모자 %1$s, %2$s, 다시 보기</string>
     <string name="course_name">%1$s · %2$s</string>
-    <string name="course_stops">%1$d곳</string>
+    <string name="course_stops">들르는 곳 %1$d곳</string>
+    <string name="course_time">걸리는 시간</string>
+    <string name="course_cost">비용</string>
+    <string name="course_ride">가는 차</string>
     <string name="course_outbound">%1$s %2$s 출발 %3$s</string>
-    <string name="course_return">돌아오는 차 %1$s</string>
-    <string name="course_cost_note">교통비와 입장료만 더한 금액이에요</string>
+    <string name="course_return">돌아오는 차</string>
     <string name="course_close">다른 모자 보기</string>
 
     <!-- Trip -->
     <string name="trip_heading">%1$d번째 장소로 가는 중</string>
+    <string name="trip_leave_tomorrow">내일 떠나요</string>
+    <string name="trip_leave_later">%1$d일 뒤에 떠나요</string>
     <string name="trip_heading_name">목적지: %1$s</string>
     <string name="trip_planned_arrival">%1$s쯤 도착할 예정이에요</string>
     <string name="trip_tags">다음 장소는 이런 곳이에요</string>
@@ -161,6 +166,11 @@
     <string name="arrival_switched_off">휴대폰의 위치 기능이 꺼져 있어요. 켜면 도착했을 때 저절로 열려요</string>
     <string name="arrival_watching">다음 장소에 도착하면 저절로 열려요</string>
     <string name="arrival_nearby">다음 장소 바로 근처예요. 도착했다면 ‘도착했어요’를 눌러 주세요</string>
+    <string name="arrive_ask_title">정말 도착했나요?</string>
+    <string name="arrive_ask_far">아직 다음 장소 근처가 아닌 것 같아요. 한 번 열면 되돌릴 수 없어요</string>
+    <string name="arrive_ask_text">장소를 한 번 열면 되돌릴 수 없어요</string>
+    <string name="arrive_ask_yes">도착했어요</string>
+    <string name="arrive_ask_no">아직이에요</string>
     <string name="route_title">가는 길</string>
     <string name="route_title_here">내 위치에서 가는 길</string>
     <string name="route_from_here">내 위치에서 길 찾기</string>
@@ -252,6 +262,7 @@
     <string name="return_leave_last">늦어도, 마지막 차를 타려면</string>
     <string name="return_ride">돌아오는 차 출발</string>
     <string name="return_next">여행 마무리하기</string>
+    <string name="return_back">여행 계속하기</string>
     <string name="return_ask_title">여기서 여행을 마칠까요?</string>
     <string name="return_ask_text">남은 %1$d곳은 건너뛰고 이름을 모두 공개해요. 되돌릴 수 없어요</string>
 
@@ -260,7 +271,7 @@
     <string name="summary_headline_partly">여행 끝!</string>
     <string name="summary_visited">%1$s, %2$s에서 %3$d곳을 다녀왔어요</string>
     <string name="summary_badge">%1$s 배지</string>
-    <string name="summary_cost">교통비와 입장료</string>
+    <string name="summary_cost">교통비</string>
     <string name="summary_places">이날의 장소</string>
     <string name="summary_notes">남긴 기록</string>
     <string name="summary_stamp">도장 받음</string>
@@ -357,6 +368,15 @@
     <string name="base_only">%1$s 안에서 골라 주세요</string>
     <string name="base_regions">지역만 고르기</string>
     <string name="base_regions_note">지역만 고르면 그 지역의 터미널이나 역부터 시간을 계산해요</string>
+    <string name="area_seoul">서울</string>
+    <string name="area_gyeonggi">인천/경기</string>
+    <string name="area_gangwon">강원</string>
+    <string name="area_chungnam">대전/충남</string>
+    <string name="area_chungbuk">충북</string>
+    <string name="area_other">그 밖의 지역</string>
+    <string name="area_empty">아직 준비하고 있어요</string>
+    <string name="area_open">펼쳐짐</string>
+    <string name="area_closed">접힘</string>
     <string name="base_note">고른 위치는 시간과 길을 찾는 데만 쓰고 서버에 저장하지 않아요</string>
     <string name="course_change">대전에서 갈아타요</string>
     <string name="journey_title">첫 장소까지 가는 순서</string>

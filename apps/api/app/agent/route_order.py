@@ -1,10 +1,11 @@
 """방문 순서 최적화 (코스 조합 뒤, 검증 때): LLM이 준 코스의 장소·머무는 시간은 두고 순서만 바꿔 본다.
 
-- 직선거리는 순서 후보를 추리는 데만 쓴다.
-  원래보다 직선거리 합이 짧은 순서 중 짧은 것부터 ORDER_TRIES개를 고른다.
-- 고른 순서를 validate_plan으로 검증하고, 통과한 것(원래 순서 포함) 중
-  timeline의 MOVE 시간 합이 가장 짧은 것을 쓴다.
-  같으면 원래 순서를 쓴다. 이동 시간은 검증 결과에서 읽을 뿐 여기서 추정하지 않는다.
+- 장소가 5곳이면 순서는 120가지뿐이라 모두 validate_plan으로 검증한다 (하나에 0.3ms쯤).
+  장소가 더 많으면 직선거리 합이 짧은 것부터 ORDER_TRIES개만 본다.
+- 통과한 것(원래 순서 포함) 중 현지 이동(역·터미널 ↔ 장소, 장소 ↔ 장소)이 가장 짧은 것을 쓴다.
+  이동은 짧아도 문 열기를 기다리느라 이동 + 기다림이 원래보다 길어지는 순서는 쓰지 않는다.
+  지역 사이를 오가는 차는 순서와 상관없어 세지 않는다. 같으면 원래 순서를 쓴다.
+  시간은 검증 결과에서 읽을 뿐 여기서 추정하지 않는다.
 - 통과한 순서가 하나도 없으면 원래 순서와 원래 검증 결과를 그대로 돌려준다
   (다시 고르기가 원래 실패 이유를 쓴다).
 - 지킬 조건: 야경 장소는 마지막, 원래 점심 시간대에 도착한 맛집·카페는 점심 시간대 유지,
@@ -32,9 +33,8 @@ from app.config import rules
 log = logging.getLogger(__name__)
 
 NIGHT_WORD = "야경"
-ORDER_TRIES = 3  # 원래 순서 말고 검증해 볼 순서 수 (규칙 값이 아니라 작업량 상한)
+ORDER_TRIES = 120  # 검증해 볼 순서 수 (규칙 값이 아니라 작업량 상한. 장소 5곳의 모든 순서)
 MAX_STOPS = 8  # 이보다 장소가 많으면 순서를 바꾸지 않는다 (순열 수 제한)
-_EPS_KM = 1e-6
 
 
 @dataclass
@@ -56,9 +56,22 @@ def _path_km(order: tuple[str, ...], by_id: dict[str, Candidate]) -> float:
     return sum(_km(by_id[a], by_id[b]) for a, b in zip(order, order[1:], strict=False))
 
 
+def local_seconds(check: ValidationResult) -> tuple[int, int]:
+    """현지에서 (이동하는 시간, 도착한 뒤 문 열기를 기다리는 시간) 합(초). 한쪽 끝이 장소인 MOVE만 센다."""
+    stops = {t.place_id for t in check.timeline if t.kind == "STAY"}
+    move, wait, arrived = 0.0, 0.0, None
+    for t in check.timeline:
+        if t.kind == "MOVE" and (t.from_id in stops or t.to_id in stops):
+            move += (t.end_at - t.start_at).total_seconds()
+            arrived = t.end_at
+        elif t.kind == "STAY" and arrived is not None:
+            wait += max(0.0, (t.start_at - arrived).total_seconds())
+            arrived = None
+    return int(move), int(wait)
+
+
 def move_seconds(check: ValidationResult) -> int:
-    """검증 결과 timeline의 MOVE 시간 합(초)."""
-    return sum(int((t.end_at - t.start_at).total_seconds()) for t in check.timeline if t.kind == "MOVE")
+    return local_seconds(check)[0]
 
 
 def _hm(check_time: Any) -> str:
@@ -88,19 +101,15 @@ def _ids_text(order: tuple[str, ...] | list[str], by_id: dict[str, Candidate]) -
 def _alternatives(
     plan: PlanDraft, by_id: dict[str, Candidate], kept_last_ids: frozenset[str]
 ) -> list[tuple[str, ...]]:
-    """직선거리가 원래보다 짧고 순서 조건(야경·연속 카테고리·마지막 장소)을 지키는 순서.
-    짧은 것부터 ORDER_TRIES개."""
+    """순서 조건(야경·연속 카테고리·마지막 장소)을 지키는 다른 순서. 직선거리가 짧은 것부터 ORDER_TRIES개.
+    역·터미널까지의 길은 직선거리에 없으므로 원래보다 긴 순서도 뺀다고 정하지 않는다."""
     orig = tuple(s.place_id for s in plan.stops)
-    base = _path_km(orig, by_id)
     night = {p for p in orig if NIGHT_WORD in by_id[p].name}
     orig_adjacent = _has_adjacent_same(orig, by_id)
     pin_last = orig[-1] in kept_last_ids  # 원래부터 이미 통과한 코스와 같음 → 마지막 장소는 그대로
     found: list[tuple[float, tuple[str, ...]]] = []
     for perm in permutations(orig):
         if perm == orig:
-            continue
-        km = _path_km(perm, by_id)
-        if km >= base - _EPS_KM:
             continue
         if night and not all(p in night for p in perm[len(perm) - len(night) :]):
             continue
@@ -111,7 +120,7 @@ def _alternatives(
             continue
         if not orig_adjacent and _has_adjacent_same(perm, by_id):
             continue
-        found.append((km, perm))
+        found.append((_path_km(perm, by_id), perm))
     found.sort()
     return [perm for _, perm in found[:ORDER_TRIES]]
 
@@ -142,8 +151,8 @@ def choose_order(
         keep_lunch = {p for p, ok in lunch_before.items() if ok}  # 원래 점심 시간대에 도착한 식당
 
         stay = {s.place_id: s.stay_min for s in plan.stops}
-        best: tuple[int, tuple[str, ...], ValidationResult] | None = None
-        orig_secs = move_seconds(check)
+        best: tuple[tuple[int, int], tuple[str, ...], ValidationResult] | None = None
+        orig = local_seconds(check)
         for perm in _alternatives(plan, by_id, kept_last_ids):
             if deadline is not None and time.monotonic() >= deadline:
                 break
@@ -161,13 +170,15 @@ def choose_order(
                 after = _lunch_arrivals(res, food_ids)
                 if not all(after.get(p, False) for p in keep_lunch):
                     continue
-            secs = move_seconds(res)
+            secs = local_seconds(res)
+            if check.passed and sum(secs) > sum(orig):  # 덜 움직이는 대신 문 앞에서 더 오래 기다린다
+                continue
             if best is None or secs < best[0]:
                 best = (secs, perm, res)
         if best is None:
             return original
         secs, perm, res = best
-        if check.passed and secs >= orig_secs:  # 같거나 느리면 원래 순서
+        if check.passed and secs >= orig:  # 같거나 느리면 원래 순서
             return original
         new_plan = plan.model_copy(
             update={"stops": [PlanStop(place_id=p, stay_min=stay[p]) for p in perm]}
@@ -176,8 +187,8 @@ def choose_order(
             "before": _ids_text(ids, by_id),
             "after": _ids_text(perm, by_id),
             "before_passed": check.passed,
-            "before_move_min": round(orig_secs / 60) if check.passed else None,
-            "after_move_min": round(secs / 60),
+            "before_move_min": round(orig[0] / 60) if check.passed else None,
+            "after_move_min": round(secs[0] / 60),
         }
         return OrderChoice(new_plan, res, info)
     except Exception as e:  # 순서 바꾸기 때문에 코스 만들기가 죽으면 안 된다

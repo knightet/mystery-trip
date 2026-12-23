@@ -9,8 +9,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -19,12 +23,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -36,11 +45,15 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.Mission
 import com.taetaeso.mysterytrip.data.model.MissionResult
 import com.taetaeso.mysterytrip.data.model.MissionType
+import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import com.taetaeso.mysterytrip.ui.trip.TripViewModel.Work
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /** @param open whether it can still be done; the server takes one mission per place */
 @Composable
@@ -117,10 +130,23 @@ private fun LineInput(hint: Int, enabled: Boolean, onSend: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val ready = enabled && text.isNotBlank()
     val send = { if (ready) onSend(text.trim()) }
+    var writing by remember { mutableStateOf(false) }
+    val button = remember { BringIntoViewRequester() }
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    // The keyboard brings the line above itself, but would cover the button that sends it.
+    LaunchedEffect(writing) {
+        if (writing) snapshotFlow { keyboard.getBottom(density) }.collectLatest {
+            delay(KEYBOARD_MOVES)
+            button.bringIntoView()
+        }
+    }
     OutlinedTextField(
         text,
         { text = it.take(MAX_LINE) },
-        Modifier.fillMaxWidth(),
+        Modifier
+            .fillMaxWidth()
+            .onFocusChanged { writing = it.isFocused },
         enabled = enabled,
         textStyle = Lettering.body,
         label = { Text(stringResource(hint), style = Lettering.note) },
@@ -129,8 +155,14 @@ private fun LineInput(hint: Int, enabled: Boolean, onSend: (String) -> Unit) {
         keyboardActions = KeyboardActions(onSend = { send() }),
         shape = RoundedCornerShape(14.dp),
     )
-    SideButton(stringResource(R.string.ok), send, Modifier.fillMaxWidth(), enabled = ready)
+    val sender = Modifier
+        .fillMaxWidth()
+        .bringIntoViewRequester(button)
+    if (ready) MainButton(stringResource(R.string.ok), send, sender) else SideButton(stringResource(R.string.ok), send, sender, enabled = false)
 }
+
+/** The keyboard has come to rest when its height has not changed for this long. */
+private val KEYBOARD_MOVES = 100.milliseconds
 
 private const val MAX_LINE = 100
 

@@ -10,13 +10,16 @@ import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -74,4 +77,30 @@ fun ArrivalWatch(model: TripViewModel) {
             )
         }
     }
+}
+
+/**
+ * What the button for having arrived does. A place cannot be hidden again once it is open, so unless the traveller
+ * is known to be close by it asks first.
+ */
+@Composable
+fun rememberArrive(model: TripViewModel): () -> Unit {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.arrive_ask_title), style = Lettering.button) },
+            text = { Text(stringResource(if (model.farAway) R.string.arrive_ask_far else R.string.arrive_ask_text), style = Lettering.body) },
+            confirmButton = {
+                TextButton({
+                    asking = false
+                    model.arrive()
+                }) { Text(stringResource(R.string.arrive_ask_yes), style = Lettering.cardTitle) }
+            },
+            dismissButton = {
+                TextButton({ asking = false }) { Text(stringResource(R.string.arrive_ask_no), style = Lettering.cardTitle) }
+            },
+        )
+    }
+    return { if (model.nearby) model.arrive() else asking = true }
 }
