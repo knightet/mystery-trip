@@ -8,6 +8,8 @@ from app.agent.planner import food_category
 from tests.agent.conftest import answer, plan_calls, replan_answer
 from tests.agent.fake_tools import FakeTools
 
+pytestmark = pytest.mark.usefixtures("no_quick_fix")
+
 REGION = "공주"
 REPLAN_MARK = "아래 코스가 검증에서 떨어졌다"
 HIT = "이미 두 코스에 있으니 다른 장소로 바꾼다"

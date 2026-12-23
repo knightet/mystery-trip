@@ -15,6 +15,12 @@ def _token_cap(monkeypatch):
     monkeypatch.setenv("LLM_MAX_OUTPUT_TOKENS", "1000")
 
 
+@pytest.fixture
+def no_quick_fix(monkeypatch):
+    """LLM이 다시 고르는 흐름을 보는 테스트용: 코드가 한 곳 바꿔 살리는 단계를 끈다."""
+    monkeypatch.setattr("app.agent.pipeline.quick_fix", lambda *args, **kwargs: None)
+
+
 @pytest.fixture(autouse=True)
 def _no_real_llm_key(monkeypatch):
     """.env에 키가 있어도 테스트가 실제 OpenAI를 부르지 않게 비운다 (필요한 테스트는 직접 넣는다)."""

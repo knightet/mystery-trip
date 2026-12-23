@@ -17,6 +17,8 @@ from app.paths import PROMPTS_DIR, REPO_ROOT
 from tests.agent.conftest import answer, disjoint_plans, replan_answer
 from tests.agent.fake_tools import FakeTools
 
+pytestmark = pytest.mark.usefixtures("no_quick_fix")
+
 REGION = "공주"
 COUNT = 4
 

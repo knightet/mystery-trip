@@ -20,6 +20,9 @@
   trace의 spare 칸: held(걸려서 다시 고름) / used(예비로 최종에 들어감).
 - 검증 때 장소·머무는 시간은 두고 방문 순서만 바꿔 본다 (route_order). 바꿨으면 trace 항목에 reorder
   (바꾸기 전후 순서와 이동 시간(분))를 남긴다. 바꾸지 않았으면 그 칸이 없다.
+- 순서를 바꿔도 떨어진 코스는 LLM에 다시 묻기 전에 장소 한 곳만 바꿔 본다 (quick_fix). 그 라운드의 코스를
+  모두 검증한 뒤에 해서, 그대로 통과한 AI 코스가 먼저 자리를 잡는다. 살린 코스는 trace에 kind "fix"와
+  fix(뺀 장소·넣은 장소·이유)로 남는다. replan_notes(AI가 고친 이유)에는 넣지 않는다.
 - 시도마다 "AI 초안 → 실패 이유 → 다시 고른 코스"를 GenerationLog.trace와 logging에 남긴다 (render_trace).
   키·사용자 위치는 남기지 않는다.
 """
@@ -56,7 +59,8 @@ from app.agent.diversity import (
 )
 from app.agent.llm import LLMClient
 from app.agent.planner import compose_plans, food_category
-from app.agent.prompt import PLAN_COUNT, intensity_info, prompt_set
+from app.agent.prompt import PLAN_COUNT, intensity_info, prompt_set, sunset_time
+from app.agent.quick_fix import quick_fix
 from app.agent.replan import REPLAN_PROMPT_VERSION, ReplanResult, replan_plan
 from app.agent.route_order import choose_order
 from app.clock import KST
@@ -175,7 +179,7 @@ def render_trace(trace: list[dict[str, Any]]) -> str:
     """영상·README용 텍스트: AI 초안 → 검증 실패 이유 → 다시 고른 코스."""
     out: list[str] = []
     for t in trace:
-        what = "다시 고른 코스" if t["kind"] == "replan" else "AI 초안"
+        what = {"replan": "다시 고른 코스", "fix": "코드가 한 곳 바꾼 코스"}.get(t["kind"], "AI 초안")
         head = f"[{t['round']}라운드] {what} \"{t['title']}\""
         if t["replaced_from"]:
             head += f" (\"{t['replaced_from']}\"를 고침)"
@@ -369,10 +373,11 @@ def run_generation(
         changes: list[str] | None = None,
         note: str | None = None,
         reorder: dict[str, Any] | None = None,
+        fix: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         entry = {
             "round": rounds,
-            "kind": kind,  # compose(AI 초안) / replan(다시 고른 코스)
+            "kind": kind,  # compose(AI 초안) / replan(다시 고른 코스) / fix(코드가 한 곳 바꾼 코스)
             "title": plan.title,
             "stops": _stops(plan, names),
             "passed": bool(check and check.passed and note is None),
@@ -383,9 +388,18 @@ def run_generation(
         }
         if reorder:
             entry["reorder"] = reorder
+        if fix:
+            entry["fix"] = fix
         state["trace"].append(entry)
         log.info("generation trace: %s", json.dumps(entry, ensure_ascii=False))
         return entry
+
+    def fits_kept(plan: PlanDraft) -> bool:
+        """이미 통과한 코스들과의 겹침 규칙 (아래 검증 단계와 같은 두 가지)."""
+        others = [p for p, _ in kept]
+        if _too_similar(plan, others, max_overlap):
+            return False
+        return not (want == PLAN_COUNT and len(kept) == want - 1 and _in_both(plan, others, by_id))
 
     while rounds < max_rounds and len(kept) < want:
         if rounds and deadline - time.monotonic() <= longest_round:
@@ -444,6 +458,7 @@ def run_generation(
                 problems.append(f"- 이전 답을 쓸 수 없었다: {composed.error}")
 
         round_failures: list[ValidationResult] = []
+        broken: list[tuple[PlanDraft, ValidationResult]] = []  # 이번 라운드에 검증에서 떨어진 안
         for plan, origin in drafts:  # 3) 검증
             if len(kept) >= want:
                 break
@@ -468,6 +483,7 @@ def run_generation(
             if not check.passed:
                 round_failures.append(check)
                 pending.append((plan, check))
+                broken.append((plan, check))
                 record(plan, check, kind=kind, replaced_from=src, changes=changes)
                 continue
             twin = _too_similar(plan, [p for p, _ in kept], max_overlap)
@@ -497,6 +513,25 @@ def run_generation(
             record(plan, check, kind=kind, replaced_from=src, changes=changes, reorder=moved)
             state["replan_notes"].extend(changes or [])  # 실제로 kept에 들어간 교체만 이유를 남긴다
             taken_themes.add(match_theme(plan, candidates, themes, set(open_themes)))
+        for plan, check in broken:  # 4) 다시 묻기 전에 장소 한 곳만 바꿔 본다
+            if len(kept) >= want:
+                break
+            fixed = quick_fix(
+                plan, check, by_id, tools.validate_plan,
+                intensity=request.intensity, sunset=sunset_time(request.trip_date),
+                keeps_short_stay=pset.keeps_short_stay, allowed=fits_kept, deadline=call_deadline,
+            )
+            if fixed is None:
+                continue
+            pending = [x for x in pending if x[0] is not plan]
+            round_failures = [c for c in round_failures if c is not check]
+            kept.append((fixed.plan, fixed.check))
+            what = f"{fixed.info['removed']['name']} → {fixed.info['added']['name']}"
+            record(
+                fixed.plan, fixed.check, kind="fix", replaced_from=plan.title,
+                changes=[f"{what} ({'; '.join(fixed.info['reasons'])})"], fix=fixed.info,
+            )
+            taken_themes.add(match_theme(fixed.plan, candidates, themes, set(open_themes)))
         if drafts:  # 안을 받은 라운드는 그 라운드의 실제 검증 실패로 바꾼다 (겹침·검증기 예외뿐이면 빈 목록)
             failures = round_failures
         longest_round = max(longest_round, time.monotonic() - round_start)

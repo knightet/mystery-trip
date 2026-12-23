@@ -3,6 +3,7 @@
 import json
 import re
 
+import pytest
 from agent_io import PlanDraft
 
 from app.agent.diversity import (
@@ -24,6 +25,8 @@ from app.config import rules
 from app.repo.examples import ExampleCourse
 from tests.agent.conftest import answer, disjoint_plans, plan_calls, replan_answer
 from tests.agent.fake_tools import FakeTools
+
+pytestmark = pytest.mark.usefixtures("no_quick_fix")
 
 COUNT = 4  # NORMAL 장소 수
 
