@@ -12,6 +12,9 @@ DB는 만들 때 한 번만 읽고(장소·공휴일·교통편) 그 뒤로는 �
 
 from __future__ import annotations
 
+import logging
+import threading
+import time
 from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -24,6 +27,8 @@ from app.repo.places import FakePlaceRepo, PgPlaceRepo, PlaceRepo, get_place_rep
 from app.validator import ValidationData, load_validation_data, validate
 from app.validator.engine import TravelFn
 from app.validator.rides import END, START
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -63,6 +68,53 @@ def snapshot(repo: PlaceRepo) -> FakePlaceRepo:
     """장소·공휴일·교통편을 한 번에 읽어 메모리 저장소로 (요청 한 번에 DB 4번)."""
     return FakePlaceRepo(repo.places(verified_only=False), repo.holidays(), repo.transit_routes(),
                          repo.direct_routes())
+
+
+class SnapshotCache:
+    """장소·교통편을 메모리에 잠깐 둔다. 코스를 만들 때마다 DB를 읽느라 1~2초가 걸렸다 (12/23).
+
+    places_fresh_sec 안이면 그대로 쓰고, places_keep_sec 안이면 있는 것으로 답하면서 뒤에서 새로 읽는다.
+    그보다 오래됐거나 처음이면 읽고 나서 답한다. 여행 진행(도착·미션)은 이것을 쓰지 않고 DB를 바로 본다."""
+
+    def __init__(self, clock=time.monotonic):
+        self._clock = clock
+        self._lock = threading.Lock()  # 여러 요청이 동시에 와도 DB는 한 번만 읽는다
+        self._snap: FakePlaceRepo | None = None
+        self._read_at = 0.0
+        self._refreshing = False
+
+    def get(self, repo: PlaceRepo) -> FakePlaceRepo:
+        rules = config.rules()
+        with self._lock:
+            age = self._clock() - self._read_at
+            if self._snap is None or age > rules["places_keep_sec"]:
+                self._store(snapshot(repo))
+            elif age > rules["places_fresh_sec"] and not self._refreshing:
+                self._refreshing = True
+                threading.Thread(target=self._refresh, args=(repo,), daemon=True).start()
+            return self._snap
+
+    def _store(self, snap: FakePlaceRepo) -> None:
+        self._snap, self._read_at = snap, self._clock()
+
+    def _refresh(self, repo: PlaceRepo) -> None:
+        try:
+            snap = snapshot(repo)
+            with self._lock:
+                self._store(snap)
+        except Exception:  # 다음 요청이 다시 해 본다. 그동안은 있는 것을 쓴다
+            log.exception("장소를 새로 읽지 못했습니다")
+        finally:
+            self._refreshing = False
+
+
+_cache = SnapshotCache()
+
+
+def current_snapshot(conn) -> FakePlaceRepo:
+    """코스 만들기용. 실제 DB면 메모리에 둔 것을 쓰고, 연결이나 저장소를 직접 주면(테스트 등) 바로 읽는다."""
+    repo = _as_repo(conn)
+    return _cache.get(repo) if conn is None and isinstance(repo, PgPlaceRepo) else snapshot(repo)
 
 
 def _with_points(travel: TravelFn, request: GenerateRequest) -> TravelFn:

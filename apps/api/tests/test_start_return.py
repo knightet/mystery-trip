@@ -241,11 +241,11 @@ def test_only_places_one_can_get_back_from(wide, client):  # noqa: F811
     regions = ["대전", "부여", "세종", "공주"]
     day = {"start": "07:00", "end": "23:59", "budget": 60000}
     # 세종은 걸리는 시간을 몰라 빠지고, 공주는 이 데이터에 장소가 없어 코스가 안 나온다
-    assert list(_reachable(client.deps, request("공주", **day), wide, regions)) == ["대전", "부여"]
+    assert list(_reachable(client.deps, request("공주", **day), wide, regions).reach) == ["대전", "부여"]
     short = {**day, "start": "08:30", "end": "13:00"}
-    assert list(_reachable(client.deps, request("공주", **short), wide, regions)) == ["공주"]
+    assert list(_reachable(client.deps, request("공주", **short), wide, regions).reach) == ["공주"]
     poor = {**day, "budget": 20000}
-    assert list(_reachable(client.deps, request("공주", **poor), wide, regions)) == ["대전"]
+    assert list(_reachable(client.deps, request("공주", **poor), wide, regions).reach) == ["대전"]
 
 
 def test_a_region_with_one_course_is_enough(wide, client, monkeypatch):  # noqa: F811
@@ -265,7 +265,7 @@ def test_a_region_with_one_course_is_enough(wide, client, monkeypatch):  # noqa:
                         lambda data, complete: Reach(data.region, "EASY", data.request.intensity, "x"))
 
     def left(*regions):
-        return list(_reachable(client.deps, request("공주"), wide, list(regions)))
+        return list(_reachable(client.deps, request("공주"), wide, list(regions)).reach)
 
     assert left("공주", "대전", "부여", "세종") == ["대전", "부여", "세종"]  # 순서는 그대로
     assert left("대전", "공주", "부여") == ["부여", "대전"]  # 2곳이면 모자 둘을 맡을 수 있는 지역이 앞
