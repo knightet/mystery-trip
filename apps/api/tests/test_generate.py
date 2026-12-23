@@ -169,6 +169,56 @@ def test_fallback_fills_with_example_courses(client, repo):
     assert client.deps.store.rows[data["generation_id"]]["fallback"] is True
 
 
+def titles(client):
+    r = client.post("/api/v1/courses/generate", json=body())
+    assert r.status_code == 200, r.text
+    assert r.json()["fallback"] is True
+    return [c["title"] for c in r.json()["cards"]]
+
+
+@pytest.mark.parametrize("ai", ["short", "timeout"])
+def test_filled_course_does_not_share_most_places(client, repo, ai):
+    """준비된 코스 중 다른 코스와 절반 넘게 겹치는 것은 뒤로 미룬다."""
+    good = good_plans(repo)
+    twin = plan(repo, "대전", "거의 같은 코스", "이응노", "성심당", "보문산")
+    ready = [twin, *good[1:]]
+    if ai == "short":
+        client.deps.pipeline = lambda req, tools: PlanResult(ok=False, plans=good[:1], attempts=3)
+    else:
+        client.deps.pipeline, client.deps.timeout_sec = slow, 0.05
+        ready = [good[0], *ready]
+    client.deps.examples = FakeExampleRepo([example(f"EX-{k}", g) for k, g in enumerate(ready)])
+    assert titles(client) == [g.title for g in good]
+
+
+def test_filled_courses_do_not_all_have_the_same_place(client, repo):
+    """둘씩은 조금만 겹쳐도, 식당이 아닌 같은 장소가 셋 모두에 있는 코스는 뒤로 미룬다."""
+    diner = next(p for p in repo.places() if p.name.startswith("대복식당"))
+    client.deps.conn = more = FakePlaceRepo(
+        [*repo.places(verified_only=False), replace(diner, id="diner-2", name="둘째 식당")],
+        repo.holidays(), repo.transit_routes())
+    good = good_plans(repo)
+    again = plan(more, "대전", "또 산림욕장", "대전근현대사", "둘째 식당", "상소동")
+    other = plan(more, "대전", "산림욕장 없이", "대전근현대사", "둘째 식당", "보문산")
+    client.deps.pipeline = lambda req, tools: PlanResult(ok=False, plans=good[:2], attempts=3)
+    client.deps.examples = FakeExampleRepo([example("EX-1", again), example("EX-2", other)])
+    assert titles(client) == [good[0].title, good[1].title, "산림욕장 없이"]
+    client.deps.examples = FakeExampleRepo([example("EX-1", again)])
+    assert titles(client)[2] == "또 산림욕장"  # 그것밖에 없으면 오류 대신 쓴다
+
+
+def test_same_food_place_in_all_three_is_fine(client, repo):
+    good = [plan(repo, "대전", t, a, "성심당", b) for t, a, b in
+            (("가", "이응노", "상소동"), ("나", "대전근현대사", "보문산"))]
+    twin = plan(repo, "대전", "다", "이응노", "성심당", "보문산")  # 두 코스와 2/3씩 겹친다
+    food_only = plan(repo, "대전", "라", "소제동", "성심당")
+    from app.services.generate import _too_alike
+
+    food = {pid(repo, "성심당")}
+    assert _too_alike(twin, good, food) and not _too_alike(food_only, good, food)
+    assert _too_alike(food_only, good, set())  # 식당이 아니었다면 셋 모두에 있는 장소다
+
+
 def test_example_course_closed_that_day_is_not_used(client, repo):
     bad = plan(repo, "대전", "소제동 코스", "소제동", "성심당", "상소동")
     client.deps.examples = FakeExampleRepo([example("EX-X", bad)])
