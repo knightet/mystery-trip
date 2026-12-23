@@ -188,7 +188,8 @@ def test_failed_plans_are_replanned_at_the_same_time_and_keep_order(
         return replan_answer(drafts[i], [f"{i}번 고침"])
 
     _server_client(monkeypatch, drafts, redo)
-    run = run_generation(request_normal, _FirstThreeFail(request_normal, region_candidates))
+    tools = _FirstThreeFail(request_normal, region_candidates)
+    run = run_generation(request_normal, tools, quick_repair=False)
     assert run.result.ok and run.result.attempts == 2 and run.log.llm_calls == 4
     assert [[s.place_id for s in p.stops] for p in run.result.plans] == [_ids(d) for d in drafts]
     assert run.log.replan_notes == ["0번 고침", "1번 고침", "2번 고침"]
@@ -205,5 +206,6 @@ def test_transport_failure_while_replanning_together_stops_the_run(
         return replan_answer(drafts[i])
 
     _server_client(monkeypatch, drafts, redo)
-    run = run_generation(request_normal, _FirstThreeFail(request_normal, region_candidates))
+    tools = _FirstThreeFail(request_normal, region_candidates)
+    run = run_generation(request_normal, tools, quick_repair=False)
     assert not run.result.ok and run.log.reason == "LLM_UNAVAILABLE"
