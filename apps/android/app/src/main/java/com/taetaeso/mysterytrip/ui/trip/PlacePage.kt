@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripPublic
+import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.TripStep
 import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.FailureText
@@ -117,7 +118,8 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
                 .padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
             val idle = model.work == Work.NONE
-            val last = place.seq == trip.steps.size
+            // A trip can also end before its last place, when it is time to go home.
+            val last = place.seq == trip.steps.size || trip.status == TripStatus.FINISHED
             val next = stringResource(if (last) R.string.place_finish else R.string.place_next)
             if (place.status == StepStatus.ARRIVED && place.missions.isEmpty()) {
                 MainButton(next, model::skipStep, Modifier.weight(1f), enabled = idle)
