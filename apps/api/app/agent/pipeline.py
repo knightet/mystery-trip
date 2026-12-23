@@ -520,6 +520,7 @@ def run_generation(
                 plan, check, by_id, tools.validate_plan,
                 intensity=request.intensity, sunset=sunset_time(request.trip_date),
                 keeps_short_stay=pset.keeps_short_stay, allowed=fits_kept, deadline=call_deadline,
+                kept_last_ids=frozenset(p.stops[-1].place_id for p, _ in kept),
             )
             if fixed is None:
                 continue
@@ -530,6 +531,7 @@ def run_generation(
             record(
                 fixed.plan, fixed.check, kind="fix", replaced_from=plan.title,
                 changes=[f"{what} ({'; '.join(fixed.info['reasons'])})"], fix=fixed.info,
+                reorder=fixed.reorder,
             )
             taken_themes.add(match_theme(fixed.plan, candidates, themes, set(open_themes)))
         if drafts:  # 안을 받은 라운드는 그 라운드의 실제 검증 실패로 바꾼다 (겹침·검증기 예외뿐이면 빈 목록)

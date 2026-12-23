@@ -6,6 +6,9 @@
   같은 차례 안에서는 앞뒤 장소에 직선거리로 가까운 후보부터다 (거리는 차례를 정하는 데만 쓴다).
 - 그대로 지키는 것: 맛집·카페 수, 야경은 마지막(일몰 뒤 도착), 머무는 시간 범위, 원래 없던 같은 카테고리
   연달아 금지. 코스 겹침은 호출하는 쪽이 allowed로 알려 준다.
+- 마지막 자리를 바꿀 때는 다른 코스의 마지막 장소(kept_last_ids)를 넣지 않는다.
+- 살린 코스는 방문 순서를 다시 비교한다 (route_order). 바꾼 순서가 야경·마지막 장소 확인에서 떨어지면
+  순서를 바꾸기 전의 통과한 코스를 쓴다.
 - 검사 횟수·시간에 상한을 둔다. 못 살리거나 오류가 나면 None (지금처럼 LLM이 다시 고른다).
 """
 
@@ -20,7 +23,7 @@ from typing import Any
 from agent_io import Candidate, PlanDraft, PlanStop, ValidationResult
 
 from app.agent.planner import food_category
-from app.agent.route_order import NIGHT_WORD, _has_adjacent_same, _km
+from app.agent.route_order import NIGHT_WORD, _has_adjacent_same, _km, choose_order
 from app.clock import KST
 from app.config import load
 
@@ -36,6 +39,7 @@ class QuickFix:
     plan: PlanDraft
     check: ValidationResult
     info: dict[str, Any]  # trace에 남길 바꾼 장소와 이유
+    reorder: dict[str, Any] | None = None  # 바꾼 뒤 방문 순서도 바꿨으면 route_order의 전후 기록
 
 
 def _stay_for(cand: Candidate, old: int, low: int, high: int, keeps_short_stay: bool) -> int:
@@ -104,6 +108,7 @@ def quick_fix(
     sunset: str,
     keeps_short_stay: bool,
     allowed: Callable[[PlanDraft], bool] = lambda _: True,
+    kept_last_ids: frozenset[str] = frozenset(),
     deadline: float | None = None,
 ) -> QuickFix | None:
     """check에서 떨어진 plan을 한 곳만 바꿔 통과시킨다. 못 하면 None (예외를 던지지 않는다)."""
@@ -121,6 +126,8 @@ def quick_fix(
             end = min(end, deadline)
         checks, longest = 0, 0.0
         for i, cand in _swaps(ids, failed, candidates):
+            if i == len(ids) - 1 and cand.place_id in kept_last_ids:
+                continue
             new_ids = [*ids[:i], cand.place_id, *ids[i + 1 :]]
             if not had_adjacent and _has_adjacent_same(tuple(new_ids), candidates):
                 continue
@@ -145,9 +152,19 @@ def quick_fix(
             if not res.passed or not _night_ok(new_ids, candidates, res, sunset):
                 continue
             old = candidates[ids[i]]
+            final_plan, final_check, reorder = new_plan, res, None
+            choice = choose_order(
+                new_plan, res, candidates, validate, kept_last_ids=kept_last_ids, deadline=end
+            )
+            if choice.reorder:
+                order = [s.place_id for s in choice.plan.stops]
+                same_last = order[-1] in kept_last_ids and new_ids[-1] not in kept_last_ids
+                night_ok = _night_ok(order, candidates, choice.check, sunset)
+                if choice.check.passed and night_ok and not same_last:
+                    final_plan, final_check, reorder = choice.plan, choice.check, choice.reorder
             return QuickFix(
-                new_plan,
-                res,
+                final_plan,
+                final_check,
                 {
                     "removed": {
                         "place_id": old.place_id, "name": old.name, "stay_min": plan.stops[i].stay_min,
@@ -157,6 +174,7 @@ def quick_fix(
                     "reasons": list(dict.fromkeys(f.message_ko for f in check.failures)),
                     "checks": checks,
                 },
+                reorder,
             )
         return None
     except Exception as e:  # 한 곳 바꾸기 때문에 코스 만들기가 죽으면 안 된다

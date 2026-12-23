@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import itertools
 
-from agent_io import PlanDraft, PlanStop
+from agent_io import PlanDraft, PlanStop, ValidationFailure
 
 from app.agent import quick_fix as qf
 from app.agent.llm import FakeLLMClient
@@ -13,6 +13,7 @@ from app.agent.planner import food_category
 from app.config import load, rules
 from tests.agent.conftest import answer, disjoint_plans, plan_calls, replan_answer
 from tests.agent.fake_tools import FakeTools
+from tests.agent.test_route_order import ART, FOOD, HIST, NATURE, LineTools, cand
 
 REGION = "공주"
 COUNT = 4  # NORMAL
@@ -180,3 +181,97 @@ def test_rejected_by_overlap_means_no_fix(request_normal, region_candidates):
 
     assert _fix(_plan(picks), tools, region_candidates, allowed=lambda _: False) is None
     assert len(tools.validated) == 1
+
+
+# ---------- 살린 코스의 방문 순서와 마지막 장소 (장소를 한 줄 위에 놓는 가짜 도구) ----------
+
+
+class ClosedLineTools(LineTools):
+    """LineTools(이동 시간 = 칸 차이 x 10분, 뒤로 가면 5분 더)에 후보 목록과 휴무 장소를 더한 것."""
+
+    def __init__(self, places: dict[str, tuple[float, str]], closed: str):
+        cands = {pid: cand(pid, x, category) for pid, (x, category) in places.items()}
+        super().__init__(cands, {pid: x for pid, (x, _) in places.items()})
+        self.closed = closed
+
+    def list_candidates(self, request):
+        return list(self.cands.values())
+
+    def validate_plan(self, plan):
+        result = super().validate_plan(plan)
+        if self.closed not in [s.place_id for s in plan.stops]:
+            return result
+        failure = ValidationFailure(
+            rule="CLOSED", place_id=self.closed, message_ko="휴무다", fix_hint="REPLACE_PLACE"
+        )
+        return result.model_copy(update={"passed": False, "failures": [failure]})
+
+
+def _line_draft(title: str, ids: str) -> dict:
+    stops = [{"place_id": p, "stay_min": 60} for p in ids.split()]
+    return {"region": REGION, "title": title, "focus": [HIST], "stops": stops}
+
+
+def _order(plan) -> list[str]:
+    return [s.place_id for s in plan.stops]
+
+
+# b가 휴무. 같은 카테고리인 x로 바꾸면 x가 a보다 뒤(왼쪽)에 있어 x → a 순서가 덜 움직인다
+ORDER_PLACES = {"a": (0, HIST), "b": (1, ART), "c": (2, NATURE), "f": (3, FOOD), "x": (-1, ART)}
+
+
+def test_fixed_course_gets_its_visit_order_compared_again(request_normal):
+    tools = ClosedLineTools(ORDER_PLACES, closed="b")
+
+    run, _ = _run(request_normal, tools, answer([_line_draft("초안", "a b c f")]), plan_count=1)
+
+    assert _order(run.result.plans[0]) == ["x", "a", "c", "f"]
+    entry = next(t for t in run.log.trace if t["kind"] == "fix")
+    assert entry["reorder"]["after_move_min"] < entry["reorder"]["before_move_min"]
+
+
+# 첫 코스는 k에서 끝난다. 둘째 코스의 마지막 L이 휴무이고, 가장 가까운 같은 카테고리 후보가 k다
+LAST_PLACES = {
+    "g": (1.2, HIST), "h": (1.5, ART), "e": (1.8, FOOD), "k": (2.1, NATURE),
+    "a": (0, HIST), "b": (1, ART), "f": (2, FOOD), "L": (3, NATURE), "z": (9, NATURE),
+}
+
+
+def test_swapped_last_place_differs_from_other_courses(request_normal):
+    tools = ClosedLineTools(LAST_PLACES, closed="L")
+    drafts = [_line_draft("첫째", "g h e k"), _line_draft("둘째", "a b f L")]
+
+    run, _ = _run(request_normal, tools, answer(drafts), plan_count=2)
+
+    assert any(t["kind"] == "fix" for t in run.log.trace)
+    first, second = run.result.plans
+    assert _order(first)[-1] != _order(second)[-1]
+
+
+def test_new_order_that_fails_the_sunset_check_is_dropped(monkeypatch, request_normal):
+    """야경 장소가 마지막. 덜 움직이는 순서는 그곳에 15분 일찍 닿아 일몰 전이 되므로 쓰지 않는다."""
+    tools = ClosedLineTools(ORDER_PLACES, closed="b")
+    tools.cands["f"] = tools.cands["f"].model_copy(update={"name": "야경 f"})
+    monkeypatch.setattr("app.agent.pipeline.sunset_time", lambda _: "14:20")
+
+    run, _ = _run(request_normal, tools, answer([_line_draft("초안", "a b c f")]), plan_count=1)
+
+    assert _order(run.result.plans[0]) == ["a", "x", "c", "f"]
+    assert "reorder" not in next(t for t in run.log.trace if t["kind"] == "fix")
+
+
+def test_no_fix_when_only_another_courses_last_place_would_fit(request_normal):
+    places = {pid: LAST_PLACES[pid] for pid in ("a", "b", "f", "L", "k")}  # 바꿔 넣을 곳은 k뿐
+    tools = ClosedLineTools(places, closed="L")
+    plan = PlanDraft.model_validate(
+        {"region": REGION, "title": "둘째", "stops": _line_draft("둘째", "a b f L")["stops"]}
+    )
+    args = {"intensity": "NORMAL", "sunset": "17:30", "keeps_short_stay": True}
+    check = tools.validate_plan(plan)
+
+    free = qf.quick_fix(plan, check, tools.cands, tools.validate_plan, **args)
+    taken = qf.quick_fix(
+        plan, check, tools.cands, tools.validate_plan, kept_last_ids=frozenset({"k"}), **args
+    )
+
+    assert free is not None and taken is None
