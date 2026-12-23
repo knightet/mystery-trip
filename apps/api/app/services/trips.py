@@ -170,7 +170,8 @@ def serialize_trip(t: TripRecord, guide: TripGuide | None = None) -> dict:
 
 
 def _rides(deps: TripDeps, trip: TripRecord) -> Rides:
-    return plan_rides(deps.places.transit_routes, trip.start_region, trip.region, trip.end_region)
+    return plan_rides(deps.places.transit_routes, trip.start_region, trip.region, trip.end_region,
+                      deps.places.direct_routes)
 
 
 def trip_guide(deps: TripDeps, trip: TripRecord, check: ValidationResult | None = None) -> TripGuide:

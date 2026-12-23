@@ -53,7 +53,7 @@ def test_ready_regions_on_others_off():
     v, f = enough()
     repo = make_repo({"대전": (v, f), "공주": (v + 3, f + 1), "세종": (v, f - 1), "부여": (v - 1, f)})
     got = {r["name_ko"]: r["enabled"] for r in list_regions(repo)["regions"]}
-    assert got == {"대전": True, "공주": True, "세종": False, "부여": False, "청주": False,
+    assert got == {"대전": True, "서울": False, "공주": True, "세종": False, "부여": False, "청주": False,
                    "논산": False, "금산": False, "옥천": False,
                    "영동": False, "무주": False, "김제": False,
                    "보령": False, "예산": False, "정읍": False, "남원": False,
@@ -83,7 +83,9 @@ def test_region_without_coords_is_off():
 def test_all_config_regions_listed_in_order_with_contract_keys(registry):
     body = list_regions(make_repo({}))
     assert [r["code"] for r in body["regions"]] == [r["code"] for r in config.load("regions.json")["regions"]]
-    assert all(set(r) == {"code", "name_ko", "name_en", "enabled"} for r in body["regions"])
+    assert all(set(r) - {"start_only"} == {"code", "name_ko", "name_en", "enabled"} for r in body["regions"])
+    # 서울은 떠나고 돌아올 수만 있다
+    assert [(r["name_ko"], r["enabled"]) for r in body["regions"] if r.get("start_only")] == [("서울", False)]
     assert not list(component_validator(registry, "RegionsResponse").iter_errors(body))
 
 

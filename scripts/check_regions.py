@@ -56,7 +56,7 @@ def with_preview(snap, path: Path):
     routes = [transit_from({**t, "departures": times.get(tuple(t[k] for k in keys), [])})
               for t in data["transit_routes"] if t["region"] not in have]
     return FakePlaceRepo([*snap.places(verified_only=False), *places], snap.holidays(),
-                         [*snap.transit_routes(), *routes])
+                         [*snap.transit_routes(), *routes], snap.direct_routes())
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -125,7 +125,8 @@ def main(argv: list[str] | None = None) -> int:
         return generate(request(seed), deps)
 
     def reach_of(region: str):
-        rides = plan_rides(snap.transit_routes, args.origin, region, args.back or args.origin)
+        rides = plan_rides(snap.transit_routes, args.origin, region, args.back or args.origin,
+                           snap.direct_routes)
         return judge(build_tools(snap, request(1), region=region, travel=travel).data, rides.complete)
 
     print(f"# 지역 점검 {args.date} {args.start}~{args.end} 1인 {args.budget:,}원 (임시 조합기)\n")

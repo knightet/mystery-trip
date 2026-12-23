@@ -33,6 +33,7 @@ Supabase(PostgreSQL 15+) 스키마와 seed. 근거는 `docs/schema_draft.md`.
 | holidays | 공휴일. seed로 직접 입력 |
 | place_missions | 미션 재료. 정답이 확인 안 된 퀴즈는 `answer_verified=false` |
 | transit_routes | 대전 ↔ 지역 교통 (가는 편·오는 편 각각 한 행). 자정 넘는 막차는 `last_departure_next_day` |
+| direct_routes | 대전을 거치지 않고 바로 가는 차와 서울 ↔ 지역·대전 (한 방향에 한 행). 값은 `db/seed/direct_routes.json` |
 | example_courses | 예시 코스 (few-shot, 3회 실패 때 대체 코스, 홀드아웃) |
 | generations | 코스 생성 기록 (조건, 후보, 안, 검증 결과, 시도 횟수) |
 | trips | 여행 1회 (share_code로만 접근) |

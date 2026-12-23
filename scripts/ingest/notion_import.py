@@ -63,7 +63,7 @@ def lead_int(v) -> int | None:
 def load_config_names(name: str, key: str = "name_ko") -> list[str]:
     data = json.loads((CONFIG / name).read_text(encoding="utf-8"))
     items = data if isinstance(data, list) else next(v for v in data.values() if isinstance(v, list))
-    return [it[key] for it in items if it.get("enabled", True)]
+    return [it[key] for it in items if it.get("enabled", True) and not it.get("start_only")]
 
 
 # ---------------------------------------------------------------- 바꾸기

@@ -160,7 +160,7 @@ def _check_request(request: GenerateRequest) -> None:
         raise ApiError("VALIDATION_ERROR", "return_by <= depart_after")
     if start.date() != request.trip_date:
         raise ApiError("VALIDATION_ERROR", "depart_after 날짜가 trip_date와 다름")
-    known = config.enabled_regions()
+    known = config.start_regions()
     if request.start_region not in known or request.end_region not in known:
         raise ApiError("VALIDATION_ERROR", "start_region·end_region이 config/regions.json에 없음")
 
@@ -194,7 +194,8 @@ def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list
     out: dict[str, Reach] = {}
     made: dict[str, int] = {}  # 지역 → 규칙 조합기로 나온 코스 수
     for region in regions:
-        rides = plan_rides(snap.transit_routes, request.start_region, region, request.end_region)
+        rides = plan_rides(snap.transit_routes, request.start_region, region, request.end_region,
+                           snap.direct_routes)
         tools = build_tools(snap, request, region=region, travel=deps.travel)
         reach = judge(tools.data, rides.complete)
         log.info("도착 판정: %s %s %s", region, reach.grade, reach.reason_ko)

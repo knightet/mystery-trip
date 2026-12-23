@@ -24,11 +24,11 @@ KEY = ("region", "direction", "from_terminal", "to_terminal")
 DAYS = "월화수목금토일"
 
 
-def load(path: Path = SEED) -> list[dict]:
+def load(path: Path = SEED, key_names: tuple[str, ...] = KEY) -> list[dict]:
     rows = json.loads(path.read_text(encoding="utf-8"))
     seen = set()
     for r in rows:
-        key = tuple(r[k] for k in KEY)
+        key = tuple(r[k] for k in key_names)
         if key in seen:
             raise ValueError(f"같은 노선이 두 번 있다: {key}")
         seen.add(key)

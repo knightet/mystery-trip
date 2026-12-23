@@ -24,7 +24,7 @@ from app.transit.kakao_route import LIMIT_CODES, KakaoRouteError, KakaoRouteLimi
 
 BASE = "https://dapi.kakao.com/v2/local"
 SIZE = 15  # 카카오 최대. 다른 지역의 같은 이름이 앞에 와도 고른 지역 결과를 찾게
-CITIES = ("대전", "세종")  # 도 이름 없이 주소가 시작하는 곳
+CITIES = ("서울", "대전", "세종")  # 도 이름 없이 주소가 시작하는 곳
 PROVINCES = ("충남", "충청남도", "충북", "충청북도", "전북", "전라북도")  # 나머지 지역이 있는 도
 
 

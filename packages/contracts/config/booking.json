@@ -33,6 +33,30 @@
       "url": "https://www.korail.com/",
       "source": "https://www.korail.com/ (페이지 제목 '코레일 승차권예매'. letskorail.com은 이 주소로 넘어감)",
       "checked_at": "2026-12-22"
+    },
+    {
+      "from_terminal": "서울역",
+      "mode": "KTX·열차",
+      "site_name": "코레일 승차권예매",
+      "url": "https://www.korail.com/",
+      "source": "https://www.korail.com/ (페이지 제목 '코레일 승차권예매'. letskorail.com은 이 주소로 넘어감)",
+      "checked_at": "2026-12-22"
+    },
+    {
+      "from_terminal": "용산역",
+      "mode": "KTX·열차",
+      "site_name": "코레일 승차권예매",
+      "url": "https://www.korail.com/",
+      "source": "https://www.korail.com/ (페이지 제목 '코레일 승차권예매'. letskorail.com은 이 주소로 넘어감)",
+      "checked_at": "2026-12-22"
+    },
+    {
+      "from_terminal": "청량리역",
+      "mode": "KTX·열차",
+      "site_name": "코레일 승차권예매",
+      "url": "https://www.korail.com/",
+      "source": "https://www.korail.com/ (페이지 제목 '코레일 승차권예매'. letskorail.com은 이 주소로 넘어감)",
+      "checked_at": "2026-12-22"
     }
   ]
 }

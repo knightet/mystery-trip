@@ -21,7 +21,7 @@ def find_base_places(route: RouteService | None, query: str | None = None,
                      here: tuple[float, float] | None = None) -> dict:
     if route is None:
         return _none("NO_KEY")
-    regions = config.enabled_regions()
+    regions = config.start_regions()
     if here is not None:
         address, why = route.address_at(here)
         if address is None:

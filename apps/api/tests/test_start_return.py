@@ -329,14 +329,14 @@ def test_nowhere_to_go_is_no_course(client, wide, monkeypatch):  # noqa: F811
 
 def test_unknown_region_is_refused(client, wide):  # noqa: F811
     for key in ("start_region", "end_region"):
-        r = ask(client, wide, {**body(), key: "서울"})
+        r = ask(client, wide, {**body(), key: "부산"})
         assert r.status_code == 422 and r.json()["code"] == "VALIDATION_ERROR"
 
 
 # ---------------------------------------------------------------- 출발·도착 위치 찾기
 GONGJU_CNU = {"place_name": "공주대학교", "address_name": "충남 공주시 신관동 1", "road_address_name": "",
               "x": "127.14", "y": "36.47"}
-SEOUL = {"place_name": "서울 어딘가", "address_name": "서울 중구 1", "road_address_name": "", "x": "126.9",
+BUSAN = {"place_name": "부산 어딘가", "address_name": "부산 중구 1", "road_address_name": "", "x": "126.9",
          "y": "37.5"}
 
 
@@ -370,11 +370,11 @@ def places(c, req, registry):  # noqa: F811
 
 
 def test_places_to_start_from(trip_client, registry, caplog):  # noqa: F811
-    trip_client.trips.route, fake = service(Places([SEOUL, CNU, GONGJU_CNU]))
+    trip_client.trips.route, fake = service(Places([BUSAN, CNU, GONGJU_CNU]))
     with caplog.at_level(logging.INFO):
         got = places(trip_client, {"query": "대학교"}, registry)["places"]
     assert [(p["name"], p["region"]) for p in got] == [
-        ("충남대학교 대덕캠퍼스", "대전"), ("공주대학교", "공주"), ("서울 어딘가", None)]
+        ("충남대학교 대덕캠퍼스", "대전"), ("공주대학교", "공주"), ("부산 어딘가", None)]
     assert "대학교" not in caplog.text and "36.47" not in caplog.text
     trip_client.trips.route, fake = service(Places([], [{**GONGJU_CNU, "place_name": None}]))
     got = places(trip_client, {"query": "신관동 1"}, registry)["places"]  # 주소로 찾기
@@ -410,8 +410,8 @@ def test_way_home_from_the_last_place(trip_client, registry):  # noqa: F811
     r = trip_client.post(url, json={"query": "충남대"}).json()
     assert r["available"] and r["dest_name"] == "충남대학교 대덕캠퍼스"
     assert trip_client.post(url, json={"lat": 37.5, "lng": 126.9}).json()["reason"] == "TOO_FAR"
-    trip_client.trips.route, _ = service(FakeKakao(docs=[SEOUL]))
-    assert trip_client.post(url, json={"query": "서울"}).json()["reason"] == "PLACE_NOT_FOUND"
+    trip_client.trips.route, _ = service(FakeKakao(docs=[BUSAN]))
+    assert trip_client.post(url, json={"query": "부산"}).json()["reason"] == "PLACE_NOT_FOUND"
 
 
 def test_trip_keeps_regions_and_rides(client, wide, monkeypatch, registry):  # noqa: F811
