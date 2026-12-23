@@ -357,6 +357,15 @@
     <string name="base_only">%1$s 안에서 골라 주세요</string>
     <string name="base_regions">지역만 고르기</string>
     <string name="base_regions_note">지역만 고르면 그 지역의 터미널이나 역부터 시간을 계산해요</string>
+    <string name="area_seoul">서울</string>
+    <string name="area_gyeonggi">인천/경기</string>
+    <string name="area_gangwon">강원</string>
+    <string name="area_chungnam">대전/충남</string>
+    <string name="area_chungbuk">충북</string>
+    <string name="area_other">그 밖의 지역</string>
+    <string name="area_empty">아직 준비하고 있어요</string>
+    <string name="area_open">펼쳐짐</string>
+    <string name="area_closed">접힘</string>
     <string name="base_note">고른 위치는 시간과 길을 찾는 데만 쓰고 서버에 저장하지 않아요</string>
     <string name="course_change">대전에서 갈아타요</string>
     <string name="journey_title">첫 장소까지 가는 순서</string>

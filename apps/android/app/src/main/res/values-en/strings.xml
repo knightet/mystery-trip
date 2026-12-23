@@ -354,6 +354,15 @@
     <string name="base_only">Choose a place in %1$s</string>
     <string name="base_regions">Choose just a region</string>
     <string name="base_regions_note">Times then count from the terminal or station of that region</string>
+    <string name="area_seoul">Seoul</string>
+    <string name="area_gyeonggi">Incheon/Gyeonggi</string>
+    <string name="area_gangwon">Gangwon</string>
+    <string name="area_chungnam">Daejeon/Chungnam</string>
+    <string name="area_chungbuk">Chungbuk</string>
+    <string name="area_other">Other regions</string>
+    <string name="area_empty">Not ready yet</string>
+    <string name="area_open">Open</string>
+    <string name="area_closed">Closed</string>
     <string name="base_note">The place is used for times and directions only and is not stored on the server</string>
     <string name="course_change">Change in Daejeon</string>
     <string name="journey_title">On the way to the first place</string>
