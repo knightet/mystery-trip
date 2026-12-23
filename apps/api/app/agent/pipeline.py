@@ -22,6 +22,8 @@
   (바꾸기 전후 순서와 이동 시간(분))를 남긴다. 바꾸지 않았으면 그 칸이 없다.
 - 떨어진 안은 AI에 다시 묻기 전에 코드로 조금만 고쳐 본다 (repair: 머무는 시간 줄이기 → 장소 한두 곳 바꾸기).
   통과하면 같은 라운드에서 끝나고 trace에 kind "repair"로 남는다. 안 되면 전처럼 다음 라운드에 AI가 고친다.
+- 서버가 그 지역에서 미리 찾아 둔 코스(ready)를 주면, 고쳐도 안 되는 안은 AI에 다시 묻지 않고 그 코스로 바꾼다
+  (trace kind "ready"). 카드 글은 다른 코스와 똑같이 AI가 쓴다. ready가 없으면 전과 같다.
 - 시도마다 "AI 초안 → 실패 이유 → 다시 고른 코스"를 GenerationLog.trace와 logging에 남긴다 (render_trace).
   키·사용자 위치는 남기지 않는다.
 """
@@ -178,7 +180,8 @@ def render_trace(trace: list[dict[str, Any]]) -> str:
     """영상·README용 텍스트: AI 초안 → 검증 실패 이유 → 다시 고른 코스."""
     out: list[str] = []
     for t in trace:
-        what = {"replan": "다시 고른 코스", "repair": "코드로 고친 코스"}.get(t["kind"], "AI 초안")
+        what = {"replan": "다시 고른 코스", "repair": "코드로 고친 코스",
+                "ready": "미리 찾아 둔 코스"}.get(t["kind"], "AI 초안")
         head = f"[{t['round']}라운드] {what} \"{t['title']}\""
         if t["replaced_from"]:
             head += f" (\"{t['replaced_from']}\"를 고침)"
@@ -212,6 +215,29 @@ def _resolve_plan_count(plan_count: int | None) -> int:
     if isinstance(plan_count, bool) or not 1 <= plan_count <= PLAN_COUNT:
         raise ValueError(f"plan_count는 1~{PLAN_COUNT}이어야 한다 (받은 값 {plan_count!r})")
     return plan_count
+
+
+def _ready_plan(
+    ready: list[PlanDraft], kept: list[PlanDraft], by_id: dict[str, Candidate], tools: AgentTools,
+    want: int, max_overlap: float, deadline: float,
+) -> tuple[PlanDraft, ValidationResult, dict[str, Any] | None] | None:
+    """미리 찾아 둔 코스 중 지금 검증을 통과하고, 이미 고른 코스와 겹치지 않는 첫 번째. 없으면 None."""
+    for plan in ready:
+        if any(s.place_id not in by_id for s in plan.stops) or _too_similar(plan, kept, max_overlap):
+            continue
+        if want == PLAN_COUNT and len(kept) == want - 1 and _in_both(plan, kept, by_id):
+            continue
+        try:
+            best = choose_order(
+                plan, tools.validate_plan(plan), by_id, tools.validate_plan,
+                kept_last_ids=frozenset(p.stops[-1].place_id for p in kept), deadline=deadline,
+            )
+        except Exception as e:  # 이 코스만 버린다
+            log.warning("찾아 둔 코스 검증 오류 (%s): %s", plan.title, e)
+            continue
+        if best.check.passed:
+            return best.plan, best.check, best.reorder
+    return None
 
 
 def _replan_all(
@@ -265,6 +291,7 @@ def run_generation(
     plan_count: int | None = None,
     concurrent_replan: bool = False,
     quick_repair: bool = True,
+    ready: list[PlanDraft] | None = None,
 ) -> GenerationRun:
     """prompt_version: 코스 고르기 프롬프트 버전. None이면 prompt.DEFAULT_PROMPT_VERSION (서버 기본값).
     plan_count: 만들 코스 수(1~PLAN_COUNT). None이면 PLAN_COUNT. 벗어나면 ValueError.
@@ -275,6 +302,7 @@ def run_generation(
     concurrent_replan: True면 client를 넘겨도 떨어진 코스를 동시에 다시 고른다 (eval이 서버와 같은 조건으로
     잴 때. client는 여러 스레드에서 써도 돼야 한다). 서버(client 없음)와 기본값(False)의 동작은 그대로다.
     quick_repair: 떨어진 안을 AI에 다시 묻기 전에 코드로 고쳐 본다. False면 바로 AI에 묻는다 (AI만 잴 때).
+    ready: 서버가 그 지역에서 찾아 둔 코스. 고쳐도 안 되는 안은 AI에 다시 묻지 않고 이 코스로 바꾼다.
     """
     want = _resolve_plan_count(plan_count)
     pset = prompt_set(prompt_version)  # 모르는 버전이면 여기서 바로 ValueError
@@ -377,7 +405,8 @@ def run_generation(
     ) -> dict[str, Any]:
         entry = {
             "round": rounds,
-            "kind": kind,  # compose(AI 초안) / replan(다시 고른 코스) / repair(코드로 고친 코스)
+            # compose(AI 초안) / replan(다시 고른 코스) / repair(코드로 고친 코스) / ready(찾아 둔 코스)
+            "kind": kind,
             "title": plan.title,
             "stops": _stops(plan, names),
             "passed": bool(check and check.passed and note is None),
@@ -478,12 +507,20 @@ def run_generation(
                     kept_last_ids=frozenset(p.stops[-1].place_id for p, _ in kept),
                     avoid_ids=frozenset(s.place_id for p in others for s in p.stops), deadline=deadline,
                 ) if quick_repair else None
-                if fixed is None:
-                    round_failures.append(check)
-                    pending.append((plan, check))
-                    continue
-                kind, src, changes = "repair", plan.title, [*(changes or []), *fixed.changes]
-                plan, check, moved = fixed.plan, fixed.check, fixed.reorder
+                if fixed is not None:
+                    kind, src, changes = "repair", plan.title, [*(changes or []), *fixed.changes]
+                    plan, check, moved = fixed.plan, fixed.check, fixed.reorder
+                else:
+                    found = _ready_plan(
+                        ready or [], [p for p, _ in kept], by_id, tools, want, max_overlap, deadline
+                    )
+                    if found is None:
+                        round_failures.append(check)
+                        pending.append((plan, check))
+                        continue
+                    why = check.failures[0].message_ko if check.failures else "검증에서 떨어짐"
+                    kind, src, changes = "ready", plan.title, [f"미리 찾아 둔 코스로 바꿈 ({why})"]
+                    plan, check, moved = found
             twin = _too_similar(plan, [p for p, _ in kept], max_overlap)
             if twin is not None:
                 msg = f"통과했지만 \"{twin.title}\"와 장소가 너무 겹친다"

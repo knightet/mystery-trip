@@ -132,18 +132,21 @@ def _accepts(fn: Callable, name: str) -> bool:
 
 
 def _call_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools, remaining: float,
-                   need: int = CARD_COUNT):
+                   need: int = CARD_COUNT, ready: list[PlanDraft] | None = None):
     """AI 파이프라인이면 같은 모듈의 run_generation(로그·시간 제한 포함)을 부르고, 아니면 그대로 부른다.
 
     run_generation은 GenerationRun(result, log)을 돌려준다. 남은 시간을 deadline_sec로 넘겨
     파이프라인이 시간 안에 끝날 라운드만 돌게 한다. run_generation이 plan_count를 받으면
-    그 지역에 필요한 코스 수(need)를 넘긴다 (A '필요한 개수만 만들기').
+    그 지역에 필요한 코스 수(need)를 넘긴다 (A '필요한 개수만 만들기'). ready를 받으면 그 지역에서
+    찾아 둔 코스도 넘긴다 (AI 코스가 떨어지면 다시 묻지 않고 그 코스를 쓴다).
     """
     if deps.pipeline_name == "agent":
         module = sys.modules.get(getattr(deps.pipeline, "__module__", "") or "")
         run = getattr(module, "run_generation", None)
         if run is not None:
             extra = {"plan_count": need} if _accepts(run, "plan_count") else {}
+            if ready and _accepts(run, "ready"):
+                extra["ready"] = ready
             return run(request, tools, deadline_sec=remaining, **extra)
     return deps.pipeline(request, tools)
 
@@ -258,13 +261,14 @@ def _window(data) -> tuple[datetime, datetime]:
 
 
 def _run_pipeline(deps: GenerateDeps, request: GenerateRequest, tools: CourseTools,
-                  wait: float, deadline: float, need: int = CARD_COUNT) -> tuple[PlanResult, Any]:
+                  wait: float, deadline: float, need: int = CARD_COUNT,
+                  ready: list[PlanDraft] | None = None) -> tuple[PlanResult, Any]:
     """(PlanResult, 파이프라인 기록 또는 None). 여기서는 wait초까지만 기다린다.
 
     파이프라인에는 전체 제한까지 남은 시간(deadline)을 알린다. wait를 알리면 카드 제목을 쓸 시간이 모자란다고
     보고 제목을 만들지 않는다 (12/23: 코스를 5초에 골라도 제목이 모두 기본 문구였다)."""
     pool = ThreadPoolExecutor(max_workers=1)
-    fut = pool.submit(_call_pipeline, deps, request, tools, max(deadline, 0.001), need)
+    fut = pool.submit(_call_pipeline, deps, request, tools, max(deadline, 0.001), need, ready)
     try:
         out = fut.result(timeout=max(wait, 0.001))
     except FutureTimeout:
@@ -407,17 +411,22 @@ def _examples(deps: GenerateDeps, region: str) -> list[PlanDraft]:
 
 
 def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str, need: int,
-                wait: float, deadline: float, max_retries: int) -> _Attempt:
-    """한 지역에서 need개를 채워 본다: 파이프라인 → 서버 재검증 → 모자라면 예시 코스."""
+                wait: float, deadline: float, max_retries: int,
+                found: list[PlanDraft] | None = None) -> _Attempt:
+    """한 지역에서 need개를 채워 본다: 파이프라인 → 서버 재검증 → 모자라면 예시 코스.
+    found: 그 지역에서 찾아 둔 코스. AI 코스가 떨어지면 파이프라인이 대신 쓴다."""
     out = _Attempt(region=region)
     tools = build_tools(snap, request, region=region, travel=deps.travel)
     out.tools = tools
     try:
-        result, out.glog = _run_pipeline(deps, *_for_ai(request, tools), wait, deadline, need)
+        result, out.glog = _run_pipeline(deps, *_for_ai(request, tools), wait, deadline, need, found)
     except FutureTimeout:
         out.timed_out = True
         return out
     out.attempts = min(max(result.attempts, 1), max_retries)
+    # AI가 고른 코스가 아닌 것이 들어갔는지는 generations.fallback에 남긴다
+    out.fallback = any(t.get("kind") == "ready" and t.get("passed")
+                       for t in getattr(out.glog, "trace", None) or [])
     out.ai_down = getattr(out.glog, "reason", None) in ("LLM_UNAVAILABLE", "TIMEOUT")
     got: set = set()  # 지역이 다르면 장소도 달라서 묶음끼리 겹칠 일은 없다
     _pick(tools, result.plans, out.picked, got, limit=need)
@@ -426,7 +435,8 @@ def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str,
         ready = _examples(deps, tools.region)
         _pick(tools, ready, out.picked, got, limit=need, apart_from=[], tidy=True)
         _pick(tools, ready, out.picked, got, limit=need, tidy=True)  # 겹치는 것밖에 없으면 그것이라도
-        out.fallback = out.sample = len(out.picked) == need and len(out.picked) > before
+        out.sample = len(out.picked) == need and len(out.picked) > before
+        out.fallback = out.fallback or out.sample
     out.ok = len(out.picked) == need
     out.short = f"{tools.region} 통과 {len(out.picked)}/{need}개 (파이프라인 ok={result.ok})"
     return out
@@ -485,7 +495,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         pool = ThreadPoolExecutor(max_workers=len(pending))
         try:
             futs = {g: pool.submit(_try_region, deps, _fitted(request, reach[current[g]]), snap, current[g],
-                                   want[g], ai_wait - spent, timeout - spent, rules["max_retries"])
+                                   want[g], ai_wait - spent, timeout - spent, rules["max_retries"],
+                                   options.ready.get(current[g]))
                     for g in pending}
             outs = {g: futs[g].result() for g in pending}
         finally:
