@@ -1,4 +1,4 @@
-"""카드 글(card_text.v1) 테스트. 가짜 LLM, 네트워크 없음.
+"""카드 글(card_text) 테스트. 가짜 LLM, 네트워크 없음.
 
 대전 D1(DEMO-D1)은 db/seed/example_courses.json의 코스를 장소 풀 sample에서 place_id로 바꿔 쓴다.
 """
@@ -145,9 +145,9 @@ def test_plans_for_copy_has_no_names_ids_or_regions(daejeon, d1_plans):
     assert find_banned(raw, b) == []
     for p in d1_plans:
         assert all(s.place_id not in raw for s in p.stops)
-    assert "region" not in raw and "name" not in raw
+    assert "region" not in raw and '"name"' not in raw
     d1 = rows[0]
-    assert "draft_title" not in d1  # 'D1 제목'에 보문산·우암 이름이 있어 지운다
+    assert all("draft_title" not in r for r in rows)  # 코스 고르기가 붙인 제목은 보내지 않는다
     assert d1["index"] == 0 and d1["focus"][0] == "자연·풍경"
     assert set(d1["stops"][0]) >= {"categories", "hidden_level", "indoor"}
 
@@ -437,3 +437,144 @@ def test_pipeline_no_card_copy_when_courses_not_ready(request_normal, region_can
     run = run_generation(req, tools, client=client)
     assert not run.result.ok and run.log.card_copy == [] and run.log.card_copy_source is None
     assert all(c["json_schema"].get("title") != "CardTextOutput" for c in client.calls)
+
+# ---------- 시설 종류 ----------
+
+
+def _named(base, name, category="역사·유산", material=None):
+    return base.model_copy(
+        update={"place_id": name, "name": name, "categories": [category], "tag_material": material}
+    )
+
+
+def _rows(cands, mode):
+    stops = [PlanStop(place_id=c.place_id, stay_min=60) for c in cands]
+    plan = PlanDraft(region=REGION, title="x", stops=stops)
+    return plans_for_copy([plan], cands, build_banned(cands), reveal_mode=mode, seed=1)
+
+
+@pytest.fixture
+def typed(daejeon):
+    b = daejeon[0]
+    return [
+        _named(b, "영동향교"),
+        _named(b, "황간향교"),
+        _named(b, "월영산 출렁다리", "액티비티"),
+        _named(b, "카페 벨리", "맛집·카페"),
+        _named(b, "온천칼국수 (봉명동)", "맛집·카페"),
+        _named(b, "공원당", "맛집·카페"),
+    ]
+
+
+@pytest.mark.parametrize("mode", ["PARTIAL", "RANDOM"])
+def test_hidden_modes_never_send_names(typed, daejeon, d1_plans, mode):
+    for rows, cands in ((_rows(typed, mode), typed), (
+        plans_for_copy(d1_plans, daejeon, build_banned(daejeon), reveal_mode=mode, seed=1), daejeon
+    )):
+        raw = json.dumps(rows, ensure_ascii=False)
+        assert '"name"' not in raw
+        assert find_banned(raw, build_banned(cands)) == []
+        assert all(c.name not in raw for c in cands)
+    assert ('"type"' in json.dumps(_rows(typed, mode))) == (mode == "PARTIAL")
+
+
+def test_types_per_mode(typed):
+    partial = [s.get("type") for s in _rows(typed, "PARTIAL")[0]["stops"]]
+    assert partial == ["향교", "향교", None, "카페", "식당", "먹을 곳"]  # 드문 시설(출렁다리)은 카테고리만
+    full = _rows(typed, "FULL")[0]["stops"]
+    assert [s["name"] for s in full] == [c.name for c in typed]
+    assert [s.get("type") for s in full] == partial
+
+
+@pytest.mark.parametrize("word", [*card_text.FACILITY_WORDS, "카페", "식당", "먹을 곳"])
+def test_type_words_are_not_banned(daejeon, word):
+    cands = [_named(daejeon[0], f"가나 {word}"), _named(daejeon[0], f"다라마{word}")]
+    assert find_banned(f"{word}에서 쉬는 날", build_banned(cands)) == []
+
+
+@pytest.mark.parametrize("mode", ["FULL", "PARTIAL", "RANDOM"])
+def test_quiet_place_is_marked_on_the_course(daejeon, mode):
+    quiet = [_named(daejeon[0], "칠백의총"), _named(daejeon[0], "영동향교")]
+    assert _rows(quiet, mode)[0]["quiet"] is True
+    assert "quiet" not in _rows(quiet[1:], mode)[0]
+
+# ---------- 문장 모양·추모·태그 검사 ----------
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_title_form_depends_on_seed_and_region(typed, lang):
+    plan = PlanDraft(region=REGION, title="x", stops=[PlanStop(place_id=typed[0].place_id, stay_min=60)])
+
+    def form(seed, mode="PARTIAL", region=REGION):
+        p = plan.model_copy(update={"region": region})
+        rows = plans_for_copy([p], typed, build_banned(typed), reveal_mode=mode, seed=seed, lang=lang)
+        return rows[0].get("title_form")
+
+    forms = card_text.TITLE_FORMS[lang]
+    assert len(forms) == 4 and form(1) == form(1) and form(1, "FULL") == form(1)
+    assert {form(s) for s in range(40)} == set(forms)
+    assert len({form(1, region=r) for r in ("대전", "공주", "부여", "청주", "세종", "영동")}) > 1
+    assert form(1, "RANDOM") is None
+
+
+def test_only_one_of_its_kind_is_not_told_in_partial(daejeon):
+    """지역이 보이면 '남원 + 미술관'만으로 어디인지 안다. 하나뿐인 시설은 종류도, 재료의 그 말도 뺀다."""
+    b = daejeon[0]
+    cands = [
+        _named(b, "가나미술관", "전시·예술", material="미술관 앞 연못 | 큰 그림"),
+        _named(b, "다라향교"), _named(b, "마바향교"),
+    ]
+    art, *schools = _rows(cands, "PARTIAL")[0]["stops"]
+    assert "type" not in art and art["tag_material"] == "큰 그림"
+    assert [s["type"] for s in schools] == ["향교", "향교"]
+    assert _rows(cands, "FULL")[0]["stops"][0]["type"] == "미술관"  # 이름이 다 보이는 카드는 그대로
+
+
+@pytest.mark.parametrize(
+    ("mode", "lang", "first", "calls"),
+    [
+        ("PARTIAL", "ko", "식사하고 미술관 보기", 2),
+        ("PARTIAL", "en", "Lunch Before the Art Museum", 2),
+        ("PARTIAL", "ko", "식사하고 향교 보기", 1),  # 향교는 두 곳이라 어디인지 모른다
+        ("PARTIAL", "en", "Sparkling Winter Lunch", 1),
+        ("FULL", "ko", "식사하고 미술관 보기", 1),
+    ],
+)
+def test_title_naming_the_only_one_is_written_again(request_normal, daejeon, mode, lang, first, calls):
+    b = daejeon[0]
+    cands = [_named(b, "가나미술관", "전시·예술"), _named(b, "다라향교"), _named(b, "마바향교"),
+             _named(b, "사아공원", "자연·풍경")]
+    stops = [PlanStop(place_id=c.place_id, stay_min=60) for c in cands]
+    plan = PlanDraft(region=REGION, title="x", stops=stops)
+    ok = "그림 보고 한 끼" if lang == "ko" else "Paintings and Lunch"
+    client = FakeLLMClient([cards_json([(first, ok)]), cards_json([(ok, ok)])])
+    req = request_normal.model_copy(update={"reveal_mode": mode, "lang": lang})
+    got = make_card_copies(req, [plan], cands, client=client)
+    assert (got.source, got.calls, got.cards[0].title) == ("llm", calls, ok if calls == 2 else first)
+
+
+def test_every_facility_word_has_an_english_one():
+    assert set(card_text.FACILITY_WORDS_EN) == set(card_text.FACILITY_WORDS)
+
+
+def test_peace_park_is_quiet_by_name_only(daejeon):
+    assert _rows([_named(daejeon[0], "노근리평화공원")], "PARTIAL")[0]["quiet"] is True
+    other = _named(daejeon[0], "영동향교", material="평화공원 가는 길")
+    assert "quiet" not in _rows([other], "PARTIAL")[0]
+
+
+@pytest.mark.parametrize("word", ["기념관", "문학관", "수목원", "칼국수", "해장국"])
+def test_extra_words_are_allowed_for_cards_only(daejeon, word):
+    name = f"가나다 {word}"
+    assert word in name_tokens(name)  # 태그·미션 검사(name_tokens 기본값)는 전처럼 막는다
+    cands = [_named(daejeon[0], name)]
+    assert find_banned(word, build_banned(cands)) == []
+
+@pytest.mark.parametrize(
+    ("name", "word"), [("정지용 생가·문학관", "문학관"), ("매향 (막국수·냉면)", "냉면")]
+)
+def test_split_name_part_that_is_a_type_word_is_allowed_for_cards(daejeon, name, word):
+    cands = [_named(daejeon[0], name)]
+    assert find_banned(f"{word} 보고 쉬는 날", build_banned(cands)) == []
+    assert find_banned(name, build_banned(cands))  # 전체 이름은 계속 막는다
+    assert word in name_tokens(name)  # 태그·미션 검사는 전과 같다
