@@ -30,6 +30,17 @@ class PinsTest {
     }
 
     @Test
+    fun `there is one mark for where to go, without a name while the place is a secret`() {
+        val route = Lines(ahead = listOf(Stretch(listOf(Spot(36.0, 127.0), Spot(36.1, 127.1)), onFoot = false), Stretch(listOf(Spot(36.2, 127.2)), onFoot = true)))
+        assertEquals(Spot(36.2, 127.2), route.bareGoal(emptyList()))
+        assertEquals(Spot(37.0, 128.0), Lines(dotted = Way(36.0, 127.0, 37.0, 128.0)).bareGoal(emptyList()))
+        assertNull("nothing leads anywhere, so nothing is marked", Lines().bareGoal(emptyList()))
+        val shown = Pin(2, "성심당", 36.2, 127.2, visited = false, ahead = true)
+        assertNull("the place has its own pin", route.bareGoal(listOf(shown)))
+        assertEquals("one behind is no goal", Spot(36.2, 127.2), route.bareGoal(listOf(shown.copy(visited = true, ahead = false))))
+    }
+
+    @Test
     fun `a long name takes several short lines on the map`() {
         fun lines(name: String) = Pin(1, name, 36.0, 127.0, visited = false).nameLines
         assertEquals(listOf("성심당 본점"), lines("성심당 본점"))

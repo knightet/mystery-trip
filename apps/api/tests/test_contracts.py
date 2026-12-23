@@ -77,6 +77,7 @@ RULE_KEYS = [
     "ai_wait_sec",
     "places_fresh_sec",
     "places_keep_sec",
+    "content_keep_sec",
     "photo_judge_timeout_sec",
     "tags_timeout_sec",
     "region_min_verified",

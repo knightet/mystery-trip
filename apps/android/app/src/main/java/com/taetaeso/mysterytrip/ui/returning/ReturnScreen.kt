@@ -37,6 +37,7 @@ import com.taetaeso.mysterytrip.ui.start.BaseField
 import com.taetaeso.mysterytrip.ui.start.BasePicker
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import com.taetaeso.mysterytrip.ui.trip.BookAhead
 import com.taetaeso.mysterytrip.ui.trip.Note
 import com.taetaeso.mysterytrip.ui.trip.RideText
 import com.taetaeso.mysterytrip.ui.trip.RouteDetails
@@ -111,6 +112,7 @@ private fun WayHome(model: ReturnViewModel, trip: TripPublic, course: CourseCard
                 OnRail(R.drawable.ic_ride, last = false) {
                     changeText(trip.ridesHome.getOrNull(index - 1), ride)?.let { Note(it) }
                     RideText(ride)
+                    if (!ride.departAt.isPast()) BookAhead(ride)
                 }
             }
             OnRail(R.drawable.ic_home, last = true) { LastStretch(model, trip) }

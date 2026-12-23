@@ -24,18 +24,28 @@ def _memory_store():
     return MemoryGenerationStore()
 
 
+@lru_cache
+def _content_ahead():
+    """코스를 고르는 동안 미리 만든 태그·미션. /courses/generate가 넣고 /trips가 꺼낸다."""
+    from app.services.ahead import ContentAhead
+
+    return ContentAhead()
+
+
 def get_generate_deps() -> GenerateDeps:
     """DATABASE_URL이 있으면 실제 DB, 없으면 개발용 가짜 장소 + 메모리 기록 (테스트에서 바꿔 끼운다)."""
     from app.db import database_url
     from app.repo.examples import FakeExampleRepo, PgExampleRepo
     from app.services.generate import PgGenerationStore, load_pipeline
+    from app.services.step_content import load_tags_fn
 
     pipeline, name = load_pipeline()
+    tags_fn, _ = load_tags_fn()
     if database_url():
         return GenerateDeps(conn=None, examples=PgExampleRepo(), store=PgGenerationStore(),
-                            pipeline=pipeline, pipeline_name=name)
+                            pipeline=pipeline, pipeline_name=name, tags_fn=tags_fn, ahead=_content_ahead())
     return GenerateDeps(conn=None, examples=FakeExampleRepo(), store=_memory_store(),
-                        pipeline=pipeline, pipeline_name=name)
+                        pipeline=pipeline, pipeline_name=name, tags_fn=tags_fn, ahead=_content_ahead())
 
 
 @router.get("/health")
@@ -108,7 +118,7 @@ def get_trip_deps():
     fn, _ = load_tags_fn()
     trips = PgTripRepo() if database_url() else _memory_trips()
     return TripDeps(trips=trips, places=get_place_repo(), tags_fn=fn, photo_judge=load_judge_fn(),
-                    route=_route_service(), terminal_points=_terminal_points())
+                    route=_route_service(), terminal_points=_terminal_points(), ahead=_content_ahead())
 
 
 @lru_cache

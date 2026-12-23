@@ -61,7 +61,8 @@
       "to_terminal": "대전복합터미널",
       "depart_at": "2026-12-28T08:00:00+09:00",
       "arrive_at": "2026-12-28T09:00:00+09:00",
-      "fare": 6100
+      "fare": 6100,
+      "booking_sites": []
     },
     {
       "mode": "시외버스",
@@ -69,7 +70,8 @@
       "to_terminal": "부여시외버스터미널",
       "depart_at": "2026-12-28T10:10:00+09:00",
       "arrive_at": "2026-12-28T11:37:00+09:00",
-      "fare": 9600
+      "fare": 9600,
+      "booking_sites": []
     }
   ],
   "return_rides": [
@@ -79,7 +81,8 @@
       "to_terminal": "대전서남부터미널",
       "depart_at": "2026-12-28T16:30:00+09:00",
       "arrive_at": "2026-12-28T17:57:00+09:00",
-      "fare": 9600
+      "fare": 9600,
+      "booking_sites": []
     }
   ],
   "start_region": "공주",

@@ -297,9 +297,12 @@
     <string name="booking_local_body">예매하지 않아요. 교통카드를 찍고 타요</string>
     <string name="ride_arrives">%1$s 도착 예정</string>
     <string name="course_book_ahead">미리 예매하면 좋아요</string>
-    <string name="book_ahead_sites">기차·시외버스는 자리가 다 팔릴 수 있어요. 공식 예매처에서 사 둘 수 있어요</string>
-    <string name="book_ahead_counter">기차·시외버스는 자리가 다 팔릴 수 있어요. 터미널·역 매표소에서 미리 사 두세요</string>
-    <string name="book_ahead_home">돌아오는 표도 함께 사 두면 좋아요</string>
+    <string name="tickets_title">표 미리 사기</string>
+    <string name="tickets_out">가는 표</string>
+    <string name="tickets_home">돌아오는 표</string>
+    <string name="book_ahead_filled">역·날짜·시각이 채워진 화면이 열려요. 열차를 골라 예매해요</string>
+    <string name="book_ahead_pick">사이트에서 이렇게 골라요: %1$s → %2$s, %3$s %4$s</string>
+    <string name="book_ahead_counter">인터넷 예매가 안 될 수 있는 표예요. 터미널 창구에 가면 표부터 사 두세요</string>
     <string name="departure_hint">장소 이름이나 주소 (예: 충남대학교)</string>
     <string name="departure_locating">현재 위치를 찾고 있어요</string>
     <string name="departure_finding">길을 찾고 있어요</string>
