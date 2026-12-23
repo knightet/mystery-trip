@@ -53,10 +53,11 @@ private fun CourseCard.stops(catalog: Catalog): List<String> {
         ?: emptyList()
 }
 
+/** @param text around the amount. Where transport is named beside it, [R.string.per_person] is enough */
 @Composable
-fun CourseCard.perPerson(): String {
+fun CourseCard.perPerson(@StringRes text: Int = R.string.transport_each): String {
     val amount = won(cost.transit)
-    return stringResource(R.string.transport_each, if (cost.isEstimate) stringResource(R.string.about, amount) else amount)
+    return stringResource(text, if (cost.isEstimate) stringResource(R.string.about, amount) else amount)
 }
 
 /** What came out of a hat. */
