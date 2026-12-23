@@ -7,6 +7,7 @@ pytest는 MemoryTripRepo만 쓴다 (네트워크·실제 DB 없이). 사용자 �
 
 from __future__ import annotations
 
+import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -66,6 +67,11 @@ class TripRecord:
     # 고른 출발·도착 지역 (generations.request). 지역 이름만 있고 고른 위치의 좌표는 어디에도 남기지 않는다
     start_region: str = "대전"
     end_region: str = "대전"
+    # 대화로 일정 바꾸기 (0007_trip_chat.sql). 대화 글은 어디에도 남기지 않는다
+    chat_count: int = 0
+    change_count: int = 0
+    pending_change: dict | None = None  # 확인을 기다리는 제안 하나
+    current_check: dict | None = None  # {check, budget}: 바꾼 뒤 남은 일정의 검증 결과와 남은 교통비 예산
 
     def step(self, seq: int) -> StepRecord | None:
         return next((s for s in self.steps if s.seq == seq), None)
@@ -81,6 +87,16 @@ class TripRepo(Protocol):
     def load(self, share_code: str) -> TripRecord | None: ...
     def update(self, trip: TripRecord) -> None: ...
 
+    def count_chat(self, trip: TripRecord, limit: int) -> bool:
+        """말한 횟수를 1 올린다. 이미 limit이면 False. 동시에 여러 번 와도 limit을 넘지 않는다."""
+
+    def save_pending(self, trip: TripRecord, pending: dict) -> None: ...
+
+    def replace_rest(self, trip: TripRecord, *, change_id: str, ahead: list[StepRecord],
+                     steps: list[StepRecord], current_check: dict, leave_last_place_by: datetime,
+                     return_alert_at: datetime) -> bool:
+        """안 간 단계(ahead)를 steps로 바꾼다. 그사이 제안이 바뀌었거나 도착했으면 아무것도 안 하고 False."""
+
 
 # ---------------------------------------------------------------- 메모리 (테스트·DB 없는 개발)
 class MemoryTripRepo:
@@ -89,6 +105,7 @@ class MemoryTripRepo:
     def __init__(self, generations: Any):
         self._generations = generations
         self.trips: dict[str, TripRecord] = {}
+        self._lock = threading.Lock()
 
     def generation(self, generation_id):
         return self._generations.rows.get(str(generation_id))
@@ -104,6 +121,31 @@ class MemoryTripRepo:
 
     def update(self, trip):
         self.trips[trip.share_code] = trip
+
+    def count_chat(self, trip, limit):
+        with self._lock:
+            now = self.trips[trip.share_code]
+            if now.chat_count >= limit:
+                return False
+            now.chat_count += 1
+            return True
+
+    def save_pending(self, trip, pending):
+        self.trips[trip.share_code].pending_change = pending
+
+    def replace_rest(self, trip, *, change_id, ahead, steps, current_check, leave_last_place_by,
+                     return_alert_at):
+        with self._lock:
+            now = self.trips[trip.share_code]
+            waiting = [s for s in now.steps if s.status in ("OPEN", "LOCKED")]
+            if ((now.pending_change or {}).get("change_id") != change_id
+                    or [s.seq for s in waiting] != [s.seq for s in ahead]):
+                return False
+            now.steps = [s for s in now.steps if s.status not in ("OPEN", "LOCKED")] + list(steps)
+            now.change_count += 1
+            now.pending_change, now.current_check = None, current_check
+            now.leave_last_place_by, now.return_alert_at = leave_last_place_by, return_alert_at
+            return True
 
 
 # ---------------------------------------------------------------- 실제 DB
@@ -132,7 +174,6 @@ class PgTripRepo:
 
     def insert(self, trip):
         import psycopg
-        from psycopg.types.json import Jsonb
 
         vals = [getattr(trip, c) for c in self.TRIP_COLS]
         with self._connect() as conn:
@@ -144,14 +185,20 @@ class PgTripRepo:
                 conn.rollback()
                 raise ShareCodeTaken(trip.share_code) from e
             trip.id = str(got["id"])
-            with conn.cursor() as cur:
-                cur.executemany(
-                    "insert into trip_steps (trip_id, seq, place_id, status, planned_arrive_at,"
-                    " planned_leave_at, tags, missions, opened_at)"
-                    " values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                    [(trip.id, s.seq, s.place_id, s.status, s.planned_arrive_at, s.planned_leave_at, s.tags,
-                      Jsonb(s.missions), s.opened_at) for s in trip.steps])
+            self._insert_steps(conn, trip.id, trip.steps)
             conn.commit()
+
+    @staticmethod
+    def _insert_steps(conn, trip_id: str, steps: list[StepRecord]) -> None:
+        from psycopg.types.json import Jsonb
+
+        with conn.cursor() as cur:
+            cur.executemany(
+                "insert into trip_steps (trip_id, seq, place_id, status, planned_arrive_at,"
+                " planned_leave_at, tags, missions, opened_at)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                [(trip_id, s.seq, s.place_id, s.status, s.planned_arrive_at, s.planned_leave_at, s.tags,
+                  Jsonb(s.missions), s.opened_at) for s in steps])
 
     def load(self, share_code):
         with self._connect() as conn:
@@ -184,7 +231,10 @@ class PgTripRepo:
             male_count=t["male_count"], female_count=t["female_count"], region=t["region"],
             status=t["status"], current_seq=t["current_seq"], leave_last_place_by=t["leave_last_place_by"],
             return_alert_at=t["return_alert_at"], finished_at=t["finished_at"], steps=steps,
-            lang=t["lang"], start_region=t["start_region"], end_region=t["end_region"])
+            lang=t["lang"], start_region=t["start_region"], end_region=t["end_region"],
+            # 0007을 아직 적용하지 않은 DB에서도 여행이 열리게 없으면 기본값
+            chat_count=t.get("chat_count", 0), change_count=t.get("change_count", 0),
+            pending_change=t.get("pending_change"), current_check=t.get("current_check"))
 
     def update(self, trip):
         sets = ", ".join(f"{c} = %s" for c in self.STEP_STATE)
@@ -193,6 +243,46 @@ class PgTripRepo:
                          [trip.status, trip.current_seq, trip.finished_at, trip.id])
             with conn.cursor() as cur:
                 cur.executemany(
-                    f"update trip_steps set {sets} where trip_id = %s and seq = %s",
-                    [[getattr(s, c) for c in self.STEP_STATE] + [trip.id, s.seq] for s in trip.steps])
+                    # place_id: 읽은 뒤에 대화로 바뀐 단계에 앞 장소의 도착을 적지 않게
+                    f"update trip_steps set {sets} where trip_id = %s and seq = %s and place_id = %s",
+                    [[getattr(s, c) for c in self.STEP_STATE] + [trip.id, s.seq, s.place_id]
+                     for s in trip.steps])
             conn.commit()
+
+    def count_chat(self, trip, limit):
+        with self._connect() as conn:
+            got = conn.execute("update trips set chat_count = chat_count + 1"
+                               " where id = %s and chat_count < %s returning id", [trip.id, limit]).fetchone()
+            conn.commit()
+        return got is not None
+
+    def save_pending(self, trip, pending):
+        from psycopg.types.json import Jsonb
+
+        with self._connect() as conn:
+            conn.execute("update trips set pending_change = %s where id = %s and change_count = %s",
+                         [Jsonb(pending), trip.id, trip.change_count])
+            conn.commit()
+
+    def replace_rest(self, trip, *, change_id, ahead, steps, current_check, leave_last_place_by,
+                     return_alert_at):
+        from psycopg.types.json import Jsonb
+
+        with self._connect() as conn:
+            # 이 줄이 여행을 잠근다: 두 번 눌러도 한 번만, 도착과 겹치면 먼저 온 쪽만
+            got = conn.execute(
+                "update trips set change_count = change_count + 1, pending_change = null, current_check = %s,"
+                " leave_last_place_by = %s, return_alert_at = %s"
+                " where id = %s and change_count = %s and status = 'IN_PROGRESS'"
+                " and pending_change ->> 'change_id' = %s returning id",
+                [Jsonb(current_check), leave_last_place_by, return_alert_at, trip.id, trip.change_count,
+                 change_id]).fetchone()
+            gone = conn.execute(
+                "delete from trip_steps where trip_id = %s and status in ('OPEN', 'LOCKED') returning seq",
+                [trip.id]).fetchall() if got is not None else []
+            if got is None or sorted(r["seq"] for r in gone) != [s.seq for s in ahead]:
+                conn.rollback()
+                return False
+            self._insert_steps(conn, trip.id, steps)
+            conn.commit()
+        return True

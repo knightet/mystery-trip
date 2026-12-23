@@ -20,6 +20,9 @@ import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripCreateRequest
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
+import com.taetaeso.mysterytrip.data.model.TripStep
+import com.taetaeso.mysterytrip.location.Position
+import com.taetaeso.mysterytrip.ui.guide.Goal
 import com.taetaeso.mysterytrip.ui.returning.ReturnViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -340,5 +343,69 @@ class TripViewModelTest {
         assertEquals("still on the way", earlier, alert.at)
         home.finish()
         assertNull(alert.at)
+    }
+
+    @Test
+    fun `the plan can be talked about once the first place is reached`() = runTest {
+        val model = depart()
+        assertFalse(model.trip!!.canChat)
+        model.arrive()
+        assertTrue(model.trip!!.canChat)
+        assertEquals(server.getTrip(model.code), model.trip)
+        model.skipStep()
+        assertTrue(model.trip!!.canChat)
+        model.skipStep()
+        model.arrive()
+        assertFalse("nothing is left to change", model.trip!!.canChat)
+    }
+
+    @Test
+    fun `a changed plan forgets the ways ahead and keeps those behind`() = runTest {
+        val ways = WayMemory()
+        val code = depart().code
+        val model = TripViewModel(server, diary, alert, 100, code, ways)
+        model.arrive()
+        model.skipStep()
+        val old = model.routes.getValue(2)
+        ways.add(code, 1, old)
+        // The example has no positions.
+        val spot = Position(36.33, 127.43, 5f)
+        model.changed(model.trip!!.run {
+            copy(steps = steps.map { if (it is TripStep.Open) it.copy(lat = spot.lat, lng = spot.lng) else it })
+        })
+        model.startGuide(Goal.PLACE, spot)
+        model.moved(spot)
+        assertTrue(model.nearby && model.guide != null && model.wayFromHere != null)
+        server.routesAsked.clear()
+
+        // Another place at the same step, somewhat later.
+        val by = model.trip!!.returnAlertAt.minusMinutes(15)
+        val now = model.trip!!.run {
+            copy(steps = steps.map { if (it is TripStep.Open) it.copy(lat = it.lat!! + 0.05) else it }, returnAlertAt = by)
+        }
+        model.changed(now)
+        assertEquals(now, model.trip)
+        assertEquals(by, alert.at)
+        assertFalse("close to the old place, not to the new one", model.nearby)
+        assertNull(model.guide)
+        assertNull(model.wayFromHere)
+        assertEquals("the way is asked for again", listOf(2), server.routesAsked)
+        assertEquals(old, model.routes[1])
+
+        // Standing where the old place was opens nothing.
+        model.moved(spot)
+        assertNull(model.place)
+    }
+
+    @Test
+    fun `dropping all that is left makes this the last place`() = runTest {
+        val model = depart()
+        model.arrive()
+        model.sealOpened()
+        val now = model.trip!!
+        model.changed(now.copy(steps = now.steps.take(1), canChat = false))
+        assertEquals(1, model.place!!.seq)
+        assertFalse("the seal has been opened already", model.sealed)
+        assertNull(model.trip!!.heading)
     }
 }

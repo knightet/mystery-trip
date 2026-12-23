@@ -69,6 +69,15 @@ MESSAGES: dict[str, tuple[int, str, str]] = {
                       "We can't quite tell from this photo. Please take a brighter, closer one."),
     "PHOTO_JUDGE_UNAVAILABLE": (502, "사진 확인을 준비하고 있어요. 미션은 건너뛰고 다음으로 가도 괜찮아요.",
                                 "Photo checking isn't ready yet. You can move on without this mission."),
+    # ---- 대화로 일정 바꾸기 (12/23)
+    "CHAT_NOT_READY": (409, "첫 장소에 도착한 뒤부터 일정을 바꿀 수 있어요.",
+                       "You can change the plan after you reach the first place."),
+    "CHAT_LIMIT": (409, "이 여행에서 바꿀 수 있는 횟수를 다 썼어요. 지금 일정대로 즐겨 주세요.",
+                   "You've used all the changes for this trip. Enjoy the plan as it is."),
+    "CHAT_UNAVAILABLE": (502, "말을 알아듣지 못했어요. 잠시 뒤 다시 말해 주세요.",
+                         "I couldn't get that. Please try again in a moment."),
+    "CHANGE_GONE": (409, "그사이 상황이 달라져서 바꾸지 않았어요. 다시 말해 주세요.",
+                    "Things changed in the meantime, so the plan stays as it was. Please ask again."),
     # ---- B10: 주소·메서드가 틀린 요청 (FastAPI 기본 {"detail": ...} 대신)
     "BAD_REQUEST": (400, "요청을 처리할 수 없어요. 앱을 최신으로 바꿔 다시 시도해 주세요.",
                     "We couldn't process this request. Please update the app and try again."),

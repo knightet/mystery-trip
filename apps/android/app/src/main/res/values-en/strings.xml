@@ -398,4 +398,30 @@
     <string name="return_no_origin">The way back shows once you have reached a place</string>
     <string name="return_too_far">Too far from where you get off. Choose a place in the region you return to</string>
     <string name="return_unavailable">No way back found right now</string>
+
+    <!-- Changing the plan by talking about it -->
+    <string name="change_open">Ask the AI to change the plan</string>
+    <string name="change_title">Change the plan</string>
+    <string name="change_intro">You can swap a stop you haven\'t reached yet, or drop one.</string>
+    <string name="change_privacy">What you write goes to the AI and is not stored.</string>
+    <string name="change_say_next">Swap the next stop</string>
+    <string name="change_say_indoor">Somewhere indoors</string>
+    <string name="change_say_drop">Drop one stop</string>
+    <string name="change_say_free">Somewhere free</string>
+    <string name="change_hint">What should change?</string>
+    <string name="change_send">Send</string>
+    <string name="change_thinking">Looking at what could change…</string>
+    <string name="change_working">Changing the plan…</string>
+    <string name="change_swap">Swap stop %1$d</string>
+    <string name="change_drop">Drop stop %1$d</string>
+    <string name="change_secret">A new secret place</string>
+    <string name="change_stops">%1$d stops → %2$d stops</string>
+    <string name="change_finish">Leaving the last place at %1$s → %2$s</string>
+    <string name="change_finish_same">Still leaving the last place at %1$s</string>
+    <string name="change_leave_by">Leave by %1$s at the latest</string>
+    <string name="change_fee_more">Admission goes up by %1$s each</string>
+    <string name="change_fee_less">Admission goes down by %1$s each</string>
+    <string name="change_yes">Change it</string>
+    <string name="change_no">Keep the plan</string>
+    <string name="change_done">The plan has changed</string>
 </resources>

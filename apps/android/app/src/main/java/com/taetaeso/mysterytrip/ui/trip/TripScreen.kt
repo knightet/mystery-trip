@@ -274,6 +274,7 @@ private fun Heading(
         }
         if (heading.lat != null && heading.lng != null) ArrivalWatch(model)
         LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
+        ChangeButton(model, trip)
         NotificationsOffCard()
         if (trip.finishedSteps > 0) {
             Text(stringResource(R.string.past_hint), style = Lettering.note, color = SecretTheme.colors.textSoft)

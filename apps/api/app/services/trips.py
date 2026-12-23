@@ -17,18 +17,20 @@ from __future__ import annotations
 import hashlib
 import logging
 import math
+import os
 import re
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from agent_io import PlanDraft, ValidationResult
+from agent_io import ChatStep, ChatView, PlanDraft, ValidationResult
 
 from app import config
 from app.clock import KST, now_kst
 from app.errors import ApiError
 from app.repo.place_names import shown_name
-from app.repo.places import PlaceRepo
+from app.repo.places import Place, PlaceRepo
 from app.repo.trips import ShareCodeTaken, StepRecord, TripRecord, TripRepo
 from app.services.ahead import ContentAhead
 from app.services.answers import is_correct
@@ -37,6 +39,7 @@ from app.services.cards import outbound_bus, planned_leave_at, return_bus, ride_
 from app.services.photo import JudgeFn, Photo, judge
 from app.services.step_content import TagsFn, build_step_content
 from app.transit.route import RouteResult, RouteService
+from app.validator.engine import TravelFn
 from app.validator.rides import Rides, plan_rides
 
 log = logging.getLogger(__name__)
@@ -57,6 +60,8 @@ class TripDeps:
     route: RouteService | None = None  # B9-2 길 안내 (없으면 NO_KEY)
     terminal_points: dict[str, tuple[float, float]] = field(default_factory=dict)  # 'terminal:이름' → 좌표
     ahead: ContentAhead | None = None  # 코스를 고르는 동안 미리 만든 태그·미션 (없으면 그때 만든다)
+    chat_fn: Callable[[ChatView], object] | None = None  # 말 알아듣기 (A10). 없으면 CHAT_UNAVAILABLE
+    travel: TravelFn | None = None  # 남은 일정의 이동 시간. 없으면 거리 추정 (테스트에서 바꿔 끼운다)
 
 
 def _iso(dt: datetime | None) -> str | None:
@@ -95,6 +100,26 @@ def _step_fields(s: StepRecord, lang: str) -> dict:
         missions=[{k: m[k] for k in ("mission_id", "type", "prompt", "skippable")} for m in s.missions],
         mission_result=s.mission_result, arrived_at=_iso(s.arrived_at),
     )
+    return out
+
+
+def serialize_chat_step(s: StepRecord, reveal_mode: str, lang: str) -> ChatStep:
+    """대화 AI에 보여 줄 안 간 단계 (12/23). 여행자가 지금 볼 수 있는 것만:
+    이름은 FULL, 카테고리는 FULL·PARTIAL, 태그는 열린 단계만. 좌표·정류장·place_id는 넣을 칸이 없다."""
+    return ChatStep(seq=s.seq, status=s.status,
+                    name=shown_name(s.name, s.name_en, lang) if reveal_mode == "FULL" else None,
+                    category=s.category if reveal_mode in ("FULL", "PARTIAL") else None,
+                    tags=list(s.tags) if s.status == "OPEN" else [])
+
+
+def serialize_change(change: dict, place: Place | None, reveal_mode: str, lang: str) -> dict:
+    """일정 바꾸기 제안 (계약 TripChangeProposal). place는 새로 넣을 장소(SWAP), 뺄 때는 None.
+    숨김은 serialize_public_step과 같다: 이름은 FULL, 카테고리는 FULL·PARTIAL에만 키가 있다."""
+    out = dict(change)
+    if place is not None and reveal_mode == "FULL":
+        out["name"] = shown_name(place.name, place.name_en, lang)
+    if place is not None and reveal_mode in ("FULL", "PARTIAL"):
+        out["category"] = place.categories[0]
     return out
 
 
@@ -148,6 +173,13 @@ def _times(t: TripRecord) -> dict:
     return {"leave_last_place_by": _iso(t.leave_last_place_by), "return_alert_at": _iso(t.return_alert_at)}
 
 
+def can_chat(t: TripRecord) -> bool:
+    """지금 대화로 일정을 바꿀 수 있나 (12/23): 켜져 있고, 여행 중이고, 한 곳은 가 봤고, 안 간 곳이 남았다."""
+    return (os.getenv("TRIP_CHAT", "").strip().lower() == "on" and t.status == "IN_PROGRESS"
+            and any(s.arrived_at is not None for s in t.steps)
+            and any(s.status in ("OPEN", "LOCKED") for s in t.steps))
+
+
 @dataclass
 class TripGuide:
     """여행 첫 차·돌아가는 차 (계약 TripPublic.outbound_bus·return_bus). 화면 안내용."""
@@ -168,7 +200,7 @@ def serialize_trip(t: TripRecord, guide: TripGuide | None = None) -> dict:
             "outbound_bus": g.outbound_bus, "return_bus": g.return_bus,
             "outbound_rides": g.outbound_rides, "return_rides": g.return_rides,
             "planned_leave_at": _iso(g.planned_leave_at),
-            "start_region": t.start_region, "end_region": t.end_region}
+            "start_region": t.start_region, "end_region": t.end_region, "can_chat": can_chat(t)}
 
 
 def _rides(deps: TripDeps, trip: TripRecord) -> Rides:
@@ -180,6 +212,8 @@ def trip_guide(deps: TripDeps, trip: TripRecord, check: ValidationResult | None 
     """고른 카드의 검증 결과(카드와 같은 첫 차·귀가 차)와 지역 가는 편·오는 편 교통편.
 
     check가 없으면 여행을 만든 코스 기록(generation)에서 읽는다.
+    대화로 일정을 바꿨으면 돌아가는 차는 바꾼 뒤의 검증 결과(current_check)로 만든다.
+    거기에 타고 온 차는 없다.
     대전 시내는 지역 교통편이 없어 코스 기록을 더 읽지 않는다.
     화면 안내용 칸이라 읽다 실패해도 여행 응답은 막지 않고 빈 안내로 둔다.
     """
@@ -193,11 +227,12 @@ def trip_guide(deps: TripDeps, trip: TripRecord, check: ValidationResult | None 
                 return TripGuide()
             check = ValidationResult.model_validate(checks[trip.plan_index])
         party = trip.male_count + trip.female_count
+        home = ValidationResult.model_validate(trip.current_check["check"]) if trip.current_check else check
         return TripGuide(outbound_bus=outbound_bus(check, rides.going[0]) if rides.going else None,
-                         return_bus=return_bus(check, rides.inbound),
+                         return_bus=return_bus(home, rides.inbound),
                          outbound_rides=ride_list(check, rides.going, party),
-                         return_rides=ride_list(check, rides.returning, party),
-                         planned_leave_at=planned_leave_at(check, rides.inbound))
+                         return_rides=ride_list(home, rides.returning, party),
+                         planned_leave_at=planned_leave_at(home, rides.inbound))
     except Exception:  # noqa: BLE001 — 안내 칸 때문에 여행 조회가 깨지면 안 된다
         log.warning("첫 차·돌아가는 차를 찾지 못함 %s", trip_ref(trip.share_code), exc_info=True)
         return TripGuide()
@@ -324,7 +359,8 @@ def arrive(deps: TripDeps, code: str, seq: int, method: str = "BUTTON", lat: flo
     trip = _load(deps, code)
     step = _step(trip, seq)
     if step.status in REVEALED:  # 다시 보내도 같은 결과 (앱 재시도)
-        return {"step": serialize_public_step(step, trip.reveal_mode, trip.lang), **_times(trip)}
+        return {"step": serialize_public_step(step, trip.reveal_mode, trip.lang), **_times(trip),
+                "can_chat": can_chat(trip)}
     if step.status != "OPEN":
         raise ApiError("STEP_LOCKED", f"{trip_ref(trip.share_code)} seq={seq} {step.status}")
     if method == "GEO":
@@ -336,7 +372,8 @@ def arrive(deps: TripDeps, code: str, seq: int, method: str = "BUTTON", lat: flo
             raise ApiError("TOO_FAR", f"{trip_ref(trip.share_code)} seq={seq}", m=radius)
     step.status, step.arrived_at, step.arrive_method = "ARRIVED", now_kst(), method
     deps.trips.update(trip)
-    return {"step": serialize_public_step(step, trip.reveal_mode, trip.lang), **_times(trip)}
+    return {"step": serialize_public_step(step, trip.reveal_mode, trip.lang), **_times(trip),
+            "can_chat": can_chat(trip)}
 
 
 # ---------------------------------------------------------------- 미션
@@ -381,7 +418,7 @@ def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action:
     return {"result": result, "stamp": step.stamp, "explanation": explanation,
             "step": serialize_public_step(step, trip.reveal_mode, trip.lang),
             "next_step": serialize_public_step(nxt, trip.reveal_mode, trip.lang) if nxt is not None else None,
-            **_times(trip)}
+            **_times(trip), "can_chat": can_chat(trip)}
 
 
 # ---------------------------------------------------------------- 앞당기기 · 요약

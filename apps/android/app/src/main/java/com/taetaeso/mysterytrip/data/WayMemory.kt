@@ -22,6 +22,11 @@ class WayMemory {
         kept = code to get(code) + (seq to way)
     }
 
+    /** Forgets the way to step [seq] and to every later one: other places may be there now. */
+    fun forgetFrom(code: String, seq: Int) {
+        if (kept?.first == code) kept = code to get(code).filterKeys { it < seq }
+    }
+
     fun forget(code: String) {
         if (kept?.first == code) kept = null
     }
