@@ -361,6 +361,17 @@
     <string name="terminal_yesan_station">Yesan Station</string>
     <string name="terminal_andong_station">Andong Station</string>
     <string name="terminal_cheongju_station">Cheongju Station</string>
+    <string name="terminal_incheon">Incheon Bus Terminal</string>
+    <string name="terminal_suwon">Suwon Station</string>
+    <string name="terminal_pyeongtaek">Pyeongtaek Station</string>
+    <string name="terminal_yangpyeong">Yangpyeong Station</string>
+    <string name="terminal_wonju_station">Wonju Station</string>
+    <string name="terminal_wonju">Wonju Bus Terminal</string>
+    <string name="terminal_yeongwol">Yeongwol Station</string>
+    <string name="terminal_mindungsan">Mindungsan Station</string>
+    <string name="terminal_taebaek">Taebaek Station</string>
+    <string name="terminal_yuseong">Yuseong Bus Terminal</string>
+    <string name="terminal_jecheon_bus">Jecheon Intercity Bus Terminal</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">Where do you start?</string>
@@ -383,6 +394,8 @@
     <string name="area_gangwon">Gangwon</string>
     <string name="area_chungnam">Daejeon/Chungnam</string>
     <string name="area_chungbuk">Chungbuk</string>
+    <string name="area_jeonbuk">Jeonbuk</string>
+    <string name="area_gyeongsang">Gyeongsang</string>
     <string name="area_other">Other regions</string>
     <string name="area_empty">Not ready yet</string>
     <string name="area_open">Open</string>

@@ -16,12 +16,12 @@ def rules() -> dict:
 
 
 def start_regions() -> list[str]:
-    """떠나고 돌아올 수 있는 지역. 서울처럼 코스는 만들지 않는 곳(start_only)도 있다."""
+    """떠나고 돌아올 수 있는 지역. 대전·서울처럼 코스는 만들지 않는 곳(start_only)도 있다."""
     return [r["name_ko"] for r in load("regions.json")["regions"] if r.get("enabled", True)]
 
 
 def enabled_regions() -> list[str]:
-    """코스를 만드는 지역."""
+    """코스를 만드는 지역 (인구감소지역)."""
     away = {r["name_ko"] for r in load("regions.json")["regions"] if r.get("start_only")}
     return [r for r in start_regions() if r not in away]
 

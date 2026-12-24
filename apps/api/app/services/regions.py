@@ -5,7 +5,7 @@ regions.json의 enabled(v0 대상)이고, 검증완료 장소(좌표·머무는 
 region_min_verified·region_min_food 이상. 환경변수 DEMO_REGION이 있으면 그 지역만 켜진다
 (배포 서버에 지역 고정이 남아 있는지 이 응답으로 바로 알 수 있다).
 꺼진 지역도 목록에서 빼지 않고 enabled=false로 보낸다 (계약: 지역 목록 + enabled).
-서울처럼 출발·도착만 하는 곳은 코스를 만들지 않으니 enabled=false이고 start_only=true가 함께 간다.
+대전·서울처럼 출발·도착만 하는 곳은 코스를 만들지 않으니 enabled=false이고 start_only=true가 함께 간다.
 """
 
 from __future__ import annotations

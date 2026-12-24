@@ -51,6 +51,17 @@ private val terminals = mapOf(
     "예산역" to R.string.terminal_yesan_station,
     "안동역" to R.string.terminal_andong_station,
     "청주역" to R.string.terminal_cheongju_station,
+    "인천종합터미널" to R.string.terminal_incheon,
+    "수원역" to R.string.terminal_suwon,
+    "평택역" to R.string.terminal_pyeongtaek,
+    "양평역" to R.string.terminal_yangpyeong,
+    "원주역" to R.string.terminal_wonju_station,
+    "원주종합버스터미널" to R.string.terminal_wonju,
+    "영월역" to R.string.terminal_yeongwol,
+    "민둥산역" to R.string.terminal_mindungsan,
+    "태백역" to R.string.terminal_taebaek,
+    "유성복합터미널" to R.string.terminal_yuseong,
+    "제천시외버스터미널" to R.string.terminal_jecheon_bus,
 )
 
 @StringRes
