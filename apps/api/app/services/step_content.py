@@ -28,6 +28,7 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from agent_io import MissionMaterial, StepMaterial, StepTagsMissions
 
 from app import config
+from app.candidates import FOOD
 from app.repo.place_names import english_parts
 from app.repo.places import MissionRow, Place
 from app.services.cards import name_parts
@@ -40,6 +41,9 @@ GAME_MIN_PARTY = 2  # spec 10장 "2명 이상이면 게임 미션" (min_party가
 MISSION_ORDER = {"퀴즈": 0, "찾기": 1, "기록": 2, "구매·체험": 3, "사진": 4}
 GENERIC_RECORD = {"ko": "이곳에서 가장 기억에 남는 것을 한 줄로 남겨 보세요.",
                   "en": "Write one line about what you'll remember most here."}
+# 영어 여행에서 AI가 늦을 때의 식당·카페 미션. 장소 풀의 미션은 한국어뿐이라 그대로 못 쓴다
+FOOD_PHOTO_EN = {"prompt": "Take one photo of what you ordered.",
+                 "question": "Does the photo show food or a drink?"}
 
 
 def load_tags_fn() -> tuple[TagsFn | None, str]:
@@ -132,7 +136,24 @@ def _mission(type_: str, prompt: str, answers=None, photo_question: str | None =
     return m
 
 
-def template_missions(place: Place, party: int, lang: str = "ko") -> list[dict]:
+def _english_missions(place: Place, used: set[str]) -> list[dict]:
+    """영어 여행의 준비된 미션 하나. used는 이 코스에서 이미 쓴 문장이다 (여기에 더한다)."""
+    if FOOD in place.categories:
+        return [_mission("사진", FOOD_PHOTO_EN["prompt"], photo_question=FOOD_PHOTO_EN["question"])]
+    try:
+        from app.agent import tags as a6
+    except ImportError:
+        return [_mission("기록", GENERIC_RECORD["en"])]
+    quiet = a6.is_quiet_place(step_material(1, place), forbidden_words(place))
+    pool = [t["en"] for t in (a6.QUIET_RECORD_TEMPLATES if quiet else a6.RECORD_TEMPLATES)]
+    prompt = next((t for t in pool if t not in used), pool[0])
+    used.add(prompt)
+    return [_mission("기록", prompt)]
+
+
+def template_missions(place: Place, party: int, lang: str = "ko", used: set[str] | None = None) -> list[dict]:
+    if lang == "en":
+        return _english_missions(place, used if used is not None else set())
     rows = [m for m in place.missions if _usable(m)]
     main = sorted((m for m in rows if m.mission_type != "게임"),
                   key=lambda m: MISSION_ORDER.get(m.mission_type, len(MISSION_ORDER)))
@@ -142,7 +163,7 @@ def template_missions(place: Place, party: int, lang: str = "ko") -> list[dict]:
                  if m.mission_type == "게임" and party >= (m.min_party or GAME_MIN_PARTY)), None)
     if game is not None:
         out.append(_mission("게임", game.prompt))
-    return out or [_mission("기록", GENERIC_RECORD.get(lang, GENERIC_RECORD["ko"]))]
+    return out or [_mission("기록", GENERIC_RECORD["ko"])]
 
 
 # ---------------------------------------------------------------- A6 결과 합치기
@@ -240,11 +261,12 @@ def build_step_content(places: list[Place], party: int, lang: str = "ko", fn: Ta
         forbidden = {i: forbidden_words(p) for i, p in enumerate(places, 1)}
         agent = _call_agent(fn, materials, party, lang, timeout, forbidden)
     out = []
+    used = {m.prompt for got in agent.values() for m in got.missions}
     for seq, place in enumerate(places, 1):
         tags, missions = _from_agent(agent[seq], place) if seq in agent else ([], [])
         if not tags:
             tags = template_tags(place, lang)
         if not missions:
-            missions = template_missions(place, party, lang)
+            missions = template_missions(place, party, lang, used)
         out.append((tags, missions))
     return out

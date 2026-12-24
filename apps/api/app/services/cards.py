@@ -18,10 +18,12 @@ from app import config
 from app.clock import KST
 from app.repo.place_names import english_parts, shown_name
 from app.repo.places import Place, TransitRoute
+from app.services.stub_planner import TITLE_ENDINGS
 from app.timetable import fare_at
 from app.validator.engine import terminal_key
 
 HANGUL = re.compile("[가-힣]")
+TITLE_ENDINGS_EN = ("Day", "Tour", "Outing")  # TITLE_ENDINGS와 같은 차례
 
 
 def _iso(dt) -> str:
@@ -39,17 +41,30 @@ def name_parts(name: str) -> set[str]:
     return {p for p in parts if p}
 
 
+def _english(file: str, key: str, name: str) -> str:
+    return next((x["name_en"] for x in config.load(file)[key] if x["name_ko"] == name), name)
+
+
+def _rule_title_en(title: str, region: str) -> str | None:
+    """규칙 조합기 제목("함안 자연·풍경 산책")의 영어. 그 모양이 아니면 None."""
+    for ko, en in zip(TITLE_ENDINGS, TITLE_ENDINGS_EN, strict=True):
+        if title.startswith(f"{region} ") and title.endswith(f" {ko}"):
+            kind = _english("categories.json", "categories", title[len(region) + 1:-len(ko) - 1])
+            if not HANGUL.search(kind):
+                return f"{_english('regions.json', 'regions', region)} {kind} {en}"
+    return None
+
+
 def _neutral_title(region: str, index: int, lang: str) -> str:
     if lang == "en":
-        regions = {r["name_ko"]: r["name_en"] for r in config.load("regions.json")["regions"]}
-        return f"{regions.get(region, region)} Mystery Course {index + 1}"
+        return f"{_english('regions.json', 'regions', region)} Mystery Course {index + 1}"
     return f"{region} 미스터리 코스 {index + 1}"
 
 
 def safe_title(title: str, region: str, index: int, names: list[str], mode: RevealMode,
                lang: str = "ko", names_en: Iterable[str | None] = ()) -> str:
     if lang == "en" and HANGUL.search(title):  # 예시 코스·규칙 코드가 짠 코스의 제목은 한국어다
-        return _neutral_title(region, index, lang)
+        return _rule_title_en(title, region) or _neutral_title(region, index, lang)
     if mode == "FULL":
         return title
     leaks = any(part in title for n in names for part in name_parts(n))
