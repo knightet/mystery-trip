@@ -83,8 +83,13 @@ class CoursesViewModelTest {
 
         assertEquals(model.offer!!.cards[2].index, server.created.single().planIndex)
         assertNotNull(model.tripCode)
-        assertEquals(model.tripCode, diary.code)
-        assertEquals(model.offer!!.cards[2], diary.course)
+        val kept = diary.trips.single()
+        assertEquals(model.tripCode, kept.code)
+        assertEquals(model.offer!!.cards[2], kept.course)
+        // From the wish, since the card does not carry them.
+        assertEquals(listOf("2026-12-28", "09:30"), listOf(kept.date, kept.departAt))
+        assertEquals(2, kept.people)
+        assertNotNull(kept.stops)
     }
 
     @Test

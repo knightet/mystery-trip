@@ -51,7 +51,7 @@ class WayFromHereTest {
         val code = server.createTrip(TripCreateRequest("any", 0, RevealMode.PARTIAL)).shareCode
         val alert = object : ReturnAlert {
             override fun watch(trip: TripPublic) = Unit
-            override fun forget() = Unit
+            override fun forget(code: String) = Unit
         }
         return TripViewModel(server, TripDiary(MemoryStore(TripDiary.Page())), alert, 100, code)
     }

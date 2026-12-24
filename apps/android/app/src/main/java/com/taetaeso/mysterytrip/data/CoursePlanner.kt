@@ -6,7 +6,9 @@ import kotlin.random.Random
 /** Carries the wish and the courses made for it from one planning screen to the next. */
 class CoursePlanner(private val api: TripApi) {
 
-    private var wish: TripWish? = null
+    /** What the courses on offer were asked for with. Null until [begin]. */
+    var wish: TripWish? = null
+        private set
 
     /** The courses last received, null until there are any. */
     var offer: GenerateResponse? = null

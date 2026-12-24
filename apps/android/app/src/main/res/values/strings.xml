@@ -81,6 +81,16 @@
     <string name="home_month_before">이전 달</string>
     <string name="home_month_after">다음 달</string>
     <string name="home_month_empty">이달에는 여정이 없어요</string>
+    <string name="home_planned">예정된 여정</string>
+    <string name="home_planned_people">%1$d명</string>
+    <string name="home_planned_leave">%1$s 출발</string>
+    <string name="home_delete">삭제</string>
+    <string name="delete_ask_title">이 여정을 지울까요?</string>
+    <string name="delete_ask_text">이 휴대폰에서 지워요. 되돌릴 수 없어요</string>
+    <string name="home_none_today">오늘 떠나는 여정이 없어요</string>
+    <string name="home_none_planned">아직 예정된 여정이 없어요</string>
+    <string name="home_count">%1$d개</string>
+    <string name="list_swipe_hint">왼쪽으로 밀면 지울 수 있어요</string>
     <string name="home_how">이렇게 떠나요</string>
     <string name="home_how_1">출발 위치와 인원, 예산, 시간만 정해요</string>
     <string name="home_how_2">모자 셋 중 하나를 골라요</string>

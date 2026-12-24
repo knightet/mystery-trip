@@ -56,7 +56,7 @@ fun ReturnScreen(code: String, onBack: () -> Unit, onFinished: () -> Unit, onGon
     if (trip == null) {
         WaitingScreen(model.failure, onRetry = model::load, onGone = onGone)
     } else {
-        WayHome(model, trip, app.diary.course, onBack)
+        WayHome(model, trip, app.diary.course(code), onBack)
     }
 }
 

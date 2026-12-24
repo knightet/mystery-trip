@@ -134,7 +134,7 @@ class TripViewModel(
     val takesPhotos: Boolean get() = api.takesPhotos
 
     /** What the traveller wrote at each place, by order. Kept on the phone only. */
-    val notes: Map<Int, String> get() = diary.notes
+    val notes: Map<Int, String> get() = diary.notes(code)
 
     /** The place is close by, but it is up to the traveller to open it. */
     val nearby: Boolean get() = reached != null && reached == trip?.heading?.seq
@@ -292,7 +292,7 @@ class TripViewModel(
     /** The words stay on this phone. The server only learns that the mission is done. */
     fun write(mission: Mission, text: String) {
         val seq = place?.seq ?: return
-        send(mission, MissionAction.DONE) { diary.note(seq, text) }
+        send(mission, MissionAction.DONE) { diary.note(code, seq, text) }
     }
 
     /** @param read gives the picture as JPEG, or null when it cannot be opened */

@@ -78,6 +78,16 @@
     <string name="home_month_before">Previous month</string>
     <string name="home_month_after">Next month</string>
     <string name="home_month_empty">No journeys this month</string>
+    <string name="home_planned">Planned journeys</string>
+    <string name="home_planned_people">Group of %1$d</string>
+    <string name="home_planned_leave">Leaves %1$s</string>
+    <string name="home_delete">Delete</string>
+    <string name="delete_ask_title">Delete this journey?</string>
+    <string name="delete_ask_text">It is removed from this phone. This cannot be undone</string>
+    <string name="home_none_today">No journey leaves today</string>
+    <string name="home_none_planned">No planned journeys yet</string>
+    <string name="home_count">%1$d</string>
+    <string name="list_swipe_hint">Swipe left to delete</string>
     <string name="home_how">How it works</string>
     <string name="home_how_1">Set only where you start, the people, budget and time</string>
     <string name="home_how_2">Pick one of three hats</string>
