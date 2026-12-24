@@ -3,7 +3,7 @@
 숨김 규칙 (reveal-rules 스킬, 12/20 안건 3 기본안 ②):
 - LOCKED: seq·status만 (이름·좌표·하차 정류장·태그·미션 키 없음)
 - OPEN: 태그·도착 예정 시각·좌표·탈 버스 번호만 (이름·하차 정류장·미션 키 없음)
-- ARRIVED / DONE / SKIPPED: 이름·하차 정류장·카카오 링크·미션까지
+- ARRIVED / DONE / SKIPPED: 이름·하차 정류장·카카오 링크·사진·미션까지
 단계 숨김은 serialize_public_step 한 곳에서만 한다. 요약은 끝났거나 leave_last_place_by가 지난 뒤에만.
 사용자 위치는 반경 안인지만 보고 버린다 (저장·로그 안 함).
 사진은 판정에만 쓰고 버린다 (B9-1, app/services/photo.py).
@@ -96,7 +96,7 @@ def _step_fields(s: StepRecord, lang: str) -> dict:
         return out
     out.update(
         name=shown_name(s.name, s.name_en, lang), lat=s.lat, lng=s.lng, alight_stop=s.alight_stop,
-        kakao_place_url=s.kakao_place_url,
+        kakao_place_url=s.kakao_place_url, photo_url=s.photo_url,
         missions=[{k: m[k] for k in ("mission_id", "type", "prompt", "skippable")} for m in s.missions],
         mission_result=s.mission_result, arrived_at=_iso(s.arrived_at),
     )
@@ -326,7 +326,7 @@ def create_trip(deps: TripDeps, generation_id: str, plan_index: int, reveal_mode
             planned_arrive_at=stay.start_at if stay else None, planned_leave_at=stay.end_at if stay else None,
             tags=tags, missions=missions, name=place.name, category=place.categories[0], lat=place.lat,
             lng=place.lng, alight_stop=place.nearest_stop, kakao_place_url=place.kakao_place_url,
-            opened_at=now if seq == 1 else None, name_en=place.name_en))
+            opened_at=now if seq == 1 else None, name_en=place.name_en, photo_url=place.photo_url))
     trip = TripRecord(
         share_code="", generation_id=str(generation_id), plan_index=plan_index, reveal_mode=reveal_mode,
         trip_date=date.fromisoformat(str(request["trip_date"])), male_count=int(request["male_count"]),

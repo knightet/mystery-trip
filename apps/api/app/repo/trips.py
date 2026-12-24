@@ -14,6 +14,7 @@ from datetime import date, datetime
 from typing import Any, Protocol
 
 from app.repo.place_names import english_name
+from app.repo.place_photos import place_photo
 
 
 class ShareCodeTaken(Exception):
@@ -44,6 +45,7 @@ class StepRecord:
     arrived_at: datetime | None = None
     completed_at: datetime | None = None
     name_en: str | None = None  # data/place_names_en.csv
+    photo_url: str | None = None  # data/place_photos.csv
 
 
 @dataclass
@@ -224,7 +226,8 @@ class PgTripRepo:
             category=r["categories"][0], lat=_f(r["lat"]), lng=_f(r["lng"]), alight_stop=r["nearest_stop"],
             kakao_place_url=r["kakao_place_url"], mission_result=r["mission_result"], stamp=r["stamp"],
             arrive_method=r["arrive_method"], opened_at=r["opened_at"], arrived_at=r["arrived_at"],
-            completed_at=r["completed_at"], name_en=english_name(r["place_region"], r["name"])) for r in rows]
+            completed_at=r["completed_at"], name_en=english_name(r["place_region"], r["name"]),
+            photo_url=place_photo(r["place_region"], r["name"])) for r in rows]
         return TripRecord(
             id=str(t["id"]), share_code=t["share_code"], generation_id=str(t["generation_id"]),
             plan_index=t["plan_index"], reveal_mode=t["reveal_mode"], trip_date=t["trip_date"],

@@ -10,7 +10,8 @@ from tests.test_contracts import openapi, registry  # noqa: F401
 from tests.test_trips import client, repo, start, valid  # noqa: F401
 
 BEFORE = ("LOCKED", "OPEN")
-HIDDEN_BEFORE_ARRIVAL = {"alight_stop", "missions", "mission_result", "arrived_at", "kakao_place_url"}
+HIDDEN_BEFORE_ARRIVAL = {"alight_stop", "missions", "mission_result", "arrived_at", "kakao_place_url",
+                         "photo_url"}
 
 
 def names(steps):

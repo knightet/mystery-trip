@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -153,7 +154,7 @@ internal fun KakaoMapView(
             turned = turn
         }
     }
-    Box(modifier) {
+    Box(modifier.then(EndWithScreen(view))) {
         AndroidView(
             factory = { view },
             Modifier
@@ -181,6 +182,23 @@ internal fun KakaoMapView(
             }
         }
     }
+}
+
+/**
+ * Ends the map when its screen goes away. The SDK does so by itself only when the whole app closes: until then a map
+ * left behind keeps its threads and its memory. It has to happen here, before the view is taken off the window:
+ * ended later, as in onRelease or onDispose, the map no longer gives its memory back.
+ */
+private data class EndWithScreen(val view: MapView) : ModifierNodeElement<EndWithScreenNode>() {
+    override fun create() = EndWithScreenNode(view)
+
+    override fun update(node: EndWithScreenNode) {
+        node.view = view
+    }
+}
+
+private class EndWithScreenNode(var view: MapView) : Modifier.Node() {
+    override fun onDetach() = view.finish()
 }
 
 @Composable
