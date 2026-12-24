@@ -63,8 +63,8 @@ one Partial reveal trip to Muju, made by the live server.
 
 | 4. On the way | 5. Guidance | 6. Arrived |
 |---|---|---|
-| <img src="docs/screenshots/4-on-the-way.png" width="220" alt="Map with a red pin, keyword tags and the way to the second place"> | <img src="docs/screenshots/5-guidance.png" width="220" alt="Map turned towards the way ahead, with the next turn on top"> | <img src="docs/screenshots/6-arrived.png" width="220" alt="The name of the place and an optional photo mission"> |
-| The next place is only a red pin, a few keyword tags and the way there. | Turn-by-turn directions on screen and aloud. The map turns so that the way ahead points up. | The name opens, with missions you can do for a stamp or skip. |
+| <img src="docs/screenshots/4-on-the-way.png" width="220" alt="Map with a red pin, keyword tags and the way to the second place"> | <img src="docs/screenshots/5-guidance.png" width="220" alt="Map turned towards the way ahead, with the next step on top"> | <img src="docs/screenshots/6-arrived.png" width="220" alt="A photo and the name of the place, with optional missions and a stamp"> |
+| The next place is only a red pin, a few keyword tags and the way there. | Turn-by-turn directions on screen and aloud. The map turns so that the way ahead points up. | The name and a photo open, with missions you can do for a stamp or skip. |
 
 | 7. Change the plan | 8. The way home | 9. Trip complete |
 |---|---|---|
@@ -85,6 +85,8 @@ Good to know:
 - **Arriving.** A place opens by itself when you get close, if you turn location on. You can also just tap "I'm here".
 - **Changing your mind.** Once you have reached the first place, you can ask in your own words to swap or drop a place you
   have not visited yet. The server picks the new place from the same pool and checks the rest of the day again.
+- **Planning ahead.** You can have more than one trip. The first screen shows today's, and the later ones are in a list by
+  date. Swipe a trip to the left to delete it from the phone.
 - **Looking back.** Swipe right on the way to the next place to see the places you have already visited. Finished trips
   are kept on the phone, in a calendar on the first screen.
 - **The last ride.** The app keeps an eye on the time and tells you when to head home.
