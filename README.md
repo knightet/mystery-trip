@@ -151,31 +151,29 @@ We put a museum that closes on Mondays into a plan for Monday, 28 December 2026,
 We did this on purpose. In the app, closed places are removed before the AI sees the list.
 
 ```text
-IN        Shin Dong-yeop Literary Museum → Baekje House (lunch) → Baengma River cruise → Gungnamji Pond
-REFUSED   CLOSED: Shin Dong-yeop Literary Museum is closed on Mon 12/28. Use another place.
-REPAIRED  Shin Dong-yeop Literary Museum → Subukjeong Pavilion
-PASSED    Gungnamji Pond → Subukjeong Pavilion → Baengma River cruise → Baekje House (lunch)
+PLAN      Literary Museum → Lunch → River cruise → Gungnamji Pond
+REFUSED   CLOSED: the Literary Museum is closed on Mon 12/28. Use another place.
+REPAIRED  Literary Museum → Subukjeong Pavilion
+PASSED    Gungnamji Pond → Subukjeong Pavilion → River cruise → Lunch
 ```
 
-Names and messages are translated from Korean. The code is in [`validator/engine.py`](apps/api/app/validator/engine.py)
+Names and messages are translated from Korean and shortened. The museum is the Shin Dong-yeop Literary Museum in Buyeo. The code is in [`validator/engine.py`](apps/api/app/validator/engine.py)
 and [`agent/repair.py`](apps/api/app/agent/repair.py).
 
 ### Architecture
 
 ```mermaid
-flowchart LR
-  app[Android app<br/>Kotlin + Kakao Map] -->|/api/v1| api[FastAPI server<br/>apps/api]
-  api --> filter[Candidate filter<br/>code: open that day, verified places only]
-  filter --> gen[Course generator<br/>LLM, apps/api/app/agent]
-  gen <-->|tools: list_candidates,<br/>get_travel, validate_plan| tools[Server tools]
-  tools --> val[Validator<br/>rule code, no LLM]
-  gen --> recheck[Server re-validates<br/>every course]
-  recheck -->|pass| cards[3 course cards]
-  recheck -->|not enough, or out of time| fallback[Validated example courses,<br/>code-only planner]
-  fallback --> cards
-  api --> trips[Trip progress<br/>reveal rules, missions]
-  api --> db[(Supabase Postgres<br/>place pool, hours, closures,<br/>missions, routes, trips)]
-  tools --> transit[Travel time<br/>distance estimate;<br/>TMAP for demo legs]
+flowchart TB
+  app["Android app<br/>Kotlin, Kakao Map"] <--> api["FastAPI server"]
+  api --> filter["1. Code picks regions and<br/>places open that day"]
+  filter --> ai["2. AI puts courses together"]
+  ai --> check{"3. Code checks<br/>six rules"}
+  check -->|"fails: repair, or<br/>try again with reasons"| ai
+  check -->|passes| again["4. Server checks again"]
+  filter -->|"AI is slow or falls short"| backup["Courses built by code<br/>and ready-made examples"]
+  backup --> again
+  again --> hats["Three hats"]
+  api <--> db[("Supabase Postgres<br/>places, timetables, trips")]
 ```
 
 - **Rules are config.** Limits and margins come from [`rules.json`](packages/contracts/config/rules.json), not from
