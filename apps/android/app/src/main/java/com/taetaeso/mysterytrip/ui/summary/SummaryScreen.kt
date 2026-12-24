@@ -41,7 +41,7 @@ import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import java.time.LocalDate
 
-/** Everything revealed at the end. */
+/** Everything revealed at the end. After passing a place by it is simply the course, with no word on what was left out. */
 @Composable
 fun SummaryScreen(code: String, onNext: () -> Unit) {
     val app = mysteryTripApp()
@@ -59,11 +59,13 @@ private fun Memories(summary: TripSummary, ways: Map<Int, StepRoute>, kept: Past
     val colors = SecretTheme.colors
     val english = screenLanguage() == "en"
     val region = catalog.region(summary.region, english)
+    val day = dayText(LocalDate.parse(summary.tripDate))
 
     ScreenFrame(
-        headline = stringResource(if (summary.complete) R.string.summary_headline else R.string.summary_headline_partly),
-        note = stringResource(R.string.summary_visited, dayText(LocalDate.parse(summary.tripDate)), region, summary.visited),
-        top = { PlaceMap(summary.pins, lines = summary.pins.lines(ways)) },
+        headline = if (summary.complete) stringResource(R.string.summary_headline) else stringResource(R.string.summary_course, region),
+        note = if (summary.complete) stringResource(R.string.summary_visited, day, region, summary.visited)
+        else "$day · ${stringResource(R.string.course_stops, summary.steps.size)}",
+        top = { PlaceMap(summary.pins, lines = summary.lines(ways)) },
         buttons = { MainButton(stringResource(R.string.summary_next), onNext, Modifier.weight(1f), icon = R.drawable.ic_home) },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -102,11 +104,7 @@ private fun Memories(summary: TripSummary, ways: Map<Int, StepRoute>, kept: Past
 private fun Place(step: SummaryStep, category: String) {
     val colors = SecretTheme.colors
     val arrivedAt = step.arrivedAt
-    val result = when {
-        arrivedAt == null -> R.string.summary_not_visited
-        step.missionResult == MissionResult.PASSED -> R.string.summary_stamp
-        else -> null
-    }
+    val result = if (step.missionResult == MissionResult.PASSED) R.string.summary_stamp else null
     PlainCard {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             NumberBadge(step.seq)

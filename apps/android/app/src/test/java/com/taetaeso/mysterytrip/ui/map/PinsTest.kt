@@ -147,9 +147,27 @@ class PinsTest {
     }
 
     @Test
-    fun `places passed by are told apart from visited ones`() {
-        val steps = summary.steps.map { it.copy(lat = 36.2, lng = 127.2) }
+    fun `at the end a place passed by looks like the others`() {
+        val steps = summary.steps.mapIndexed { i, it -> it.copy(lat = 36.2, lng = 127.2, arrivedAt = it.arrivedAt.takeIf { i > 0 }) }
         val pins = summary.copy(steps = steps).pins
-        assertEquals(summary.steps.sortedBy { it.seq }.map { it.arrivedAt != null }, pins.map { it.visited })
+        assertEquals(summary.steps.size, pins.size)
+        assertTrue(pins.all { it.visited })
+    }
+
+    @Test
+    fun `at the end the course goes on past a place passed by, without claiming the way`() {
+        val route = ContractJson.decodeFromString<StepRoute>(Contracts.example("step_route"))
+        val step = summary.steps.first()
+        fun end(vararg visited: Boolean) = summary.copy(
+            steps = visited.mapIndexed { i, there ->
+                step.copy(seq = i + 1, lat = 37.0 + i, lng = 127.0, arrivedAt = arrived.arrivedAt.takeIf { there })
+            },
+        )
+        val routes = mapOf(2 to route, 3 to route)
+
+        assertEquals("all visited", 2, end(true, true, true).lines(routes).walked.size)
+        val passed = end(true, false, true).lines(routes)
+        assertTrue("the way to the third began at the first", passed.walked.isEmpty())
+        assertEquals(listOf(Way(37.0, 127.0, 38.0, 127.0), Way(38.0, 127.0, 39.0, 127.0)), passed.order)
     }
 }
