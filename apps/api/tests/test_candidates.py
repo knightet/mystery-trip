@@ -192,7 +192,7 @@ def test_card_regions_are_always_different():
 @pytest.mark.parametrize("start,end,intensity,kept", [
     (10, 20, "NORMAL", False),   # 10:00 + 75분 x 3 = 13:45 < 일몰 17:20 → AI가 넣어도 늘 떨어진다
     (9, 21, "HARD", False),
-    (14, 20, "NORMAL", True),    # 14:00 + 75분 x 3 = 17:45 → 마지막에 넣을 수 있다 (DEMO-D2 시각)
+    (14, 20, "NORMAL", True),    # 14:00 + 75분 x 3 = 17:45 → 마지막에 넣을 수 있다 (EX-DJ-4 시각)
     (14, 20, "RELAXED", True),
     (14, 17, "NORMAL", False),   # 해 진 뒤 머물면 귀가 시각을 넘는다
 ])

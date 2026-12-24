@@ -3,7 +3,7 @@
     .venv\\Scripts\\python -m scripts.ingest.demo_check
     .venv\\Scripts\\python -m scripts.ingest.demo_check --on 2026-12-24 --demo-date 2026-12-23 --all-stops
 
-- 데모 코스는 db/seed/example_courses.json에서 "demo" 키가 있는 코스다 (D1, D2). 안건 9 기본안 '대전 D1만'.
+- 데모 코스는 db/seed/example_courses.json에서 "demo" 키가 있는 코스다 (부여 D1, D2. 12/24 이태희 결정).
 - DB(.env의 DATABASE_URL)를 읽기만 한다. 결과는 표준 출력과 scripts/ingest/out/demo_check.md.
 - 확인일은 장소·운영시간·휴무 행의 checked_at 중 가장 오래된 값이다. 7일 기준은 demo-submission 스킬
   ("확인일 7일 이내")과 docs/sample_strings.md의 재확인 기준이다 (검증 규칙 숫자가 아니라 데이터 점검 기준).

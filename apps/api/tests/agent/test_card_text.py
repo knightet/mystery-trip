@@ -1,6 +1,6 @@
 """카드 글(card_text) 테스트. 가짜 LLM, 네트워크 없음.
 
-대전 D1(DEMO-D1)은 db/seed/example_courses.json의 코스를 장소 풀 sample에서 place_id로 바꿔 쓴다.
+대전 코스(EX-DJ-3)는 db/seed/example_courses.json의 코스를 장소 풀 sample에서 place_id로 바꿔 쓴다.
 """
 
 import json
@@ -36,8 +36,8 @@ def daejeon(sample):
 
 @pytest.fixture
 def d1_plans(daejeon) -> list[PlanDraft]:
-    """DEMO-D1 하나 + 장소가 다른 코스 둘."""
-    d1 = next(e for e in load_seed_examples(daejeon) if e.code == "DEMO-D1")
+    """EX-DJ-3 하나 + 장소가 다른 코스 둘."""
+    d1 = next(e for e in load_seed_examples(daejeon) if e.code == "EX-DJ-3")
     used = {s["place_id"] for s in d1.stops}
     rest = [c for c in daejeon if c.place_id not in used]
     d1_stops = [PlanStop(place_id=s["place_id"], stay_min=s["stay_min"]) for s in d1.stops]
