@@ -415,10 +415,15 @@ def submit_mission(deps: TripDeps, code: str, seq: int, mission_id: str, action:
     else:  # 찾기·기록·구매·체험·게임, 정답 없는 퀴즈: 완료 표시
         result = "PASSED"
 
+    # 사진이 처음 틀리면 단계를 닫지 않는다. 한 번 더 보내거나 다른 미션을 하거나 건너뛸 수 있다.
+    # 앱을 껐다 켜도 이어지게, 이미 틀렸다는 표시는 저장되는 mission_result로 안다.
+    try_again = result == "FAILED" and mission["type"] == "사진" and step.mission_result != "FAILED"
     now = now_kst()
-    step.mission_result, step.stamp, step.completed_at = result, result == "PASSED", now
-    step.status = "SKIPPED" if result == "SKIPPED" else "DONE"
-    nxt = _open_next(trip, step, now)
+    step.mission_result, step.stamp = result, result == "PASSED"
+    nxt = None
+    if not try_again:
+        step.status, step.completed_at = "SKIPPED" if result == "SKIPPED" else "DONE", now
+        nxt = _open_next(trip, step, now)
     deps.trips.update(trip)
     return {"result": result, "stamp": step.stamp, "explanation": explanation,
             "step": serialize_public_step(step, trip.reveal_mode, trip.lang),

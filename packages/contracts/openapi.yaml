@@ -184,6 +184,8 @@ paths:
         JSON 또는 multipart/form-data. multipart는 사진(선택, jpg·png, 5MB 이하)을 붙일 때 쓴다
         (12/20 안건 4 기본안 "넣음", B9-1). 사진은 메모리에서만 판정에 쓰고 바로 버린다.
         판정 실패·시간 초과(rules.json photo_judge_timeout_sec)는 PHOTO_JUDGE_FAILED로 건너뛰기를 안내한다.
+        사진이 처음 틀리면(FAILED) step은 ARRIVED 그대로이고 next_step은 null이라, 한 번 더 보낼 수 있다 (12/24).
+        두 번째도 틀리면 DONE이 되고 다음 단계가 열린다. 퀴즈는 처음 틀려도 DONE이다.
       requestBody:
         required: true
         content:
@@ -1618,7 +1620,7 @@ components:
         step:
           $ref: '#/components/schemas/TripStepRevealed'
         next_step:
-          description: 새로 OPEN된 다음 단계. 마지막이면 null
+          description: 새로 OPEN된 다음 단계. 마지막이거나, 사진이 처음 틀려 한 번 더 보낼 수 있으면(step이 ARRIVED) null
           oneOf:
             - $ref: '#/components/schemas/TripStepOpen'
             - type: 'null'
