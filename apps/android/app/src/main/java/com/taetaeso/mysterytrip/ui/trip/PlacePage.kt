@@ -29,10 +29,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.StepStatus
@@ -57,10 +60,22 @@ import com.taetaeso.mysterytrip.ui.trip.TripViewModel.Work
 fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, onWayHome: () -> Unit) {
     val colors = SecretTheme.colors
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+    val photo = placePhoto(place.photoUrl)
+    // Large enough to enjoy, while the first mission still shows below it.
+    val photoHeight = if (place.photoUrl == null) null else {
+        (LocalConfiguration.current.screenHeightDp * PHOTO_SHARE).dp.coerceAtLeast(HeaderHeight)
+    }
+    val scroll = rememberScrollState()
+    val statusBar = with(LocalDensity.current) { WindowInsets.safeDrawing.getTop(this).toDp() }
     Column(
         Modifier
             .fillMaxSize()
             .background(colors.background)
+            // It stays where it is and the page slides over it, so its lowest part is always under the page.
+            .then(
+                if (photoHeight == null) Modifier
+                else Modifier.photoBehind(photo, statusBar + photoHeight + SheetOverlap) { scroll.value },
+            )
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     ) {
         // Stays when the rest scrolls, so the white icons of the status bar can always be read.
@@ -68,16 +83,15 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
             Modifier
                 .fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.safeDrawing)
-                .background(colors.secret),
+                .then(if (photoHeight == null) Modifier.background(colors.secret) else Modifier),
         )
-        val scroll = rememberScrollState()
         Box(Modifier.weight(1f)) {
             Column(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(scroll),
             ) {
-                NameHeader(place)
+                NameHeader(place, photoHeight, credit = photo != null)
                 Column(
                     Modifier
                         .offset(y = -SheetOverlap)
@@ -148,16 +162,27 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
 }
 
 private val SheetOverlap = 24.dp
+private val HeaderHeight = 170.dp
 
+/** How much of the height of the screen a photo of the place takes, without the status bar. */
+private const val PHOTO_SHARE = 0.4f
+
+/**
+ * @param photoHeight how much of the photo behind the page to leave free. Null without a photo
+ * @param credit whether the photo is there, which has to say who took it
+ */
 @Composable
-private fun NameHeader(place: TripStep.Revealed) {
+private fun NameHeader(place: TripStep.Revealed, photoHeight: Dp?, credit: Boolean) {
     val colors = SecretTheme.colors
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(colors.secret, colors.text)))
+            .then(
+                if (photoHeight == null) Modifier.background(Brush.verticalGradient(listOf(colors.secret, colors.text)))
+                else Modifier,
+            )
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .heightIn(min = 170.dp)
+            .heightIn(min = photoHeight ?: HeaderHeight)
             // A name of two lines must not push the text behind the home button.
             .padding(start = 18.dp, end = 18.dp, top = 52.dp, bottom = 20.dp + SheetOverlap),
         verticalArrangement = Arrangement.Bottom,
@@ -165,5 +190,8 @@ private fun NameHeader(place: TripStep.Revealed) {
         Text(stringResource(R.string.place_revealed, place.seq), style = Lettering.cardTitle, color = colors.onSecret)
         Text(place.name, Modifier.semantics { heading() }, style = Lettering.placeName, color = colors.onSecret)
         Text(place.tags.joinToString("  ") { "#$it" }, style = Lettering.note, color = colors.onSecret)
+        if (credit) {
+            Text(stringResource(R.string.place_photo_by), style = Lettering.chip, color = colors.onSecret)
+        }
     }
 }

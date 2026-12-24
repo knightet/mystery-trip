@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Protocol
 
 from app.repo.place_names import english_name
+from app.repo.place_photos import place_photo
 
 log = logging.getLogger(__name__)
 
@@ -82,6 +83,7 @@ class Place:
     closures: tuple[ClosureRule, ...] = ()
     missions: tuple[MissionRow, ...] = ()
     name_en: str | None = None  # data/place_names_en.csv (영어 여행 화면용)
+    photo_url: str | None = None  # data/place_photos.csv (도착한 뒤에만 보인다)
 
 
 @dataclass(frozen=True)
@@ -189,6 +191,7 @@ def place_from(p: dict, hours=(), closures=(), missions=()) -> Place:
         hours=tuple(hours_from(h) for h in hours), closures=tuple(closure_from(c) for c in closures),
         missions=tuple(mission_from(m) for m in missions),
         name_en=english_name(p["region"], p["name"]),
+        photo_url=place_photo(p["region"], p["name"]),
     )
 
 

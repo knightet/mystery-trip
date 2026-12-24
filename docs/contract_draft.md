@@ -118,6 +118,7 @@
 | lat, lng | number | 키 없음 | 키 없음 (안건 3에서 ②를 고르면 OPEN에 들어감) | 있음 | |
 | alight_stop | string | 키 없음 | 키 없음 (안건 3 결정대로) | 있음 | 하차 정류장 |
 | kakao_place_url | string 또는 null | 키 없음 | 키 없음 | 있음 | |
+| photo_url | string 또는 null | 키 없음 | 키 없음 | 있음 | 장소 사진 주소 (12/23). 공공누리 제1유형, 앱은 "사진: 한국관광공사"를 함께 적는다 |
 | missions | Mission[] | 키 없음 | 키 없음 | 있음 | 미션은 도착 판정을 통과해야 열림 (spec.md 10장) |
 | mission_result | enum 또는 null | 키 없음 | 키 없음 | 있음 | "PASSED" / "FAILED" / "SKIPPED" |
 | arrived_at | string (date-time) | 키 없음 | 키 없음 | 있음 | |
