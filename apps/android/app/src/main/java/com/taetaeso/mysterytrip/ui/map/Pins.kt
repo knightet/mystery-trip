@@ -45,9 +45,9 @@ val TripPublic.pins: List<Pin>
         }
     }
 
+/** The whole course: a place passed by looks like the others. */
 val TripSummary.pins: List<Pin>
-    get() = steps.sortedBy { it.seq }
-        .mapNotNull { pin(it.seq, it.name, it.lat, it.lng, visited = it.arrivedAt != null) }
+    get() = steps.sortedBy { it.seq }.mapNotNull { pin(it.seq, it.name, it.lat, it.lng, visited = true) }
 
 /** Which way to go, and nothing more: the end of it has no name here. */
 data class Way(val fromLat: Double, val fromLng: Double, val toLat: Double, val toLng: Double)

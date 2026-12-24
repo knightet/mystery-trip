@@ -128,6 +128,7 @@ class TripDiaryTest {
             assertEquals(card, latest.course)
             assertEquals(listOf(summary.tripDate, summary.region), listOf(latest.date, latest.region))
             assertEquals(listOf(summary.visited, summary.stamps), listOf(latest.visited, latest.stamps))
+            assertEquals("the whole course, passed by or not", summary.steps.size, latest.stops)
             it.forget("BBBBBBBB") // a memory is not a trip to delete
             assertEquals(2, it.past.size)
         }

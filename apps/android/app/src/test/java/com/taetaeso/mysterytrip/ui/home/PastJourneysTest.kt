@@ -50,4 +50,10 @@ class PastJourneysTest {
         assertEquals(day("2026-12-20"), days.lastIn(YearMonth.of(2026, 12)))
         assertNull(days.lastIn(YearMonth.of(2026, 11)))
     }
+
+    @Test
+    fun `a trip counts the stops of its course, and those visited only where nothing else is known`() {
+        assertEquals(5, trip("A", "2026-12-24").copy(stops = 5).stopCount)
+        assertEquals("kept before stops were", 4, trip("A", "2026-12-24").stopCount)
+    }
 }

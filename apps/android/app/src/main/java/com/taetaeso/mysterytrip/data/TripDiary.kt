@@ -66,7 +66,10 @@ class TripDiary(private val file: DataStore<Page>) {
         val day: LocalDate? get() = date?.let(LocalDate::parse)
     }
 
-    /** @param visited places the traveller really was at */
+    /**
+     * @param visited places the traveller really was at
+     * @param stops places of the course, passed by or not. Null for a trip kept before this was
+     */
     @Serializable
     data class PastTrip(
         val code: String,
@@ -76,6 +79,7 @@ class TripDiary(private val file: DataStore<Page>) {
         val stamps: Int,
         val course: CourseCard?,
         val notes: Map<Int, String>,
+        val stops: Int? = null,
     )
 
     private var page by mutableStateOf(Page())
@@ -152,6 +156,7 @@ class TripDiary(private val file: DataStore<Page>) {
         val trip = find(code) ?: return
         val memory = PastTrip(
             code, summary.tripDate, summary.region, summary.visited, summary.stamps, trip.course, notes(code),
+            stops = summary.steps.size,
         )
         write(Page(trips.filter { it.code != code }, listOf(memory) + past.filter { it.code != code }))
     }
