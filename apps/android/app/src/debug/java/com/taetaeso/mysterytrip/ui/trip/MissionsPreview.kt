@@ -39,7 +39,7 @@ fun EveryMission() {
 
 private object NoAlert : ReturnAlert {
     override fun watch(trip: TripPublic) = Unit
-    override fun forget() = Unit
+    override fun forget(code: String) = Unit
 }
 
 private fun withEveryMission(example: String): String {
