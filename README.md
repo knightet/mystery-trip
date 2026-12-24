@@ -2,20 +2,21 @@
 
 Mystery Trip sends travellers on a day trip without telling them where they are going.
 The app shows only a few keyword tags for the next stop. The place name and an optional mission open once you arrive.
-Every trip goes to one of 16 population-decline areas. You choose where to start and where to end the day, there or in
-12 other cities and counties. Both are in Daejeon unless you change them.
+Every trip goes to one of 25 population-decline areas. You choose where to start and where to end the day, there or in
+26 other cities and counties. Both are in Daejeon unless you change them.
 Every course uses public transport only. No car is needed.
 The places come from a pool the team built from official sources. An AI puts courses together from that pool, and
 rule code checks each course before the user sees it.
 
 **Why (AI for Social Good).** Mystery Trip sends day trippers to smaller towns instead of the usual big cities.
-It only makes courses in 16 population-decline areas designated by the Ministry of the Interior and Safety
+It only makes courses in 25 population-decline areas designated by the Ministry of the Interior and Safety
 ([list in force since 2026-10-20](https://www.mois.go.kr/frt/sub/a06/b06/populationDecline/screen.do)):
 
-- **Chungnam:** Gongju, Buyeo, Nonsan, Geumsan, Boryeong, Yesan
-- **Chungbuk:** Okcheon, Yeongdong, Jecheon
-- **Jeonbuk:** Muju, Gimje, Jeongeup, Namwon
-- **Gyeongbuk and Gyeongnam:** Andong, Miryang, Tongyeong
+- **Chungnam:** Gongju, Buyeo, Nonsan, Geumsan, Boryeong, Yesan, Seocheon
+- **Chungbuk:** Okcheon, Yeongdong, Jecheon, Danyang
+- **Jeonbuk:** Muju, Gimje, Jeongeup, Namwon, Imsil
+- **Jeonnam:** Jangseong, Gokseong, Gurye
+- **Gyeongbuk and Gyeongnam:** Andong, Yeongju, Cheongdo, Miryang, Haman, Tongyeong
 
 A day can also start or end in 26 other cities, from Seoul and Incheon to Busan, Daegu, Gwangju and Yeosu, but no
 course goes there. From an address outside the list, the app names the three nearest places to start from. Daejeon is the transport hub: when no bus or train runs straight
@@ -177,7 +178,7 @@ cd apps/api
 | Method | Path | What |
 |---|---|---|
 | GET | `/health` | Server status |
-| GET | `/regions` | The 42 regions, which of them are only for starting and ending the day, and whether each of the others has enough verified places to build courses |
+| GET | `/regions` | The 51 regions, which of them are only for starting and ending the day, and whether each of the others has enough verified places to build courses |
 | POST | `/courses/generate` | Conditions in, three validated course cards out (60-second limit) |
 | POST | `/trips` | Start a trip from a card; returns an 8-character share code |
 | GET | `/trips/{code}` | Trip state. Locked steps are hidden |

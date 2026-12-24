@@ -61,3 +61,12 @@ name,lat,lng,source,checked_at,note
 군산역,35.999361,126.760296,https://www.openstreetmap.org/node/368636646,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 군산 출발·도착
 천안역,36.810280,127.146840,https://www.openstreetmap.org/node/368636171,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 천안 출발·도착
 충주역,36.975257,127.908068,https://www.openstreetmap.org/node/368636118,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 충주 출발·도착
+단양역,36.973104,128.344040,https://www.openstreetmap.org/node/8984037520,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 단양 출발·도착
+영주역,36.810944,128.625578,https://www.openstreetmap.org/node/910386578,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 영주 출발·도착
+청도역,35.639855,128.746165,https://www.openstreetmap.org/node/10694582694,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 청도 출발·도착
+서천역,36.082195,126.708473,https://www.openstreetmap.org/node/10165830852,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 서천 출발·도착
+장성역,35.300120,126.779682,https://www.openstreetmap.org/node/7839157576,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 장성 출발·도착
+곡성역,35.283456,127.304458,https://www.openstreetmap.org/node/8366725244,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 곡성 출발·도착
+구례구역,35.163478,127.451967,https://www.openstreetmap.org/node/8371236055,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 구례 출발·도착
+임실역,35.633194,127.290207,https://www.openstreetmap.org/node/946636583,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 임실 출발·도착
+함안역,35.249325,128.424658,https://www.openstreetmap.org/node/13676737826,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 함안 출발·도착

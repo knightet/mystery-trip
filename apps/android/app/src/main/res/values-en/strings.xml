@@ -399,6 +399,15 @@
     <string name="terminal_gunsan">Gunsan Station</string>
     <string name="terminal_cheonan">Cheonan Station</string>
     <string name="terminal_chungju">Chungju Station</string>
+    <string name="terminal_danyang">Danyang Station</string>
+    <string name="terminal_yeongju">Yeongju Station</string>
+    <string name="terminal_cheongdo">Cheongdo Station</string>
+    <string name="terminal_seocheon">Seocheon Station</string>
+    <string name="terminal_jangseong">Jangseong Station</string>
+    <string name="terminal_gokseong">Gokseong Station</string>
+    <string name="terminal_gurye">Guryegu Station</string>
+    <string name="terminal_imsil">Imsil Station</string>
+    <string name="terminal_haman">Haman Station</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">Where do you start?</string>

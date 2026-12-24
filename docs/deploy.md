@@ -85,7 +85,7 @@ API 서버(apps/api)를 Render 무료 웹 서비스로 올린다. 설정은 저�
 | `DEMO_REGION` (데모 녹화·리허설) | `부여` (12/24 이태희 결정). 녹화가 끝나면 다시 지운다 | 넣어 두면 누가 써도 부여 코스만 나온다 (12/22에 `대전`을 넣어 두었을 때 평소 생성도 늘 대전만 나왔다) |
 
 - Render에서 바꾸는 법: 서비스 → **Environment** → `DEMO_REGION` 줄 삭제(또는 값 입력) → 저장. 저장하면 다시 배포된다.
-  바꾼 뒤 `GET /api/v1/regions`에서 켜진 지역 수로 확인한다 (`enabled`가 평소 16곳, 데모 녹화 때 `부여` 1곳).
+  바꾼 뒤 `GET /api/v1/regions`에서 켜진 지역 수로 확인한다 (`enabled`가 평소 25곳, 데모 녹화 때 `부여` 1곳).
 - 지역마다 코스 3개가 나오는지 점검 (DB 읽기만, LLM·TMAP 호출 없음): `.venv\Scripts\python scripts\check_regions.py --date 2026-12-23`
 - 데모 코스: `db/seed/example_courses.json`의 `DEMO-D1`(부여, 월요일과 성탄절에도 엶), `DEMO-D2`(검증 장면용, 신동엽문학관 포함).
   장소 값 사본은 `db/seed/demo.sql`, 점검은 `.venv\Scripts\python -m scripts.ingest.demo_check --demo-date 2026-12-26`.

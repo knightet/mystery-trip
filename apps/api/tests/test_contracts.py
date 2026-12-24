@@ -376,7 +376,8 @@ def test_regions_config(registry, openapi):
                      "부산", "대구", "구미", "창원", "진주", "광주", "목포", "순천", "여수", "전주",
                      "익산", "군산", "천안", "충주",
                      "공주", "세종", "부여", "청주", "논산", "금산", "옥천", "영동", "무주",
-                     "김제", "보령", "예산", "정읍", "남원", "밀양", "제천", "안동", "통영"]
+                     "김제", "보령", "예산", "정읍", "남원", "밀양", "제천", "안동", "통영",
+                     "단양", "영주", "청도", "서천", "장성", "곡성", "구례", "임실", "함안"]
     errs = errors_of(component_validator(registry, "RegionsResponse"), {"regions": cfg["regions"]})
     assert not errs, errs
     assert load_json(EXAMPLES_DIR / "regions_response.json")["regions"] == cfg["regions"]
