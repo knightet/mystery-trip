@@ -402,6 +402,15 @@
     <string name="terminal_gunsan">군산역</string>
     <string name="terminal_cheonan">천안역</string>
     <string name="terminal_chungju">충주역</string>
+    <string name="terminal_danyang">단양역</string>
+    <string name="terminal_yeongju">영주역</string>
+    <string name="terminal_cheongdo">청도역</string>
+    <string name="terminal_seocheon">서천역</string>
+    <string name="terminal_jangseong">장성역</string>
+    <string name="terminal_gokseong">곡성역</string>
+    <string name="terminal_gurye">구례구역</string>
+    <string name="terminal_imsil">임실역</string>
+    <string name="terminal_haman">함안역</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">어디서 출발하나요?</string>

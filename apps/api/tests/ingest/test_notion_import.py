@@ -37,7 +37,7 @@ def test_config_has_six_enabled_categories():
     assert load_config_names("categories.json") == CATS
     # 코스를 만들지 않는 대전·세종·청주도 장소와 교통편은 계속 넣는다 (갈아타기, 이미 만든 여행)
     assert {*REGIONS, "논산", "금산", "옥천", "영동", "무주", "김제", "보령", "예산", "정읍", "남원",
-            "밀양", "제천", "안동", "통영"} <= set(load_config_names("regions.json"))
+            "밀양", "제천", "안동", "통영", "단양", "함안"} <= set(load_config_names("regions.json"))
 
 
 def test_verified_without_coords_is_downgraded():

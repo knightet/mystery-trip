@@ -41,6 +41,15 @@
     { "code": "miryang", "name_ko": "밀양", "name_en": "Miryang", "enabled": true },
     { "code": "jecheon", "name_ko": "제천", "name_en": "Jecheon", "enabled": true },
     { "code": "andong", "name_ko": "안동", "name_en": "Andong", "enabled": true },
-    { "code": "tongyeong", "name_ko": "통영", "name_en": "Tongyeong", "enabled": true }
+    { "code": "tongyeong", "name_ko": "통영", "name_en": "Tongyeong", "enabled": true },
+    { "code": "danyang", "name_ko": "단양", "name_en": "Danyang", "enabled": true },
+    { "code": "yeongju", "name_ko": "영주", "name_en": "Yeongju", "enabled": true },
+    { "code": "cheongdo", "name_ko": "청도", "name_en": "Cheongdo", "enabled": true },
+    { "code": "seocheon", "name_ko": "서천", "name_en": "Seocheon", "enabled": true },
+    { "code": "jangseong", "name_ko": "장성", "name_en": "Jangseong", "enabled": true },
+    { "code": "gokseong", "name_ko": "곡성", "name_en": "Gokseong", "enabled": true },
+    { "code": "gurye", "name_ko": "구례", "name_en": "Gurye", "enabled": true },
+    { "code": "imsil", "name_ko": "임실", "name_en": "Imsil", "enabled": true },
+    { "code": "haman", "name_ko": "함안", "name_en": "Haman", "enabled": true }
   ]
 }

@@ -396,7 +396,7 @@ def test_nearest_starts_from_anywhere(trip_client, registry):  # noqa: F811
     assert len(got) == 3 and got[0] == {"region": "정선", "terminal": "민둥산역", "km": 59}
     assert [n["km"] for n in got] == sorted(n["km"] for n in got)
     ulsan = near("울산광역시 남구 삼산동", 35.5384, 129.3114)
-    assert {n["region"] for n in ulsan} == {"밀양", "부산", "창원"}
+    assert {n["region"] for n in ulsan} == {"밀양", "부산", "청도"}
     assert near("경기도 광주시 경안동", 37.4095, 127.2574)[0]["region"] != "광주"
     # 배를 타야 하는 섬에서는 가까운 역을 알려 줘도 쓸 수 없다
     assert near("제주특별자치도 제주시 연동", 33.489, 126.4983) is None
