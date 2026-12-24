@@ -1,5 +1,9 @@
 package com.taetaeso.mysterytrip.ui.trip
 
+import com.taetaeso.mysterytrip.data.TripWish
+import com.taetaeso.mysterytrip.data.model.ContractJson
+import com.taetaeso.mysterytrip.data.model.GenerateResponse
+import java.time.LocalDate
 import com.taetaeso.mysterytrip.alert.ReturnAlert
 import com.taetaeso.mysterytrip.data.Contracts
 import com.taetaeso.mysterytrip.data.FakeTripApi
@@ -85,15 +89,17 @@ class TripViewModelTest {
     private class Alert : ReturnAlert {
         var at: ServerTime? = null
         override fun watch(trip: TripPublic) { at = trip.returnAlertAt }
-        override fun forget() { at = null }
+        override fun forget(code: String) { at = null }
     }
 
     private val server = Server()
     private val alert = Alert()
     private val diary = TripDiary(MemoryStore(TripDiary.Page()))
+    private val card = ContractJson.decodeFromString<GenerateResponse>(Contracts.example("generate_response_partial")).cards.first()
 
     private suspend fun depart(): TripViewModel {
         val code = server.createTrip(TripCreateRequest("any", 0, RevealMode.PARTIAL)).shareCode
+        diary.begin(code, card, TripWish(date = LocalDate.of(2026, 12, 28)), stops = 3)
         return TripViewModel(server, diary, alert, 100, code)
     }
 
@@ -298,13 +304,27 @@ class TripViewModelTest {
         model.arrive()
         model.write(model.mission(), "바람이 좋았다")
         assertNull(server.sent.single().answer)
-        assertEquals(mapOf(1 to "바람이 좋았다"), diary.notes)
+        assertEquals(mapOf(1 to "바람이 좋았다"), diary.notes(model.code))
 
         model.goOn()
         model.arrive()
         model.answer(model.mission(), "1956")
         assertEquals("1956", server.sent.last().answer)
         assertEquals(MissionAction.ANSWER, server.sent.last().action)
+    }
+
+    @Test
+    fun `the lines of one trip do not show up in another`() = runTest {
+        val model = depart()
+        diary.begin("OTHER000", card, TripWish(date = LocalDate.of(2026, 12, 29)), stops = 3)
+        diary.note("OTHER000", 1, "다른 여행")
+
+        model.arrive()
+        assertTrue(model.notes.isEmpty())
+        model.write(model.mission(), "바람이 좋았다")
+
+        assertEquals(mapOf(1 to "바람이 좋았다"), model.notes)
+        assertEquals(mapOf(1 to "다른 여행"), diary.notes("OTHER000"))
     }
 
     @Test
