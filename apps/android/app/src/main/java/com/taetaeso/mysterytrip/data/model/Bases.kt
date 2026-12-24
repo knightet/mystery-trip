@@ -11,7 +11,10 @@ class MapPoint(val lat: Double, val lng: Double)
 @Serializable
 data class BasePlaces(val reason: String? = null, val places: List<BasePlace>)
 
-/** @param region null when no trip can start there yet */
+/**
+ * @param region null when no trip can start there yet
+ * @param nearby only without a region: the nearest places a trip can start from. Null from an older server or on an island
+ */
 @Serializable
 data class BasePlace(
     val name: String,
@@ -19,7 +22,12 @@ data class BasePlace(
     val region: String?,
     val lat: Double,
     val lng: Double,
+    val nearby: List<NearbyStart>? = null,
 )
+
+/** @param km in a straight line. Getting to [terminal] is up to the traveller and not part of the trip */
+@Serializable
+data class NearbyStart(val region: String, val terminal: String, val km: Int)
 
 /**
  * One ride by bus or train between two regions. A trip has none, one, or two of them each way: two when it changes

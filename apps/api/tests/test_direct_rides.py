@@ -131,8 +131,11 @@ def test_generate_from_seoul(client, near):  # noqa: F811
     ("강원특별자치도 원주시 북원로 1860", "원주"), ("경기도 양평군 양평읍 역전길 30", "양평"),
     ("경북 안동시 경동로 1", "안동"), ("경상남도 밀양시 중앙로 62", "밀양"),
     ("경남 통영시 광도면 죽림3로 1", "통영"),
-    ("경기 광주시 경안로 1", None), ("부산 동구 중앙대로 206", None)])
-def test_address_in_gyeonggi_gangwon_and_gyeongsang(address, region):
+    ("부산 동구 중앙대로 206", "부산"), ("대구광역시 동구 동대구로 550", "대구"),
+    ("광주 북구 무등로 235", "광주"), ("전남 여수시 망양로 2", "여수"), ("전라남도 목포시 영산로 98", "목포"),
+    ("전북특별자치도 전주시 덕진구 동부대로 680", "전주"), ("충북 충주시 충원대로 539", "충주"),
+    ("경기 광주시 경안로 1", None), ("경남 창원시 의창구 상남로 381", "창원"), ("울산 남구 삼산로 1", None)])
+def test_address_all_over_the_country(address, region):
     assert region_of(address, config.start_regions()) == region
 
 

@@ -375,6 +375,20 @@
     <string name="terminal_taebaek">태백역</string>
     <string name="terminal_yuseong">유성복합터미널</string>
     <string name="terminal_jecheon_bus">제천시외버스터미널</string>
+    <string name="terminal_busan">부산역</string>
+    <string name="terminal_dongdaegu">동대구역</string>
+    <string name="terminal_gumi">구미역</string>
+    <string name="terminal_changwon">창원중앙역</string>
+    <string name="terminal_jinju">진주역</string>
+    <string name="terminal_gwangju">광주역</string>
+    <string name="terminal_mokpo">목포역</string>
+    <string name="terminal_suncheon">순천역</string>
+    <string name="terminal_yeosu">여수엑스포역</string>
+    <string name="terminal_jeonju">전주역</string>
+    <string name="terminal_iksan">익산역</string>
+    <string name="terminal_gunsan">군산역</string>
+    <string name="terminal_cheonan">천안역</string>
+    <string name="terminal_chungju">충주역</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">어디서 출발하나요?</string>
@@ -389,6 +403,9 @@
     <string name="base_not_found">그곳을 찾지 못했어요. 다른 이름이나 주소로 적어 주세요</string>
     <string name="base_unavailable">지금은 장소를 찾을 수 없어요. 지역만 골라 주세요</string>
     <string name="base_not_yet">아직 여기서는 출발하거나 돌아올 수 없어요</string>
+    <string name="base_nearby">여기서 떠나는 차 시간은 아직 없어요. 가까운 출발지를 골라 주세요</string>
+    <string name="base_nearby_start">%1$s · %2$s까지 직선 %3$dkm</string>
+    <string name="base_nearby_note">거기까지는 따로 가야 하고, 그 시간은 코스에 들어 있지 않아요</string>
     <string name="base_only">%1$s 안에서 골라 주세요</string>
     <string name="base_regions">지역만 고르기</string>
     <string name="base_regions_note">그 지역의 터미널이나 역부터 시간을 계산해요</string>
@@ -398,7 +415,8 @@
     <string name="area_chungnam">대전/충남</string>
     <string name="area_chungbuk">충북</string>
     <string name="area_jeonbuk">전북</string>
-    <string name="area_gyeongsang">경상</string>
+    <string name="area_jeonnam">광주/전남</string>
+    <string name="area_gyeongsang">부산/대구/경상</string>
     <string name="area_other">그 밖의 지역</string>
     <string name="area_empty">아직 준비하고 있어요</string>
     <string name="area_open">펼쳐짐</string>

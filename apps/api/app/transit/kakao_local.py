@@ -24,9 +24,9 @@ from app.transit.kakao_route import LIMIT_CODES, KakaoRouteError, KakaoRouteLimi
 
 BASE = "https://dapi.kakao.com/v2/local"
 SIZE = 15  # 카카오 최대. 다른 지역의 같은 이름이 앞에 와도 고른 지역 결과를 찾게
-CITIES = ("서울", "인천", "대전", "세종")  # 도 이름 없이 주소가 시작하는 곳
+CITIES = ("서울", "인천", "대전", "세종", "부산", "대구", "광주")  # 도 이름 없이 주소가 시작하는 곳
 PROVINCES = ("경기", "강원", "충남", "충청남도", "충북", "충청북도", "전북", "전라북도",
-             "경북", "경상북도", "경남", "경상남도")  # 나머지 지역이 있는 도
+             "전남", "전라남도", "경북", "경상북도", "경남", "경상남도")  # 나머지 지역이 있는 도
 
 
 @dataclass(frozen=True)
@@ -47,7 +47,13 @@ def region_of(address: str, regions: list[str]) -> str | None:
             return city if city in regions else None
     if len(words) < 2 or not words[0].startswith(PROVINCES):
         return None
-    return next((r for r in regions if words[1] in (f"{r}시", f"{r}군")), None)
+    # 경기 광주시는 광주광역시가 아니다
+    return next((r for r in regions if r not in CITIES and words[1] in (f"{r}시", f"{r}군")), None)
+
+
+def by_ship(address: str) -> bool:
+    """배나 비행기를 타야 나올 수 있는 곳. 가까운 역을 알려 줘도 쓸 수 없다."""
+    return address.startswith("제주") or "울릉군" in address
 
 
 def read_hits(docs: list[dict]) -> list[LocalHit]:

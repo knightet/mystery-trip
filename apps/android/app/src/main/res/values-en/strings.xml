@@ -372,6 +372,20 @@
     <string name="terminal_taebaek">Taebaek Station</string>
     <string name="terminal_yuseong">Yuseong Bus Terminal</string>
     <string name="terminal_jecheon_bus">Jecheon Intercity Bus Terminal</string>
+    <string name="terminal_busan">Busan Station</string>
+    <string name="terminal_dongdaegu">Dongdaegu Station</string>
+    <string name="terminal_gumi">Gumi Station</string>
+    <string name="terminal_changwon">Changwonjungang Station</string>
+    <string name="terminal_jinju">Jinju Station</string>
+    <string name="terminal_gwangju">Gwangju Station</string>
+    <string name="terminal_mokpo">Mokpo Station</string>
+    <string name="terminal_suncheon">Suncheon Station</string>
+    <string name="terminal_yeosu">Yeosu Expo Station</string>
+    <string name="terminal_jeonju">Jeonju Station</string>
+    <string name="terminal_iksan">Iksan Station</string>
+    <string name="terminal_gunsan">Gunsan Station</string>
+    <string name="terminal_cheonan">Cheonan Station</string>
+    <string name="terminal_chungju">Chungju Station</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">Where do you start?</string>
@@ -386,6 +400,9 @@
     <string name="base_not_found">Could not find that place. Try another name or address</string>
     <string name="base_unavailable">Places cannot be looked up right now. Choose just a region</string>
     <string name="base_not_yet">Trips cannot start or end here yet</string>
+    <string name="base_nearby">We have no departure times from here yet. Choose a start nearby</string>
+    <string name="base_nearby_start">%1$s · %3$d km straight to %2$s</string>
+    <string name="base_nearby_note">You get there on your own. That time is not part of the trip</string>
     <string name="base_only">Choose a place in %1$s</string>
     <string name="base_regions">Choose just a region</string>
     <string name="base_regions_note">Times count from the terminal or station there</string>
@@ -395,7 +412,8 @@
     <string name="area_chungnam">Daejeon/Chungnam</string>
     <string name="area_chungbuk">Chungbuk</string>
     <string name="area_jeonbuk">Jeonbuk</string>
-    <string name="area_gyeongsang">Gyeongsang</string>
+    <string name="area_jeonnam">Gwangju/Jeonnam</string>
+    <string name="area_gyeongsang">Busan/Daegu/Gyeongsang</string>
     <string name="area_other">Other regions</string>
     <string name="area_empty">Not ready yet</string>
     <string name="area_open">Open</string>

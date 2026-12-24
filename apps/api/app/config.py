@@ -20,6 +20,11 @@ def start_regions() -> list[str]:
     return [r["name_ko"] for r in load("regions.json")["regions"] if r.get("enabled", True)]
 
 
+def start_stations() -> dict[str, str]:
+    """출발·도착 지역 → 대표로 떠나는 역·터미널 (좌표는 data/terminals.csv)."""
+    return load("start_stations.json")["stations"]
+
+
 def enabled_regions() -> list[str]:
     """코스를 만드는 지역 (인구감소지역)."""
     away = {r["name_ko"] for r in load("regions.json")["regions"] if r.get("start_only")}

@@ -123,15 +123,15 @@ def test_common_words_ending_in_yeok_are_not_stations(daejeon):
     b = build_banned(daejeon)
     for word in ("관광지역", "조용한 구역", "새로운영역", "특수 지역", "광역", "번역"):
         assert find_banned(f"{word}에서 쉬어 가요", b) == [], word
-    assert find_banned("목포역", b) == ["목포역"]  # 진짜 역 이름은 그대로 걸린다
+    assert find_banned("강릉역", b) == ["강릉역"]  # 진짜 역 이름은 그대로 걸린다
 
 
 def test_station_names_with_particles_and_ambiguous_endings(daejeon):
     b = build_banned(daejeon)
-    stations = ("목포역에서 출발", "목포역은 붐벼요", "목포역으로", "서전역 근처", "신대역", "충주터미널에서")
+    stations = ("강릉역에서 출발", "강릉역은 붐벼요", "강릉역으로", "서전역 근처", "신대역", "충주터미널에서")
     for text in stations:
         assert find_banned(text, b), text
-    for text in ("역사 이야기", "역할 놀이", "목포역사 박물관 같은 곳"):  # 낱말 일부는 건너뛴다
+    for text in ("역사 이야기", "역할 놀이", "강릉역사 박물관 같은 곳"):  # 낱말 일부는 건너뛴다
         assert find_banned(text, b) == [], text
 
 
