@@ -416,7 +416,7 @@ Mission: {mission_id (uuid), type ("사진"/"찾기"/"퀴즈"/"구매·체험"/"
 ```
 
 - "SKIP"이면 result "SKIPPED", stamp false (건너뛰어도 다음 태그는 열림).
-- B9-1 (조건부): 같은 경로에 multipart로 mission_id·action·photo를 보내면 서버가 사진 판정 함수(소영 님 agent)를 부르고 결과만 남긴다. 응답 모양은 같다. 판정 실패·시간 초과는 Error(PHOTO_JUDGE_FAILED)로 "건너뛰기"를 안내한다.
+- B9-1 (조건부): 같은 경로에 multipart로 mission_id·action·photo를 보내면 서버가 사진 판정 함수(소영 님 agent)를 부르고 결과만 남긴다. 응답 모양은 같다. 판정 실패·시간 초과는 Error(PHOTO_JUDGE_FAILED)로 "건너뛰기"를 안내한다. 사진이 처음 틀리면(FAILED) 단계가 ARRIVED로 남아 한 번 더 보낼 수 있고, 두 번째도 틀리면 DONE이 된다 (12/24).
 - 소제동 미션 재료는 정답이 "42호 관사 (확인 필요)"라 퀴즈로 쓰지 않는다 (A6 규칙). 그래서 예시는 성심당 사진 미션으로 했다.
 
 ### 3-7. 오류

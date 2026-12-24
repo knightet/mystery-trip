@@ -53,18 +53,47 @@ def send(client, base, mid, data=PNG, name="p.png", ctype="image/png", action="D
 @pytest.mark.parametrize("answer,result", [(True, "PASSED"), ({"passed": False}, "FAILED")])
 def test_photo_pass_and_fail(client, registry, answer, result):  # noqa: F811
     judge = client.trips.photo_judge = FakeJudge(answer)
+    passed = result == "PASSED"
     code, base, mid = at_photo_step(client)
     r = send(client, base, mid, data=JPG, name="a.jpg", ctype="image/jpeg")
     assert r.status_code == 200, r.text
     valid(registry, "MissionResponse", r.json())
     m = r.json()
-    assert (m["result"], m["stamp"], m["step"]["status"]) == (result, result == "PASSED", "DONE")
-    assert m["next_step"]["status"] == "OPEN"
+    # 처음 틀리면 단계가 닫히지 않는다 (한 번 더 보낼 수 있다)
+    assert (m["result"], m["stamp"], m["step"]["status"]) == (result, passed, "DONE" if passed else "ARRIVED")
+    assert m["next_step"]["status"] == "OPEN" if passed else m["next_step"] is None
     # 판정 함수에는 사진·형식(파일 내용으로 판단)·판정 질문만 간다
     assert judge.calls == [(len(JPG), "image/jpeg", "대표 빵 인증샷", "ko")]
     # 저장된 여행에 사진이 없다 (결과만)
     saved = client.trips.trips.load(code).step(2)
     assert saved.mission_result == result and "\\u00ff" not in json.dumps(saved.missions)
+
+
+@pytest.mark.parametrize("second,result", [(True, "PASSED"), (False, "FAILED")])
+def test_wrong_photo_gets_one_more_try(client, registry, second, result):  # noqa: F811
+    """처음 틀리면 한 번 더. 두 번째는 맞든 틀리든 단계가 끝나고 다음이 열린다."""
+    client.trips.photo_judge = FakeJudge(False)
+    code, base, mid = at_photo_step(client)
+    assert send(client, base, mid).json()["result"] == "FAILED"
+    trip = client.get(base).json()  # 앱을 껐다 켠 것과 같다
+    valid(registry, "TripPublic", trip)
+    assert (trip["current_seq"], trip["steps"][1]["status"], trip["steps"][1]["mission_result"]) \
+        == (2, "ARRIVED", "FAILED")
+    assert client.trips.trips.load(code).step(2).completed_at is None
+
+    client.trips.photo_judge = FakeJudge(second)
+    m = send(client, base, mid).json()
+    assert (m["result"], m["stamp"], m["step"]["status"]) == (result, second, "DONE")
+    assert m["next_step"]["seq"] == 3
+    assert send(client, base, mid).json()["code"] == "STEP_ALREADY_DONE"
+
+
+def test_wrong_photo_then_skip(client):  # noqa: F811
+    client.trips.photo_judge = FakeJudge(False)
+    _, base, mid = at_photo_step(client)
+    send(client, base, mid)
+    m = send(client, base, mid, data=None, action="SKIP").json()
+    assert (m["result"], m["step"]["status"], m["next_step"]["seq"]) == ("SKIPPED", "SKIPPED", 3)
 
 
 def test_photo_judge_timeout_then_skip(client, monkeypatch):  # noqa: F811
