@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.ShufflingHats
+import com.taetaeso.mysterytrip.ui.courses.WaitingTips
 import com.taetaeso.mysterytrip.ui.generating.GeneratingViewModel.Stage
 import com.taetaeso.mysterytrip.ui.generating.GeneratingViewModel.State
 import com.taetaeso.mysterytrip.ui.parts.FailureNumber
@@ -77,5 +78,6 @@ fun GeneratingScreen(onDone: () -> Unit, onGiveUp: () -> Unit) {
             style = Lettering.cardTitle,
             textAlign = TextAlign.Center,
         )
+        WaitingTips(Modifier.padding(top = 12.dp))
     }
 }

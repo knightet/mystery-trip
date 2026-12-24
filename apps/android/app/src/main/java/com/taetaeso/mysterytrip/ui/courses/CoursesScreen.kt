@@ -75,6 +75,7 @@ private fun HatChoice(model: CoursesViewModel, offer: GenerateResponse, catalog:
 
         if (redrawing) {
             ShufflingHats()
+            WaitingTips(Modifier.padding(top = 12.dp))
         } else {
             val faces = offer.cards.mapIndexed { index, card ->
                 hatFace(hatLetter(index), catalog.region(card.region, english = lang == "en"), index in model.seen)
