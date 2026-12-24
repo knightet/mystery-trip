@@ -52,6 +52,7 @@ import com.taetaeso.mysterytrip.ui.parts.ToTopButton
 import com.taetaeso.mysterytrip.ui.parts.emphasized
 import com.taetaeso.mysterytrip.ui.parts.isPast
 import com.taetaeso.mysterytrip.ui.theme.Lettering
+import com.taetaeso.mysterytrip.ui.theme.PhotoShade
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import com.taetaeso.mysterytrip.ui.trip.TripViewModel.Work
 
@@ -74,7 +75,7 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
             // It stays where it is and the page slides over it, so its lowest part is always under the page.
             .then(
                 if (photoHeight == null) Modifier
-                else Modifier.photoBehind(photo, statusBar + photoHeight + SheetOverlap) { scroll.value },
+                else Modifier.photoBehind(photo, statusBar + photoHeight + SheetOverlap),
             )
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     ) {
@@ -187,11 +188,16 @@ private fun NameHeader(place: TripStep.Revealed, photoHeight: Dp?, credit: Boole
             .padding(start = 18.dp, end = 18.dp, top = 52.dp, bottom = 20.dp + SheetOverlap),
         verticalArrangement = Arrangement.Bottom,
     ) {
-        Text(stringResource(R.string.place_revealed, place.seq), style = Lettering.cardTitle, color = colors.onSecret)
-        Text(place.name, Modifier.semantics { heading() }, style = Lettering.placeName, color = colors.onSecret)
-        Text(place.tags.joinToString("  ") { "#$it" }, style = Lettering.note, color = colors.onSecret)
-        if (credit) {
-            Text(stringResource(R.string.place_photo_by), style = Lettering.chip, color = colors.onSecret)
+        Column(
+            if (credit) Modifier.background(PhotoShade, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp)
+            else Modifier,
+        ) {
+            Text(stringResource(R.string.place_revealed, place.seq), style = Lettering.cardTitle, color = colors.onSecret)
+            Text(place.name, Modifier.semantics { heading() }, style = Lettering.placeName, color = colors.onSecret)
+            Text(place.tags.joinToString("  ") { "#$it" }, style = Lettering.note, color = colors.onSecret)
+            if (credit) {
+                Text(stringResource(R.string.place_photo_by), style = Lettering.chip, color = colors.onSecret)
+            }
         }
     }
 }
