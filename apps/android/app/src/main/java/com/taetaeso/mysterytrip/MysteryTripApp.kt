@@ -1,8 +1,10 @@
 package com.taetaeso.mysterytrip
 
 import android.app.Application
+import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import com.kakao.vectormap.KakaoMapSdk
 import com.taetaeso.mysterytrip.alert.ReturnAlarm
@@ -11,6 +13,7 @@ import com.taetaeso.mysterytrip.data.BaseMemory
 import com.taetaeso.mysterytrip.data.Catalog
 import com.taetaeso.mysterytrip.data.CoursePlanner
 import com.taetaeso.mysterytrip.data.FakeTripApi
+import com.taetaeso.mysterytrip.data.PlacePhotos
 import com.taetaeso.mysterytrip.data.RealTripApi
 import com.taetaeso.mysterytrip.data.TripApi
 import com.taetaeso.mysterytrip.data.TripDiary
@@ -35,6 +38,8 @@ class MysteryTripApp : Application() {
     val ways = WayMemory()
 
     val bases = BaseMemory()
+
+    val placePhotos = PlacePhotos { bytes -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
 
     val clock: Clock = Clock.systemUTC()
 

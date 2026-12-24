@@ -133,6 +133,8 @@ sealed interface TripStep {
         val missions: List<Mission>,
         @SerialName("mission_result") val missionResult: MissionResult?,
         @SerialName("arrived_at") val arrivedAt: ServerTime?,
+        /** A photo of the place by the Korea Tourism Organization, which has to be named with it. Often there is none. */
+        @SerialName("photo_url") val photoUrl: String? = null,
     ) : TripStep
 }
 
