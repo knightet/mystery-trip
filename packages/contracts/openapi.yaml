@@ -703,6 +703,10 @@ components:
           $ref: '#/components/schemas/MapPoint'
         end_point:
           $ref: '#/components/schemas/MapPoint'
+        redraw_of:
+          type: string
+          format: uuid
+          description: 다시 뽑기 (12/24). 바로 앞 결과의 generation_id를 보내면 이미 보여 준 지역과 장소를 뒤로 미룬다. 모르는 번호면 처음 뽑는 것과 같다
       anyOf:
         - properties:
             male_count:

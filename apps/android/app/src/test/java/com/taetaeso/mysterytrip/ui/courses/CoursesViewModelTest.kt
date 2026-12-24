@@ -106,6 +106,15 @@ class CoursesViewModelTest {
     }
 
     @Test
+    fun `a redraw says which courses were just shown`() = runTest {
+        val model = arrive()
+        val first = model.offer!!.generationId
+        model.redraw("ko")
+
+        assertEquals(listOf(null, first), server.asked.map { it.redrawOf })
+    }
+
+    @Test
     fun `a redraw that fails keeps the courses and is not counted`() = runTest {
         val model = arrive()
         val before = model.offer

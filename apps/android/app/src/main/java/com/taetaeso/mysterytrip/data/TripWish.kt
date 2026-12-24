@@ -33,7 +33,7 @@ data class TripWish(
         else -> null
     }
 
-    fun toRequest(lang: String, seed: Int?) = GenerateRequest(
+    fun toRequest(lang: String, seed: Int?, redrawOf: String? = null) = GenerateRequest(
         maleCount = men,
         femaleCount = women,
         budgetPerPerson = budget,
@@ -48,6 +48,7 @@ data class TripWish(
         endRegion = (end ?: start).region,
         startPoint = start.spot,
         endPoint = (end ?: start).spot,
+        redrawOf = redrawOf,
     )
 
     companion object {
