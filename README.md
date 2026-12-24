@@ -17,8 +17,8 @@ It only makes courses in 16 population-decline areas designated by the Ministry 
 - **Jeonbuk:** Muju, Gimje, Jeongeup, Namwon
 - **Gyeongbuk and Gyeongnam:** Andong, Miryang, Tongyeong
 
-A day can also start or end in Daejeon, Sejong, Cheongju, Seoul, Incheon, Suwon, Pyeongtaek, Yangpyeong, Wonju,
-Yeongwol, Jeongseon or Taebaek, but no course goes there. Daejeon is the transport hub: when no bus or train runs straight
+A day can also start or end in 26 other cities, from Seoul and Incheon to Busan, Daegu, Gwangju and Yeosu, but no
+course goes there. From an address outside the list, the app names the three nearest places to start from. Daejeon is the transport hub: when no bus or train runs straight
 between two regions, the trip changes there. Before it builds a course, the server checks which regions can be visited and left again that day.
 Hiding the destination lets the app suggest towns that travellers
 might not pick on their own. Every course is built for buses and trains, so people without a car can join too.
@@ -177,7 +177,7 @@ cd apps/api
 | Method | Path | What |
 |---|---|---|
 | GET | `/health` | Server status |
-| GET | `/regions` | The 28 regions, which of them are only for starting and ending the day, and whether each of the others has enough verified places to build courses |
+| GET | `/regions` | The 42 regions, which of them are only for starting and ending the day, and whether each of the others has enough verified places to build courses |
 | POST | `/courses/generate` | Conditions in, three validated course cards out (60-second limit) |
 | POST | `/trips` | Start a trip from a card; returns an 8-character share code |
 | GET | `/trips/{code}` | Trip state. Locked steps are hidden |

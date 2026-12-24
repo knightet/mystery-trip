@@ -40,6 +40,7 @@ import com.taetaeso.mysterytrip.data.attempt
 import com.taetaeso.mysterytrip.data.model.BasePlace
 import com.taetaeso.mysterytrip.data.model.BasePlaces
 import com.taetaeso.mysterytrip.data.model.DepartureRouteRequest
+import com.taetaeso.mysterytrip.data.model.NearbyStart
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.FailureText
@@ -48,6 +49,7 @@ import com.taetaeso.mysterytrip.ui.parts.Note
 import com.taetaeso.mysterytrip.ui.parts.PicturedText
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
+import com.taetaeso.mysterytrip.ui.parts.terminal
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import com.taetaeso.mysterytrip.ui.trip.rememberLocate
@@ -171,9 +173,11 @@ fun BasePicker(title: String, only: String? = null, same: (() -> Unit)? = null, 
                         problem = when {
                             usable(place) -> null
                             only != null -> stringResource(R.string.base_only, app.catalog.region(only, english))
+                            !place.nearby.isNullOrEmpty() -> stringResource(R.string.base_nearby)
                             else -> stringResource(R.string.base_not_yet)
                         },
                     ) { Base.at(place)?.let(pick) }
+                    if (only == null) Nearby(place.nearby.orEmpty()) { pick(Base(it.region)) }
                 }
                 if (only == null && finder.found == null) {
                     Text(stringResource(R.string.base_regions), style = Lettering.cardTitle)
@@ -214,6 +218,19 @@ private fun Found(place: BasePlace, region: String?, problem: String?, onClick: 
             if (region != null && problem == null) FactChip(region)
         }
     }
+}
+
+/** Where to start instead of a place no trip can start from. Only the region is taken: the times count from its station. */
+@Composable
+private fun Nearby(starts: List<NearbyStart>, onPick: (NearbyStart) -> Unit) {
+    if (starts.isEmpty()) return
+    val catalog = mysteryTripApp().catalog
+    val english = screenLanguage() == "en"
+    starts.forEach {
+        val name = stringResource(R.string.base_nearby_start, catalog.region(it.region, english), terminal(it.terminal), it.km)
+        SideButton(name, { onPick(it) }, Modifier.fillMaxWidth())
+    }
+    Text(stringResource(R.string.base_nearby_note), style = Lettering.note, color = SecretTheme.colors.textSoft)
 }
 
 private fun BasePlaces?.reasonText(): Int =

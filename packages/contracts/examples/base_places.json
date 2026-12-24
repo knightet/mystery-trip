@@ -16,10 +16,15 @@
     },
     {
       "name": "충남대학교 어느 연구소",
-      "address": "서울 중구 세종대로 110",
+      "address": "강원특별자치도 강릉시 죽헌길 7",
       "region": null,
-      "lat": 37.5663,
-      "lng": 126.9779
+      "lat": 37.7715,
+      "lng": 128.8678,
+      "nearby": [
+        { "region": "정선", "terminal": "민둥산역", "km": 59 },
+        { "region": "태백", "terminal": "태백역", "km": 67 },
+        { "region": "영월", "terminal": "영월역", "km": 74 }
+      ]
     }
   ]
 }

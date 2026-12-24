@@ -42,10 +42,11 @@ internal enum class Area(@param:StringRes val label: Int, vararg val regions: St
     SEOUL(R.string.area_seoul, "서울"),
     GYEONGGI(R.string.area_gyeonggi, "인천", "수원", "평택", "양평"),
     GANGWON(R.string.area_gangwon, "원주", "영월", "정선", "태백"),
-    CHUNGNAM(R.string.area_chungnam, "대전", "세종", "공주", "부여", "논산", "금산", "보령", "예산"),
-    CHUNGBUK(R.string.area_chungbuk, "청주", "옥천", "영동", "제천"),
-    JEONBUK(R.string.area_jeonbuk, "무주", "김제", "정읍", "남원"),
-    GYEONGSANG(R.string.area_gyeongsang, "안동", "밀양", "통영"),
+    CHUNGNAM(R.string.area_chungnam, "대전", "세종", "공주", "부여", "논산", "금산", "보령", "예산", "천안"),
+    CHUNGBUK(R.string.area_chungbuk, "청주", "옥천", "영동", "제천", "충주"),
+    JEONBUK(R.string.area_jeonbuk, "전주", "익산", "군산", "무주", "김제", "정읍", "남원"),
+    JEONNAM(R.string.area_jeonnam, "광주", "목포", "순천", "여수"),
+    GYEONGSANG(R.string.area_gyeongsang, "부산", "대구", "구미", "안동", "밀양", "창원", "진주", "통영"),
     OTHER(R.string.area_other),
 }
 

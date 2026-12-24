@@ -47,3 +47,17 @@ name,lat,lng,source,checked_at,note
 태백역,37.175912,128.983997,https://www.openstreetmap.org/node/13676737827,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 태백 출발·도착
 유성복합터미널,36.355506,127.329332,https://www.openstreetmap.org/way/593979307,2026-12-24,팀 직접 입력: OpenStreetMap 터미널 건물 좌표를 씀 (© OpenStreetMap contributors ODbL). 대전 ↔ 인천 시외버스
 제천시외버스터미널,37.142210,128.211033,https://www.openstreetmap.org/way/472037577,2026-12-24,팀 직접 입력: OpenStreetMap 터미널 건물 좌표를 씀 (© OpenStreetMap contributors ODbL). 제천 ↔ 인천 시외버스
+부산역,35.115553,129.042587,https://www.openstreetmap.org/node/8693385785,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 부산 출발·도착
+동대구역,35.879185,128.628306,https://www.openstreetmap.org/node/7959053328,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 대구 출발·도착
+구미역,36.128182,128.331231,https://www.openstreetmap.org/node/9787544152,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 구미 출발·도착
+창원중앙역,35.242572,128.701605,https://www.openstreetmap.org/node/10566861524,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 창원 출발·도착
+진주역,35.150120,128.118349,https://www.openstreetmap.org/node/4691568063,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 진주 출발·도착
+광주역,35.165321,126.909319,https://www.openstreetmap.org/node/7769360347,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 광주 출발·도착
+목포역,34.792134,126.387645,https://www.openstreetmap.org/node/7839157592,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 목포 출발·도착
+순천역,34.945811,127.504060,https://www.openstreetmap.org/node/8371236087,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 순천 출발·도착
+여수엑스포역,34.755514,127.749239,https://www.openstreetmap.org/node/8142633924,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 여수 출발·도착
+전주역,35.850054,127.162365,https://www.openstreetmap.org/node/368636231,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 전주 출발·도착
+익산역,35.941256,126.945913,https://www.openstreetmap.org/node/7839145082,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 익산 출발·도착
+군산역,35.999361,126.760296,https://www.openstreetmap.org/node/368636646,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 군산 출발·도착
+천안역,36.810280,127.146840,https://www.openstreetmap.org/node/368636171,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 천안 출발·도착
+충주역,36.975257,127.908068,https://www.openstreetmap.org/node/368636118,2026-12-24,팀 직접 입력: OpenStreetMap 역 좌표를 씀 (© OpenStreetMap contributors ODbL). 충주 출발·도착

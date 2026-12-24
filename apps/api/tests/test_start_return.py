@@ -7,6 +7,7 @@ from datetime import datetime, time, timedelta
 import pytest
 from agent_io import GenerateRequest
 
+from app import config
 from app.clock import KST
 from app.repo import FakePlaceRepo
 from app.repo.places import Departure, TransitRoute
@@ -330,15 +331,15 @@ def test_nowhere_to_go_is_no_course(client, wide, monkeypatch):  # noqa: F811
 
 def test_unknown_region_is_refused(client, wide):  # noqa: F811
     for key in ("start_region", "end_region"):
-        r = ask(client, wide, {**body(), key: "부산"})
+        r = ask(client, wide, {**body(), key: "울산"})
         assert r.status_code == 422 and r.json()["code"] == "VALIDATION_ERROR"
 
 
 # ---------------------------------------------------------------- 출발·도착 위치 찾기
 GONGJU_CNU = {"place_name": "공주대학교", "address_name": "충남 공주시 신관동 1", "road_address_name": "",
               "x": "127.14", "y": "36.47"}
-BUSAN = {"place_name": "부산 어딘가", "address_name": "부산 중구 1", "road_address_name": "", "x": "126.9",
-         "y": "37.5"}
+GANGNEUNG = {"place_name": "강릉 어딘가", "address_name": "강원특별자치도 강릉시 1", "road_address_name": "",
+             "x": "128.8961", "y": "37.7645"}
 
 
 class Places(FakeKakao):
@@ -371,15 +372,43 @@ def places(c, req, registry):  # noqa: F811
 
 
 def test_places_to_start_from(trip_client, registry, caplog):  # noqa: F811
-    trip_client.trips.route, fake = service(Places([BUSAN, CNU, GONGJU_CNU]))
+    trip_client.trips.route, fake = service(Places([GANGNEUNG, CNU, GONGJU_CNU]))
     with caplog.at_level(logging.INFO):
         got = places(trip_client, {"query": "대학교"}, registry)["places"]
     assert [(p["name"], p["region"]) for p in got] == [
-        ("충남대학교 대덕캠퍼스", "대전"), ("공주대학교", "공주"), ("부산 어딘가", None)]
+        ("충남대학교 대덕캠퍼스", "대전"), ("공주대학교", "공주"), ("강릉 어딘가", None)]
+    assert [set(p) >= {"nearby"} for p in got] == [False, False, True]  # 고를 수 없는 곳에만 가까운 출발지
     assert "대학교" not in caplog.text and "36.47" not in caplog.text
     trip_client.trips.route, fake = service(Places([], [{**GONGJU_CNU, "place_name": None}]))
     got = places(trip_client, {"query": "신관동 1"}, registry)["places"]  # 주소로 찾기
     assert got[0]["name"] == "충남 공주시 신관동 1" and fake.names() == ["keyword.json", "address.json"]
+
+
+def test_nearest_starts_from_anywhere(trip_client, registry):  # noqa: F811
+    """목록에 없는 곳에서도 어디서 떠나면 되는지 가까운 순서로 알려 준다 (12/24)."""
+    def near(area, lat, lng):
+        trip_client.trips.route, _ = service(Places(area=area))
+        place = places(trip_client, {"lat": lat, "lng": lng}, registry)["places"][0]
+        assert place["region"] is None
+        return place.get("nearby")
+
+    got = near("강원특별자치도 강릉시 교동", 37.7645, 128.8961)
+    assert len(got) == 3 and got[0] == {"region": "정선", "terminal": "민둥산역", "km": 59}
+    assert [n["km"] for n in got] == sorted(n["km"] for n in got)
+    ulsan = near("울산광역시 남구 삼산동", 35.5384, 129.3114)
+    assert {n["region"] for n in ulsan} == {"밀양", "부산", "창원"}
+    assert near("경기도 광주시 경안동", 37.4095, 127.2574)[0]["region"] != "광주"
+    # 배를 타야 하는 섬에서는 가까운 역을 알려 줘도 쓸 수 없다
+    assert near("제주특별자치도 제주시 연동", 33.489, 126.4983) is None
+    assert near("경상북도 울릉군 울릉읍", 37.4844, 130.9057) is None
+
+
+def test_every_start_has_a_station_on_the_map():
+    from app.transit.loader import load_terminal_points
+
+    stations = config.start_stations()
+    assert list(stations) and set(stations) == set(config.start_regions())
+    assert {f"terminal:{t}" for t in stations.values()} <= set(load_terminal_points())
 
 
 def test_place_from_the_phone(trip_client, registry):  # noqa: F811
@@ -411,7 +440,7 @@ def test_way_home_from_the_last_place(trip_client, registry):  # noqa: F811
     r = trip_client.post(url, json={"query": "충남대"}).json()
     assert r["available"] and r["dest_name"] == "충남대학교 대덕캠퍼스"
     assert trip_client.post(url, json={"lat": 37.5, "lng": 126.9}).json()["reason"] == "TOO_FAR"
-    trip_client.trips.route, _ = service(FakeKakao(docs=[BUSAN]))
+    trip_client.trips.route, _ = service(FakeKakao(docs=[GANGNEUNG]))
     assert trip_client.post(url, json={"query": "부산"}).json()["reason"] == "PLACE_NOT_FOUND"
 
 

@@ -142,7 +142,7 @@ def test_repo_terminal_file_has_official_points():
     direct = json.loads((REPO_ROOT / "db" / "seed" / "direct_routes.json").read_text(encoding="utf-8"))
     assert {f"terminal:{r[k]}" for r in direct for k in ("from_terminal", "to_terminal")} <= set(pts)
     for lat, lng in pts.values():
-        assert 34.8 < lat < 37.6 and 126 < lng < 129  # 통영~서울, [위도, 경도]
+        assert 34.7 < lat < 37.6 and 126 < lng < 129.1  # 여수~서울, 목포~부산, [위도, 경도]
     with TERMINALS_CSV.open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             assert row["source"].startswith("https://") and row["checked_at"], row["name"]
