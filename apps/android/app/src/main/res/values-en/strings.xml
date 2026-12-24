@@ -228,6 +228,7 @@
     <string name="trip_skip_title">Skip this stop?</string>
     <string name="trip_skip_text">The tags of the next stop open right away. You cannot come back to this one</string>
     <string name="place_revealed">Revealed: stop %1$d</string>
+    <string name="place_photo_by">Photo: Korea Tourism Organization</string>
     <string name="place_alight_stop">Get off at %1$s</string>
     <string name="place_next">Next stop</string>
     <string name="place_finish">To the end of the trip</string>
