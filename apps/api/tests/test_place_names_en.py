@@ -5,8 +5,8 @@ import json
 import pytest
 
 from app.repo.place_names import english_name, english_parts, load_names, shown_name
-from app.services.cards import safe_title
-from app.services.step_content import _leaks, template_tags
+from app.services.cards import HANGUL, safe_title
+from app.services.step_content import _leaks, build_step_content, template_missions, template_tags
 from tests.test_generate import body
 from tests.test_trips import client, repo  # noqa: F401
 
@@ -77,10 +77,25 @@ def test_english_name_does_not_leak_through_title_or_tag(repo):  # noqa: F811
 def test_korean_title_becomes_english_in_an_english_trip():
     """예시 코스와 규칙 코드가 짠 코스의 제목은 한국어라, 영어 여행에서는 영어 제목으로 바꾼다."""
     for mode in ("FULL", "PARTIAL", "RANDOM"):
-        assert safe_title("무주 자연·풍경 산책", "무주", 1, [], mode, "en") == "Muju Mystery Course 2"
+        assert safe_title("무주 자연·풍경 산책", "무주", 1, [], mode, "en") == "Muju Nature & Scenery Day"
+        assert safe_title("인삼의 고장 한 바퀴", "금산", 0, [], mode, "en") == "Geumsan Mystery Course 1"
+        assert safe_title("금산 인삼의 고장 한 바퀴", "금산", 0, [], mode, "en") == "Geumsan Mystery Course 1"
         assert safe_title("무주 자연·풍경 산책", "무주", 1, [], mode) == "무주 자연·풍경 산책"
 
 
 def test_template_tags_are_english_in_an_english_trip(repo):  # noqa: F811
     bakery = next(p for p in repo.places("대전") if p.name == "성심당 본점")
     assert template_tags(bakery, "en") == ["Food & Cafe"]
+
+
+def test_ready_missions_are_english_in_an_english_trip(repo):  # noqa: F811
+    """AI가 늦어 준비된 미션을 써도 영어 화면에 한국어가 나오지 않고, 서로 겹치지도 않는다."""
+    places = repo.places("대전")
+    missions = [m for _, ms in build_step_content(places, 2, "en") for m in ms]
+    assert len(missions) == len(places) and not any(HANGUL.search(m["prompt"]) for m in missions)
+    notes = [m["prompt"] for m in missions if m["type"] == "기록"]
+    assert len(notes) > 1 and len(set(notes)) == len(notes)
+    bakery = next(p for p in places if p.name == "성심당 본점")
+    [photo] = template_missions(bakery, 2, "en")
+    assert photo["type"] == "사진" and not HANGUL.search(photo["photo_question"])
+    assert HANGUL.search(template_missions(bakery, 2)[0]["prompt"])
