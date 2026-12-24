@@ -82,8 +82,9 @@ fun HomeScreen(
         Modifier
             .fillMaxSize()
             .background(SecretTheme.colors.background)
-            .verticalScroll(rememberScrollState())
+            // Before the scrolling, so that nothing passes under the status bar.
             .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
