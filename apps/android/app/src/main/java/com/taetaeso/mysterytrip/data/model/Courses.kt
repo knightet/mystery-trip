@@ -25,6 +25,8 @@ data class GenerateRequest(
     @SerialName("end_region") val endRegion: String? = null,
     @SerialName("start_point") val startPoint: MapPoint? = null,
     @SerialName("end_point") val endPoint: MapPoint? = null,
+    /** On a redraw, the courses just shown, so the server offers others. */
+    @SerialName("redraw_of") val redrawOf: String? = null,
 )
 
 @Serializable

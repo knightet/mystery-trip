@@ -41,6 +41,7 @@
 | intensity | enum | 예 | "HARD" / "NORMAL" / "RELAXED" → 장소 5 / 4 / 3곳 (config/intensity.json) |
 | reveal_mode | enum | 예 | "FULL" / "PARTIAL" / "RANDOM" (config/reveal_modes.json) |
 | seed | int | 아니오 | 같은 조건에서 결과를 재현할 때 |
+| redraw_of | uuid | 아니오 | 다시 뽑기 (12/24). 바로 앞 결과의 generation_id. 이미 보여 준 지역과 장소를 뒤로 미룬다 |
 | lang | enum | 아니오 | "ko"(기본) / "en". tags·Mission.prompt·message를 이 언어 한 가지로 만든다 (12/20 점검 E7) |
 
 - 지역(region)은 요청에 없다. list_candidates가 고른다 (spec.md 6장). 기본안(decisions.md "지역 고르기"): 한 번에 지역 1곳, 켜진 지역 중 seed로 고름, 환경변수 DEMO_REGION이 있으면 그 지역.

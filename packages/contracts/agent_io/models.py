@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 from typing import Literal, Protocol
+from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
@@ -55,6 +56,7 @@ class GenerateRequest(_Model):
     end_region: str | None = None  # 안 보내면 출발 지역과 같다 (아래에서 채운다)
     start_point: MapPoint | None = None
     end_point: MapPoint | None = None
+    redraw_of: UUID | None = None  # 다시 뽑기 (12/24): 바로 앞 결과의 generation_id
 
     @model_validator(mode="after")
     def _end_like_start(self) -> GenerateRequest:

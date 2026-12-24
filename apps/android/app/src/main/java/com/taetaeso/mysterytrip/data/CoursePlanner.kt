@@ -24,14 +24,15 @@ class CoursePlanner(private val api: TripApi) {
     }
 
     /**
-     * Asks for three courses. Asking again for the same wish is a redraw: it sends a new seed, and
-     * uses up a redraw only when new courses arrive. Until then the old ones stay.
+     * Asks for three courses. Asking again for the same wish is a redraw: it sends a new seed
+     * and which courses were just shown, and uses up a redraw only when new courses arrive. Until then the old ones stay.
      */
     suspend fun generate(lang: String) {
         val wish = checkNotNull(wish) { "begin() comes first" }
-        val redraw = offer != null
-        offer = api.generateCourses(wish.toRequest(lang, seed = if (redraw) Random.nextInt(0, Int.MAX_VALUE) else null))
-        if (redraw) redrawsLeft--
+        val shown = offer?.generationId
+        val seed = if (shown != null) Random.nextInt(0, Int.MAX_VALUE) else null
+        offer = api.generateCourses(wish.toRequest(lang, seed, redrawOf = shown))
+        if (shown != null) redrawsLeft--
     }
 
     val hasWish: Boolean get() = wish != null

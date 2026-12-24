@@ -43,6 +43,7 @@ from app.reachability import Reach, judge, levels, stretch
 from app.repo.examples import ExampleRepo
 from app.services.ahead import ContentAhead
 from app.services.cards import serialize_card
+from app.services.redraw import Shown, food_ids, read_shown, without
 from app.services.step_content import TagsFn, build_step_content
 from app.services.tools import CourseTools, build_tools, current_snapshot
 from app.timetable import ride_window
@@ -61,6 +62,7 @@ WIDE_SEC = 6.0
 # ---------------------------------------------------------------- generations 기록
 class GenerationStore(Protocol):
     def save(self, row: dict) -> str: ...
+    def load(self, generation_id: str) -> dict | None: ...
 
 
 @dataclass
@@ -71,6 +73,9 @@ class MemoryGenerationStore:
         gid = str(uuid.uuid4())
         self.rows[gid] = row
         return gid
+
+    def load(self, generation_id: str) -> dict | None:
+        return self.rows.get(generation_id)
 
 
 class PgGenerationStore:
@@ -94,6 +99,11 @@ class PgGenerationStore:
             got = conn.execute(sql, vals).fetchone()
             conn.commit()
         return str(got["id"])
+
+    def load(self, generation_id: str) -> dict | None:
+        with self._connect() as conn:
+            return conn.execute("select request, plans from generations where id = %s",
+                                [generation_id]).fetchone()
 
 
 # ---------------------------------------------------------------- 파이프라인 고르기
@@ -200,9 +210,11 @@ class Options:
 
     reach: dict[str, Reach] = field(default_factory=dict)
     ready: dict[str, list[PlanDraft]] = field(default_factory=dict)
+    skip: dict[str, frozenset[str]] = field(default_factory=dict)  # 다시 뽑기: 이미 보여 줘서 뺀 장소
 
 
-def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list[str]) -> Options:
+def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list[str],
+               shown: Shown | None = None) -> Options:
     """그날 다녀올 수 있는 지역. 판정 절차는 app/reachability.py.
 
     될 수 없는 지역을 AI에 맡겨 시간을 쓰지 않게, 그중 규칙 조합기로 코스가 하나라도 나오는 지역만 남긴다.
@@ -211,19 +223,39 @@ def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list
     (12/23: 서울 09:30~19:00에 부여·영동·청주가 되는데도 제천만 셋 나왔다).
     그래도 적으면 모자를 둘 넘게 맡는 첫 자리에 코스가 많은 지역을 둔다.
     일정에 비해 먼 지역(Reach.far)은 가까운 지역만으로 모자 수만큼 안 될 때만 가까운 순서로 더한다.
-    모자를 다 채울 코스가 없으면 _look_harder가 단계를 낮춰 가며 더 찾는다. 그래도 없으면 비어 있다."""
-    from app.services.stub_planner import stub_generate_courses
+    그래도 서로 다른 지역이 모자라면, 갈 수 있는데 코스를 못 찾은 지역을 넓게 찾아본다
+    (12/24: 서울 09:30~19:00에 예산이 되는데도 제천 2개·부여 1개만 나왔다).
+    모자를 다 채울 코스가 없으면 _look_harder가 단계를 낮춰 가며 더 찾는다. 그래도 없으면 비어 있다.
 
+    다시 뽑기(shown)면 아직 안 보여 준 지역을 먼저 쓰고, 보여 준 지역은 보여 준 장소를 빼고 찾는다.
+    안 보여 준 지역이 모자 수만큼 될 때까지는 일정에 비해 먼 지역도 본다."""
+    from app.services.stub_planner import stub_generate_courses, wide_courses
+
+    shown = shown or Shown()
+    regions = sorted(regions, key=shown.times)  # 같은 횟수면 앞 순서 그대로
     passed: dict[str, Reach] = {}
     tight: dict[str, tuple[Reach, CourseTools]] = {}
     far: dict[str, tuple[Reach, CourseTools]] = {}
     out = Options()
 
-    def confirm(region: str, reach: Reach, tools: CourseTools) -> None:
+    missed: dict[str, tuple[Reach, CourseTools]] = {}  # 갈 수는 있는데 규칙 조합기로 코스를 못 찾은 지역
+
+    def confirm(region: str, reach: Reach, tools: CourseTools, wide: bool = False) -> None:
         fitted = _fitted(request, reach)
-        plans = stub_generate_courses(fitted, replace(tools, request=fitted)).plans
-        if plans:
-            out.reach[region], out.ready[region] = reach, plans
+        for skip in shown.skips(region, food_ids(tools)) if shown.times(region) else [frozenset()]:
+            left = without(replace(tools, request=fitted), skip)
+            plans = stub_generate_courses(fitted, left).plans
+            if not plans and (wide or skip):
+                plans = wide_courses(fitted, left, CARD_COUNT)[:CARD_COUNT]
+            if plans:
+                out.reach[region], out.ready[region], out.skip[region] = reach, plans, skip
+                return
+        missed[region] = (reach, tools)
+
+    def enough(region: str) -> bool:
+        """이 지역은 더 안 봐도 되나. 다시 뽑기면 안 보여 준 지역끼리만 세고, 보여 준 지역은 모두 센다."""
+        have = out.reach if shown.times(region) else [r for r in out.reach if not shown.times(r)]
+        return len(have) >= CARD_COUNT
 
     for region in regions:
         if len(out.reach) >= CARD_COUNT + SPARE_REGIONS:
@@ -243,19 +275,29 @@ def _reachable(deps: GenerateDeps, request: GenerateRequest, snap, regions: list
             confirm(region, reach, tools)
         else:
             tight[region] = (again, tools)
-    if len(out.reach) < CARD_COUNT:
-        for region, (reach, tools) in tight.items():
-            confirm(region, reach, tools)
-            if len(out.reach) >= CARD_COUNT:
-                break
-    for region in sorted(far, key=lambda r: far[r][0].ride_min):
-        if len(out.reach) >= CARD_COUNT:
+    for region, (reach, tools) in tight.items():
+        if enough(region):
+            break
+        confirm(region, reach, tools)
+    for region in sorted(far, key=lambda r: (shown.times(r), far[r][0].ride_min)):
+        if enough(region):
             break
         confirm(region, *far[region])
+    started = time.monotonic()
+    for region, (reach, tools) in sorted(missed.items(), key=lambda x: shown.times(x[0])):
+        if enough(region) or time.monotonic() - started > WIDE_SEC:
+            break
+        confirm(region, reach, tools, wide=True)
     if sum(len(p) for p in out.ready.values()) < CARD_COUNT:
         _look_harder(request, {**{r: (x, None) for r, x in passed.items()}, **tight, **far}, out, snap, deps)
-    if len(out.reach) < CARD_COUNT:  # 같은 수면 앞 순서 그대로
-        out.reach = {r: out.reach[r] for r in sorted(out.reach, key=lambda r: -len(out.ready[r]))}
+    first_takes = CARD_COUNT - len(out.reach) + 1  # 지역이 모자라면 첫 지역이 남는 모자를 다 맡는다
+
+    def order(r: str) -> tuple:
+        if first_takes <= 1:
+            return (shown.times(r),)
+        return len(out.ready[r]) < first_takes, shown.times(r), -len(out.ready[r])
+
+    out.reach = {r: out.reach[r] for r in sorted(out.reach, key=order)}  # 같으면 앞 순서 그대로
     return out
 
 
@@ -292,7 +334,7 @@ def _look_harder(request: GenerateRequest, regions: dict, out: Options, snap, de
                 out.reach[region] = replace(reach, intensity=row["code"], tight=True,
                                             grade=reach.grade if row["code"] == reach.intensity else "HARD",
                                             fewer_stops=row["code"] != request.intensity)
-                out.ready[region] = found
+                out.ready[region], out.skip[region] = found, frozenset()
         if sum(len(p) for p in out.ready.values()) >= CARD_COUNT or time.monotonic() - started > WIDE_SEC:
             return
 
@@ -437,9 +479,10 @@ def _without_ai(deps: GenerateDeps, request: GenerateRequest, snap, regions: lis
     for region in regions:
         out = _Attempt(region=region, fallback=True)
         fitted = _fitted(request, options.reach[region])
-        out.tools = build_tools(snap, fitted, region=region, travel=deps.travel)
+        skip = options.skip.get(region, frozenset())
+        out.tools = without(build_tools(snap, fitted, region=region, travel=deps.travel), skip)
         got: set = {_plan_key(p) for p in used or []}
-        ready = _examples(deps, region)
+        ready = _examples(deps, region, skip)
         _pick(out.tools, ready, out.picked, got, limit=need, apart_from=used or [], tidy=True)
         if len(out.picked) < need:
             made = options.ready.get(region) or stub_generate_courses(fitted, out.tools).plans
@@ -453,21 +496,24 @@ def _without_ai(deps: GenerateDeps, request: GenerateRequest, snap, regions: lis
     return None
 
 
-def _examples(deps: GenerateDeps, region: str) -> list[PlanDraft]:
+def _examples(deps: GenerateDeps, region: str, skip: frozenset[str] = frozenset()) -> list[PlanDraft]:
+    """skip(다시 뽑기에서 뺀 장소)이 들어간 예시는 뺀다."""
     return [
         PlanDraft(region=ex.region, title=ex.title,
                   stops=[PlanStop(place_id=s["place_id"], stay_min=s["stay_min"]) for s in ex.stops])
         for ex in deps.examples.ready(region)
+        if skip.isdisjoint(s["place_id"] for s in ex.stops)
     ]
 
 
 def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str, need: int,
                 wait: float, deadline: float, max_retries: int,
-                found: list[PlanDraft] | None = None) -> _Attempt:
+                found: list[PlanDraft] | None = None, skip: frozenset[str] = frozenset()) -> _Attempt:
     """한 지역에서 need개를 채워 본다: 파이프라인 → 서버 재검증 → 모자라면 예시 코스.
-    found: 그 지역에서 찾아 둔 코스. AI 코스가 떨어지면 파이프라인이 대신 쓴다."""
+    found: 그 지역에서 찾아 둔 코스. AI 코스가 떨어지면 파이프라인이 대신 쓴다.
+    skip: 다시 뽑기에서 이미 보여 줘서 AI 후보에서 뺄 장소."""
     out = _Attempt(region=region)
-    tools = build_tools(snap, request, region=region, travel=deps.travel)
+    tools = without(build_tools(snap, request, region=region, travel=deps.travel), skip)
     out.tools = tools
     try:
         result, out.glog = _run_pipeline(deps, *_for_ai(request, tools), wait, deadline, need, found)
@@ -482,7 +528,7 @@ def _try_region(deps: GenerateDeps, request: GenerateRequest, snap, region: str,
     _pick(tools, result.plans, out.picked, got, limit=need)
     if len(out.picked) < need:
         before = len(out.picked)
-        ready = _examples(deps, tools.region)
+        ready = _examples(deps, tools.region, skip)
         _pick(tools, ready, out.picked, got, limit=need, apart_from=[], tidy=True)
         _pick(tools, ready, out.picked, got, limit=need, tidy=True)  # 겹치는 것밖에 없으면 그것이라도
         out.sample = len(out.picked) == need and len(out.picked) > before
@@ -517,7 +563,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         regions = region_order(snap, request.seed, rules)
     except NoRegionAvailable as e:
         raise fail("NO_COURSE", str(e)) from e
-    options = _reachable(deps, request, snap, regions)
+    shown = read_shown(deps.store.load, str(request.redraw_of) if request.redraw_of else None)
+    options = _reachable(deps, request, snap, regions, shown)
     reach = options.reach
     regions = list(reach)
     if not regions:
@@ -546,7 +593,8 @@ def generate(request: GenerateRequest, deps: GenerateDeps) -> dict:
         try:
             futs = {g: pool.submit(_try_region, deps, _fitted(request, reach[current[g]]), snap, current[g],
                                    want[g], ai_wait - spent, timeout - spent, rules["max_retries"],
-                                   options.ready.get(current[g]))
+                                   options.ready.get(current[g]),
+                                   options.skip.get(current[g], frozenset()))
                     for g in pending}
             outs = {g: futs[g].result() for g in pending}
         finally:
