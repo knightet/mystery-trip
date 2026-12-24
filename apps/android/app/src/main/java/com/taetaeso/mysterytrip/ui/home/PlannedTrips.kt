@@ -2,7 +2,6 @@ package com.taetaeso.mysterytrip.ui.home
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -53,8 +52,7 @@ internal fun PlannedTrips(
                                 keywords(trip),
                                 Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .padding(vertical = 12.dp),
+                                    .padding(vertical = 6.dp),
                                 style = Lettering.body,
                             )
                         }
