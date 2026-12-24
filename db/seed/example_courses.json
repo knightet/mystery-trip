@@ -1,7 +1,7 @@
 {
   "_note": "예시 코스 (B7 대체 코스·few-shot·홀드아웃). 장소는 (region, name)으로 적고 scripts/ingest/example_courses.py가 place_id로 바꿔 example_courses에 넣는다. 검증완료 장소만 쓴다. check는 넣을 때 B5 검증 엔진을 돌리는 조건이다 (통과하면 fallback_ready=true).",
   "_source": "이태희 B 부족분 (12/21). 기본안 안건 9(데모 대전)·기획서 3-6 '보통' 구성(4곳, 점심 맛집·카페 1곳, 실내 1곳 이상). 노션 D1은 소제동 운영시간·대전 중앙시장 상태 때문에 검증을 못 통과해 대전 검증완료 장소로 새로 짰다.",
-  "_demo": "데모 코스 (B11, 안건 9 기본안 '대전 D1만'). demo 키가 있는 코스가 데모용이다. D1: 대전역에서 시작, 월요일에도 모두 엶 (check 날짜가 월요일 12/28). D2: 검증 장면용, 월요일로 넣으면 이응노미술관(월요일 휴관)만 걸린다. 노션 D1 원본(소제동→대동하늘공원→성심당→중앙시장→으능정이)은 검증완료가 아닌 장소가 있어 대전 검증완료 장소로 다시 짰다. 점검: scripts/ingest/demo_check.py, 데이터 사본: db/seed/demo.sql",
+  "_demo": "데모 코스 (B11). 12/24 이태희 결정으로 대전에서 부여로 바꿨다: 새 여행은 인구감소지역에서만 만든다. demo 키가 있는 코스가 데모용이다. D1: 월요일(12/28)과 성탄절에도 모두 엶. D2: 검증 장면용, 월요일로 넣으면 신동엽문학관(월요일 휴관)만 걸린다. 국립부여박물관은 2027.1.25까지 전시실 공사로 일부만 열어 뺐다. 전의 대전 D1·D2는 EX-DJ-3·EX-DJ-4로 남겼다. 점검: scripts/ingest/demo_check.py, 데이터 사본: db/seed/demo.sql",
   "courses": [
     {
       "code": "EX-DJ-1",
@@ -89,8 +89,7 @@
       "check": { "date": "2026-12-23", "depart": "08:30", "return_by": "21:00", "budget_per_person": 30000 }
     },
     {
-      "code": "DEMO-D1",
-      "demo": "D1",
+      "code": "EX-DJ-3",
       "title": "원도심 철도관사촌과 빵, 보문산, 우암",
       "region": "대전",
       "author": "이태희",
@@ -107,8 +106,7 @@
       "check": { "date": "2026-12-28", "depart": "10:00", "return_by": "20:00", "budget_per_person": 20000 }
     },
     {
-      "code": "DEMO-D2",
-      "demo": "D2",
+      "code": "EX-DJ-4",
       "title": "원도심 빵에서 엑스포 미술관과 야경까지",
       "region": "대전",
       "author": "이태희",
@@ -123,6 +121,42 @@
       "budget_per_person": 20000,
       "party_size": 2,
       "check": { "date": "2026-12-23", "depart": "14:00", "return_by": "20:00", "budget_per_person": 20000 }
+    },
+    {
+      "code": "DEMO-D1",
+      "demo": "D1",
+      "title": "왕릉에서 노을 지는 연못까지",
+      "region": "부여",
+      "author": "이태희",
+      "stops": [
+        { "name": "부여 왕릉원(능산리 고분군)", "stay_min": 50 },
+        { "name": "구드래돌쌈밥", "stay_min": 60 },
+        { "name": "구드래조각공원", "stay_min": 30 },
+        { "name": "궁남지", "stay_min": 80 }
+      ],
+      "depart_note": "대전서남부터미널 → 부여시외버스터미널 시외버스 (09:00 → 10:30)",
+      "return_note": "부여시외버스터미널 → 대전서남부터미널 (교통편 표 막차 20:30)",
+      "budget_per_person": 30000,
+      "party_size": 2,
+      "check": { "date": "2026-12-28", "depart": "09:00", "return_by": "20:00", "budget_per_person": 30000 }
+    },
+    {
+      "code": "DEMO-D2",
+      "demo": "D2",
+      "title": "시인의 방에서 강바람까지",
+      "region": "부여",
+      "author": "이태희",
+      "stops": [
+        { "name": "신동엽문학관", "stay_min": 40 },
+        { "name": "백제의집 (연잎밥)", "stay_min": 60 },
+        { "name": "백마강 유람선(구드래나루터)", "stay_min": 40 },
+        { "name": "궁남지", "stay_min": 80 }
+      ],
+      "depart_note": "대전서남부터미널 → 부여시외버스터미널 시외버스 (09:00 → 10:30)",
+      "return_note": "부여시외버스터미널 → 대전서남부터미널 (교통편 표 막차 20:30)",
+      "budget_per_person": 30000,
+      "party_size": 2,
+      "check": { "date": "2026-12-26", "depart": "09:00", "return_by": "20:00", "budget_per_person": 30000 }
     }
   ]
 }

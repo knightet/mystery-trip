@@ -17,12 +17,12 @@ from app.repo import FakePlaceRepo  # noqa: E402
 FIX = REPO / "apps" / "api" / "tests" / "fixtures" / "validator_places.json"
 
 
-def test_seed_has_demo_d1_d2_in_daejeon():
+def test_seed_has_demo_d1_d2_in_buyeo():
     demos = {c["demo"]: c for c in dc.demo_courses(ex.load_courses())}
-    assert set(demos) == {"D1", "D2"}  # 안건 9 기본안: 대전 D1 + 검증 장면용 D2
-    assert all(c["region"] == "대전" for c in demos.values())
+    assert set(demos) == {"D1", "D2"}  # D1 + 검증 장면용 D2
+    assert all(c["region"] == "부여" for c in demos.values())  # 12/24 이태희 결정
     assert date.fromisoformat(demos["D1"]["check"]["date"]).isoweekday() == 1  # D1은 월요일에도 통과해야 함
-    assert "이응노미술관" in [s["name"] for s in demos["D2"]["stops"]]
+    assert "신동엽문학관" in [s["name"] for s in demos["D2"]["stops"]]
 
 
 def test_check_dates_and_monday():
@@ -59,7 +59,8 @@ def test_place_rows_marks_monday_closure_and_age():
     repo = FakePlaceRepo.from_json(FIX)
     places = repo.places(verified_only=False)
     cal, rules = HolidayCalendar(repo.holidays()), config.rules()
-    d2 = {c["demo"]: c for c in dc.demo_courses(ex.load_courses())}["D2"]
+    # 테스트 장소 묶음에 있는 대전 코스를 데모처럼 넣는다
+    d2 = {**next(c for c in ex.load_courses() if c["code"] == "EX-DJ-4"), "demo": "D2"}
     ids = {p.name: p.id for p in places}
     checked = {ids["이응노미술관"]: date(2026, 12, 20), ids["성심당 본점"]: date(2026, 12, 10)}
     days = [date(2026, 12, 23), date(2026, 12, 28)]

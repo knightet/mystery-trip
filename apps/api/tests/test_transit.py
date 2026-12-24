@@ -374,7 +374,7 @@ def test_demo_legs_resolve_to_place_ids(repo):
     places = repo.places(verified_only=False)
     ids = {p.name: p.id for p in places}
     legs = resolve_demo_legs(places)  # 실제 config/demo_legs.json
-    assert (ids["소제동 철도관사촌(솔랑시울길)"], ids["성심당 본점"]) in legs
+    assert (ids["부여 왕릉원(능산리 고분군)"], ids["구드래돌쌈밥"]) in legs
     cfg = {"legs": [{"region": "대전", "from": "없는 곳", "to": "성심당 본점"}]}
     assert resolve_demo_legs(places, cfg) == set()
 

@@ -1,8 +1,8 @@
 {
   "_note": "TMAP을 부르는 데모 구간 (B6, external-api 스킬). 여기 없는 구간은 거리 추정만 쓴다. 장소는 (region, name)으로 적고 서버가 place_id로 바꾼다. 방향마다 한 줄 (TMAP 하루 10건, tmap_daily_cap).",
-  "_source": "decisions.md 안건 9 기본안(대전 D1만). D1 원래 순서 소제동 → 대동하늘공원 → 성심당 → 중앙시장 → 으능정이 중 장소 풀에 있는 3곳만 이었다. B11에서 데모 코스가 확정되면 고친다.",
+  "_source": "데모 코스 부여 D1 (12/24 이태희 결정, db/seed/example_courses.json DEMO-D1)에서 걸어가기 먼 두 구간.",
   "legs": [
-    { "region": "대전", "from": "소제동 철도관사촌(솔랑시울길)", "to": "성심당 본점" },
-    { "region": "대전", "from": "성심당 본점", "to": "대전 중앙시장" }
+    { "region": "부여", "from": "부여 왕릉원(능산리 고분군)", "to": "구드래돌쌈밥" },
+    { "region": "부여", "from": "구드래조각공원", "to": "궁남지" }
   ]
 }
