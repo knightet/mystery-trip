@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,12 +40,14 @@ import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.data.nowInSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.guide.GuideScreen
+import com.taetaeso.mysterytrip.ui.map.MapSize
 import com.taetaeso.mysterytrip.ui.map.PlaceMap
 import com.taetaeso.mysterytrip.ui.map.lines
 import com.taetaeso.mysterytrip.ui.map.pins
 import com.taetaeso.mysterytrip.ui.map.rememberMapSize
 import com.taetaeso.mysterytrip.ui.map.showsPlaces
 import com.taetaeso.mysterytrip.ui.map.watchFinger
+import com.taetaeso.mysterytrip.ui.parts.AskDialog
 import com.taetaeso.mysterytrip.ui.parts.FrameBody
 import com.taetaeso.mysterytrip.ui.parts.FrameButtons
 import com.taetaeso.mysterytrip.ui.parts.HomeButton
@@ -56,6 +57,7 @@ import com.taetaeso.mysterytrip.ui.parts.LockedCard
 import com.taetaeso.mysterytrip.ui.parts.LockedCards
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.NumberBadge
+import com.taetaeso.mysterytrip.ui.parts.PicturedText
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.StepBar
 import com.taetaeso.mysterytrip.ui.parts.WaitingScreen
@@ -125,9 +127,11 @@ private fun Buses(numbers: List<String>) {
     if (numbers.isEmpty()) return
     val shown = numbers.take(MOST_BUSES).joinToString(" · ")
     val more = numbers.size - MOST_BUSES
-    Text(
+    PicturedText(
         if (more > 0) stringResource(R.string.trip_buses_more, shown, more) else stringResource(R.string.trip_buses, shown),
+        R.drawable.ic_bus,
         style = Lettering.body,
+        color = SecretTheme.colors.text,
     )
 }
 
@@ -183,11 +187,11 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
             verticalAlignment = Alignment.Top,
         ) { page ->
             val step = past.getOrNull(page)
-            if (step != null) PastPlace(step, model.notes[step.seq], model)
+            if (step != null) PastPlace(step, model.notes[step.seq], model, map)
             // Another place to head for is read from the top, with its map, wherever the page was left.
             else key(heading.seq) {
                 Heading(
-                    model, trip, heading, onWayHome,
+                    model, trip, heading, map, onWayHome,
                     onPast = { seq -> show(past.indexOfFirst { it.seq == seq }) },
                     onSkip = { asking = true },
                 )
@@ -204,20 +208,16 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     }
 
     if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.trip_skip_title), style = Lettering.button) },
-            text = { Text(stringResource(R.string.trip_skip_text), style = Lettering.body) },
-            confirmButton = {
-                TextButton({
-                    asking = false
-                    model.skipStep()
-                }) { Text(stringResource(R.string.trip_skip), style = Lettering.cardTitle) }
-            },
-            dismissButton = {
-                TextButton({ asking = false }) { Text(stringResource(R.string.cancel), style = Lettering.cardTitle) }
-            },
-        )
+        AskDialog(
+            stringResource(R.string.trip_skip_title),
+            stringResource(R.string.trip_skip_text),
+            yes = stringResource(R.string.trip_skip),
+            no = stringResource(R.string.cancel),
+            onNo = { asking = false },
+        ) {
+            asking = false
+            model.skipStep()
+        }
     }
 }
 
@@ -247,6 +247,7 @@ private fun Heading(
     model: TripViewModel,
     trip: TripPublic,
     heading: TripStep.Open,
+    map: MapSize,
     onWayHome: () -> Unit,
     onPast: (Int) -> Unit,
     onSkip: () -> Unit,
@@ -261,8 +262,10 @@ private fun Heading(
         ).joinToString("\n"),
         modifier = Modifier.fillMaxSize(),
         topGap = BELOW_BAR,
+        aboveGone = map.closed,
+        onTop = map::reopen,
     ) {
-        Text(stringResource(R.string.trip_tags), style = Lettering.note, color = SecretTheme.colors.textSoft)
+        PicturedText(stringResource(R.string.trip_tags), R.drawable.ic_tag)
         KeywordTags(heading.tags)
         // The route names the bus to take, so the others are only of use without one.
         if (model.wayAhead == null && model.departure?.available != true) Buses(heading.busNumbers)
@@ -277,7 +280,7 @@ private fun Heading(
         ChangeButton(model, trip)
         NotificationsOffCard()
         if (trip.finishedSteps > 0) {
-            Text(stringResource(R.string.past_hint), style = Lettering.note, color = SecretTheme.colors.textSoft)
+            PicturedText(stringResource(R.string.past_hint), R.drawable.ic_turn_back)
         }
         val secret = trip.steps.filter { it is TripStep.Locked && it.name == null }
         trip.steps.forEach { step ->

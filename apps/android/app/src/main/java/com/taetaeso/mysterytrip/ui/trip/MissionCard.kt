@@ -46,7 +46,10 @@ import com.taetaeso.mysterytrip.data.model.Mission
 import com.taetaeso.mysterytrip.data.model.MissionResult
 import com.taetaeso.mysterytrip.data.model.MissionType
 import com.taetaeso.mysterytrip.ui.parts.FailureText
+import com.taetaeso.mysterytrip.ui.parts.IconTile
 import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.ui.parts.Note
+import com.taetaeso.mysterytrip.ui.parts.PicturedText
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.theme.Lettering
@@ -68,12 +71,7 @@ fun MissionCard(mission: Mission, model: TripViewModel, open: Boolean) {
 
     PlainCard {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .background(colors.accentSoft, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(painterResource(mission.type.icon()), null, Modifier.size(24.dp), tint = colors.accent) }
+            IconTile(mission.type.icon(), size = 44.dp)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(mission.type.title()), style = Lettering.cardTitle)
                 Text(mission.prompt, style = Lettering.body, color = colors.textSoft)
@@ -95,8 +93,8 @@ fun MissionCard(mission: Mission, model: TripViewModel, open: Boolean) {
             when (mission.type) {
                 MissionType.PHOTO -> {
                     if (model.takesPhotos) PhotoInput(enabled = idle) { read -> model.sendPhoto(mission, read) }
-                    val note = if (model.takesPhotos) R.string.photo_not_kept else R.string.photo_not_yet
-                    Text(stringResource(note), style = Lettering.chip, color = colors.textSoft)
+                    if (model.takesPhotos) PicturedText(stringResource(R.string.photo_not_kept), R.drawable.ic_lock)
+                    else Note(stringResource(R.string.photo_not_yet), warning = true)
                 }
                 MissionType.FIND -> DoneButton(R.string.find_done, idle) { model.done(mission) }
                 MissionType.BUY_OR_TRY -> DoneButton(R.string.buy_done, idle) { model.done(mission) }

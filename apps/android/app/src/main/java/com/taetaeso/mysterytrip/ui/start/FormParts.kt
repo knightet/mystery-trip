@@ -40,6 +40,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.TripWish
+import com.taetaeso.mysterytrip.ui.parts.SectionTitle
+import com.taetaeso.mysterytrip.ui.parts.emphasized
 import com.taetaeso.mysterytrip.ui.parts.won
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
@@ -100,9 +102,9 @@ fun BudgetSlider(budget: Int, onChange: (Int) -> Unit) {
     val range = TripWish.Budgets
     val label = stringResource(R.string.start_budget)
     val amount = won(budget)
-    Column(Modifier.padding(top = 6.dp)) {
-        Text(stringResource(R.string.start_budget_is, amount), style = Lettering.cardTitle)
-        Text(stringResource(R.string.start_budget_note), style = Lettering.note, color = colors.textSoft)
+    Column {
+        SectionTitle(stringResource(R.string.start_budget_is, amount), R.drawable.ic_won)
+        Text(stringResource(R.string.start_budget_note).emphasized(), style = Lettering.note, color = colors.textSoft)
         Slider(
             value = budget.toFloat(),
             onValueChange = { onChange((it / TripWish.BUDGET_STEP).roundToInt() * TripWish.BUDGET_STEP) },
@@ -150,7 +152,7 @@ fun BudgetSlider(budget: Int, onChange: (Int) -> Unit) {
 fun PickField(
     label: String,
     value: String,
-    @DrawableRes icon: Int?,
+    @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -170,12 +172,12 @@ fun PickField(
                 Text(label, style = Lettering.chip, color = colors.textSoft)
                 Text(value, style = Lettering.cardTitle)
             }
-            if (icon != null) Icon(painterResource(icon), null, Modifier.size(22.dp), tint = colors.accent)
+            Icon(painterResource(icon), null, Modifier.size(22.dp), tint = colors.accent)
         }
     }
 }
 
-data class Option<T>(val value: T, val name: String, val explanation: String)
+data class Option<T>(val value: T, val name: String, val explanation: String, @param:DrawableRes val icon: Int? = null)
 
 @Composable
 fun <T> Options(options: List<Option<T>>, chosen: T, onChoose: (T) -> Unit) {
@@ -200,9 +202,12 @@ fun <T> Options(options: List<Option<T>>, chosen: T, onChoose: (T) -> Unit) {
                         .size(20.dp)
                         .border(if (selected) 6.dp else 1.5.dp, if (selected) colors.accent else colors.textOff, CircleShape),
                 )
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(option.name, style = Lettering.cardTitle)
                     Text(option.explanation, style = Lettering.note, color = colors.textSoft)
+                }
+                option.icon?.let {
+                    Icon(painterResource(it), null, Modifier.size(22.dp), tint = if (selected) colors.accent else colors.textOff)
                 }
             }
         }

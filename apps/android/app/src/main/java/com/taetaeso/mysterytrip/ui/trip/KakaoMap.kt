@@ -18,6 +18,7 @@ fun KakaoMapButton(place: TripStep.Revealed, region: String) {
         stringResource(R.string.place_kakao),
         { runCatching { browser.openUri(place.kakaoMap(region)) } },
         Modifier.fillMaxWidth(),
+        icon = R.drawable.ic_out,
     )
 }
 

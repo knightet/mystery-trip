@@ -24,9 +24,11 @@ import com.taetaeso.mysterytrip.data.model.RouteMode
 import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.ui.guide.Goal
+import com.taetaeso.mysterytrip.ui.parts.CardLabel
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.FrameButtons
 import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.ui.parts.Note
 import com.taetaeso.mysterytrip.ui.parts.OnRail
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
@@ -35,8 +37,8 @@ import com.taetaeso.mysterytrip.ui.parts.duration
 import com.taetaeso.mysterytrip.ui.parts.won
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
-import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 /**
  * What to walk and what to ride to the next place. Where to get off for good is left out by the server.
@@ -57,7 +59,7 @@ fun RouteCard(model: TripViewModel) {
     }
     PlainCard(Modifier.bringIntoViewRequester(card)) {
         val title = if (model.wayFromHere?.available == true) R.string.route_title_here else R.string.route_title
-        Text(stringResource(title), style = Lettering.chip, color = SecretTheme.colors.accent)
+        CardLabel(stringResource(title), R.drawable.ic_go)
         WayToPlace(model)
     }
 }
@@ -93,7 +95,7 @@ fun GoButtons(model: TripViewModel, trip: TripPublic) {
             MainButton(arrived, arrive, Modifier.weight(1f), enabled = idle)
         } else {
             SideButton(arrived, arrive, enabled = idle)
-            MainButton(guideText, start.ask, Modifier.weight(1f), enabled = !searching && !start.locating)
+            MainButton(guideText, start.ask, Modifier.weight(1f), enabled = !searching && !start.locating, icon = R.drawable.ic_go)
         }
     }
 }
@@ -119,6 +121,7 @@ fun WayToPlace(model: TripViewModel) {
             here.ask,
             Modifier.fillMaxWidth(),
             enabled = !busy,
+            icon = R.drawable.ic_here,
         )
     }
 }
@@ -169,7 +172,13 @@ private fun Leg(leg: RouteLeg) {
 }
 
 @get:DrawableRes
-val RouteMode.icon: Int get() = if (this == RouteMode.WALK) R.drawable.ic_walk else R.drawable.ic_ride
+val RouteMode.icon: Int
+    get() = when (this) {
+        RouteMode.WALK -> R.drawable.ic_walk
+        RouteMode.BUS -> R.drawable.ic_bus
+        RouteMode.SUBWAY -> R.drawable.ic_subway
+        RouteMode.TRAIN -> R.drawable.ic_train
+    }
 
 @Composable
 fun RouteLeg.name(): String {

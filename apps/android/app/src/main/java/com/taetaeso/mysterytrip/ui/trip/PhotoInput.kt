@@ -68,12 +68,14 @@ fun PhotoInput(enabled: Boolean, onPhoto: (read: suspend () -> ByteArray?) -> Un
             },
             Modifier.weight(1f),
             enabled = enabled && hasCamera,
+            icon = R.drawable.ic_camera,
         )
         SideButton(
             stringResource(R.string.photo_pick),
             { album.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
             Modifier.weight(1f),
             enabled = enabled,
+            icon = R.drawable.ic_album,
         )
     }
 }

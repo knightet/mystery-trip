@@ -16,6 +16,7 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.ServerTime
 import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.inChosenLanguage
+import com.taetaeso.mysterytrip.ui.parts.withoutMarks
 
 /** Shows the notification. It never names a place: anyone may see it on the lock screen. */
 class ReturnAlarmReceiver : BroadcastReceiver() {
@@ -47,7 +48,7 @@ class ReturnAlarmReceiver : BroadcastReceiver() {
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_clock)
                 .setContentTitle(words.getString(R.string.last_ride_now))
-                .setContentText(words.getString(R.string.last_ride_leave_by, leaveBy.inSeoul()))
+                .setContentText(words.getString(R.string.last_ride_leave_by, leaveBy.inSeoul()).withoutMarks())
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(open)

@@ -17,6 +17,7 @@ import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.nowInSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
+import com.taetaeso.mysterytrip.ui.parts.CardLabel
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.StepBar
@@ -55,11 +56,7 @@ internal fun GoingOnCard(
     }
     PlainCard {
         val label = stringResource(R.string.home_going_on)
-        Text(
-            if (pastDay == null) label else stringResource(R.string.home_leave_on, label, dayText(pastDay)),
-            style = Lettering.chip,
-            color = colors.accent,
-        )
+        CardLabel(if (pastDay == null) label else stringResource(R.string.home_leave_on, label, dayText(pastDay)), R.drawable.ic_go)
         if (region != null) Text(tripTo(region), style = Lettering.button)
         Text(progress(trip), style = Lettering.note, color = colors.textSoft)
         trip.let {

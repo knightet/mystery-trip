@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -30,7 +31,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,9 +42,12 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.armTrips
 import com.taetaeso.mysterytrip.data.nowInSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
+import com.taetaeso.mysterytrip.ui.parts.IconTile
 import com.taetaeso.mysterytrip.ui.parts.MainButton
-import com.taetaeso.mysterytrip.ui.parts.NumberBadge
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
+import com.taetaeso.mysterytrip.ui.parts.SectionTitle
+import com.taetaeso.mysterytrip.ui.parts.ToTopButton
+import com.taetaeso.mysterytrip.ui.parts.emphasized
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
@@ -78,68 +81,75 @@ fun HomeScreen(
     // The cards ask the server about their own trips. The later ones have no card here, so they are asked for.
     val later = diary.planned(today).values.flatten()
     LaunchedEffect(later.map { it.code }) { armTrips(later, diary, app.returnAlert, app.tripApi) }
-    Column(
+    val scroll = rememberScrollState()
+    Box(
         Modifier
             .fillMaxSize()
             .background(SecretTheme.colors.background)
-            // Before the scrolling, so that nothing passes under the status bar.
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            // Around the page and not in it, so that nothing scrolls up behind the clock of the phone.
+            .safeDrawingPadding(),
     ) {
-        LanguageSwitch(Modifier.align(Alignment.End))
-        Welcome()
-        homeBlocks(diary.goingOn(today), later.size).forEach { block ->
-            when (block) {
-                HomeBlock.Start -> MainButton(
-                    stringResource(R.string.home_start),
-                    onStart,
-                    Modifier.fillMaxWidth(),
-                    note = stringResource(R.string.home_start_note),
-                )
-                is HomeBlock.GoingOn -> {
-                    Section(stringResource(R.string.home_go_on))
-                    Text(
-                        stringResource(R.string.list_swipe_hint),
-                        style = Lettering.note,
-                        color = SecretTheme.colors.textSoft,
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            LanguageSwitch(Modifier.align(Alignment.End))
+            Welcome()
+            homeBlocks(diary.goingOn(today), later.size).forEach { block ->
+                when (block) {
+                    HomeBlock.Start -> MainButton(
+                        stringResource(R.string.home_start),
+                        onStart,
+                        Modifier.fillMaxWidth(),
+                        icon = R.drawable.ic_hat,
                     )
-                    block.trips.forEach { trip ->
-                        key(trip.code) {
-                            SwipeRow(
-                                trip.code,
-                                open,
-                                onClick = { onGoOn(trip.code) },
-                                onDelete = { deleting = trip.code },
-                                shape = RoundedCornerShape(20.dp),
-                                background = SecretTheme.colors.background,
-                            ) {
-                                GoingOnCard(
+                    is HomeBlock.GoingOn -> {
+                        SectionTitle(stringResource(R.string.home_go_on), R.drawable.ic_go)
+                        Text(
+                            stringResource(R.string.list_swipe_hint),
+                            style = Lettering.note,
+                            color = SecretTheme.colors.textSoft,
+                        )
+                        block.trips.forEach { trip ->
+                            key(trip.code) {
+                                SwipeRow(
                                     trip.code,
-                                    trip.course?.region ?: trip.region,
-                                    pastDay = trip.day?.takeIf { it < today },
-                                    onSeen = { scope.launch { diary.fill(it) } },
-                                    onGoOn = { if (open.code == trip.code) open.code = null else onGoOn(trip.code) },
-                                )
+                                    open,
+                                    onClick = { onGoOn(trip.code) },
+                                    onDelete = { deleting = trip.code },
+                                    shape = RoundedCornerShape(20.dp),
+                                    background = SecretTheme.colors.background,
+                                ) {
+                                    GoingOnCard(
+                                        trip.code,
+                                        trip.course?.region ?: trip.region,
+                                        pastDay = trip.day?.takeIf { it < today },
+                                        onSeen = { scope.launch { diary.fill(it) } },
+                                        onGoOn = { if (open.code == trip.code) open.code = null else onGoOn(trip.code) },
+                                    )
+                                }
                             }
                         }
                     }
+                    HomeBlock.NothingToday -> {
+                        SectionTitle(stringResource(R.string.home_go_on), R.drawable.ic_go)
+                        EmptyGroup(stringResource(R.string.home_none_today))
+                    }
+                    is HomeBlock.Planned -> ToList(stringResource(R.string.home_planned), block.count, onPlanned)
                 }
-                HomeBlock.NothingToday -> {
-                    Section(stringResource(R.string.home_go_on))
-                    EmptyGroup(stringResource(R.string.home_none_today))
-                }
-                is HomeBlock.Planned -> ToList(stringResource(R.string.home_planned), block.count, onPlanned)
             }
+            if (diary.past.isNotEmpty()) {
+                SectionTitle(stringResource(R.string.home_past), R.drawable.ic_calendar)
+                PastJourneys(diary.past, onRemember)
+            }
+            SectionTitle(stringResource(R.string.home_how), R.drawable.ic_quiz)
+            HowItWorks()
+            Booking(onBooking)
         }
-        if (diary.past.isNotEmpty()) {
-            Section(stringResource(R.string.home_past))
-            PastJourneys(diary.past, onRemember)
-        }
-        Section(stringResource(R.string.home_how))
-        HowItWorks()
-        Booking(onBooking)
+        ToTopButton(scroll)
     }
     diary.trips.find { it.code == deleting }?.let { trip ->
         AskToDelete(
@@ -176,15 +186,7 @@ private fun ToList(name: String, count: Int, onOpen: () -> Unit) {
         ) {
             Text(name, Modifier.weight(1f), style = Lettering.cardTitle)
             Text(stringResource(R.string.home_count, count), style = Lettering.body, color = colors.textSoft)
-            // The back arrow turned round: there is no other chevron.
-            Icon(
-                painterResource(R.drawable.ic_back),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(16.dp)
-                    .rotate(180f),
-                tint = colors.textSoft,
-            )
+            Icon(painterResource(R.drawable.ic_next), null, Modifier.size(20.dp), tint = colors.accent)
         }
     }
 }
@@ -233,12 +235,17 @@ private fun Booking(onOpen: () -> Unit) {
         contentColor = colors.text,
         border = BorderStroke(1.dp, colors.line),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconTile(R.drawable.ic_ticket)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.home_booking), style = Lettering.cardTitle)
-                Text(stringResource(R.string.home_booking_note), style = Lettering.note, color = colors.textSoft)
+                Text(stringResource(R.string.home_booking_note).emphasized(), style = Lettering.note, color = colors.textSoft)
             }
-            Text(stringResource(R.string.home_booking_open), style = Lettering.chip, color = colors.accent)
+            Icon(painterResource(R.drawable.ic_next), stringResource(R.string.home_booking_open), Modifier.size(20.dp), tint = colors.accent)
         }
     }
 }
@@ -249,29 +256,23 @@ internal fun tripTo(region: String): String =
 
 @Composable
 private fun HowItWorks() {
-    val steps = listOf(R.string.home_how_1, R.string.home_how_2, R.string.home_how_3, R.string.home_how_4, R.string.home_how_5)
+    val steps = listOf(
+        R.drawable.ic_pencil to R.string.home_how_1,
+        R.drawable.ic_hat to R.string.home_how_2,
+        R.drawable.ic_tag to R.string.home_how_3,
+        R.drawable.ic_flag to R.string.home_how_4,
+        R.drawable.ic_bell to R.string.home_how_5,
+    )
     PlainCard {
-        steps.forEachIndexed { index, step ->
+        steps.forEach { (icon, step) ->
             Row(
                 Modifier.padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                NumberBadge(index + 1)
-                Text(stringResource(step), Modifier.weight(1f), style = Lettering.body)
+                IconTile(icon)
+                Text(stringResource(step).emphasized(), Modifier.weight(1f), style = Lettering.body)
             }
         }
     }
-}
-
-@Composable
-private fun Section(text: String) {
-    Text(
-        text,
-        Modifier
-            .padding(top = 10.dp)
-            .semantics { heading() },
-        style = Lettering.cardTitle,
-        color = SecretTheme.colors.text,
-    )
 }

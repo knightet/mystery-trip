@@ -35,7 +35,7 @@ fun PlannedScreen(onBack: () -> Unit, onStart: () -> Unit, onOpen: (String) -> U
                 stringResource(R.string.home_start),
                 onStart,
                 Modifier.weight(1f),
-                note = stringResource(R.string.home_start_note),
+                icon = R.drawable.ic_hat,
             )
         }
     }

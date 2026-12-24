@@ -1,6 +1,7 @@
 package com.taetaeso.mysterytrip.ui.trip
 
 import android.widget.Toast
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,8 +49,11 @@ import com.taetaeso.mysterytrip.data.model.inSeoul
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.ui.parts.Note
+import com.taetaeso.mysterytrip.ui.parts.PicturedText
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
+import com.taetaeso.mysterytrip.ui.parts.emphasized
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.parts.won
 import com.taetaeso.mysterytrip.ui.theme.Lettering
@@ -61,7 +65,7 @@ import kotlin.math.abs
 fun ChangeButton(model: TripViewModel, trip: TripPublic) {
     if (!trip.canChat) return
     var talking by rememberSaveable { mutableStateOf(false) }
-    SideButton(stringResource(R.string.change_open), { talking = true }, Modifier.fillMaxWidth())
+    SideButton(stringResource(R.string.change_open), { talking = true }, Modifier.fillMaxWidth(), icon = R.drawable.ic_chat)
     if (talking) ChangeSheet(model) { talking = false }
 }
 
@@ -110,8 +114,8 @@ private fun ChangeSheet(model: TripViewModel, onClose: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(stringResource(R.string.change_title), Modifier.semantics { heading() }, style = Lettering.headline)
-                Text(stringResource(R.string.change_intro), style = Lettering.body)
-                Text(stringResource(R.string.change_privacy), style = Lettering.note, color = colors.textSoft)
+                Text(stringResource(R.string.change_intro).emphasized(), style = Lettering.body)
+                PicturedText(stringResource(R.string.change_privacy), R.drawable.ic_lock)
                 talk.lines.forEachIndexed { index, line ->
                     Bubble(line, newest = index == talk.lines.lastIndex)
                     line.proposal?.let {
@@ -166,7 +170,7 @@ private fun Ask(talk: ChangeViewModel) {
         keyboardActions = KeyboardActions(onSend = { send() }),
         shape = RoundedCornerShape(14.dp),
     )
-    MainButton(stringResource(R.string.change_send), send, Modifier.fillMaxWidth(), enabled = idle && talk.words.isNotBlank())
+    MainButton(stringResource(R.string.change_send), send, Modifier.fillMaxWidth(), enabled = idle && talk.words.isNotBlank(), icon = R.drawable.ic_send)
 }
 
 /** @param newest the last line, which a screen reader reads out by itself when it is an answer */
@@ -209,16 +213,16 @@ private fun Proposal(change: TripChange, open: Boolean, busy: Boolean, onTake: (
             )
         }
         if (change.stopsAfter != change.stopsBefore) {
-            Text(stringResource(R.string.change_stops, change.stopsBefore, change.stopsAfter), style = Lettering.body)
+            Change(stringResource(R.string.change_stops, change.stopsBefore, change.stopsAfter), R.drawable.ic_flag)
         }
         val before = change.finishBefore.inSeoul()
         val after = change.finishAfter.inSeoul()
         val finish = if (before == after) stringResource(R.string.change_finish_same, after) else stringResource(R.string.change_finish, before, after)
-        Text(finish, style = Lettering.body)
-        Text(stringResource(R.string.change_leave_by, change.leaveLastPlaceBy.inSeoul()), style = Lettering.body)
+        Change(finish, R.drawable.ic_clock)
+        Change(stringResource(R.string.change_leave_by, change.leaveLastPlaceBy.inSeoul()), R.drawable.ic_home)
         if (change.feeChange != 0) {
             val how = if (change.feeChange > 0) R.string.change_fee_more else R.string.change_fee_less
-            Text(stringResource(how, won(abs(change.feeChange))), style = Lettering.body)
+            Change(stringResource(how, won(abs(change.feeChange))), R.drawable.ic_won)
         }
         if (open) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -228,3 +232,7 @@ private fun Proposal(change: TripChange, open: Boolean, busy: Boolean, onTake: (
         }
     }
 }
+
+@Composable
+private fun Change(text: String, @DrawableRes icon: Int) =
+    PicturedText(text, icon, style = Lettering.body, color = SecretTheme.colors.text, tint = SecretTheme.colors.accent)

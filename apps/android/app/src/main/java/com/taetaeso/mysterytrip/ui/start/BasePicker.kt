@@ -44,11 +44,12 @@ import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.parts.FactChip
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.ui.parts.Note
+import com.taetaeso.mysterytrip.ui.parts.PicturedText
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
-import com.taetaeso.mysterytrip.ui.trip.Note
 import com.taetaeso.mysterytrip.ui.trip.rememberLocate
 import kotlinx.coroutines.launch
 
@@ -153,8 +154,8 @@ fun BasePicker(title: String, only: String? = null, same: (() -> Unit)? = null, 
                     shape = RoundedCornerShape(14.dp),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SideButton(stringResource(R.string.base_here), here.ask, Modifier.weight(1f), enabled = !busy)
-                    MainButton(stringResource(R.string.base_find), search, Modifier.weight(1f), enabled = !busy && words.isNotBlank())
+                    SideButton(stringResource(R.string.base_here), here.ask, Modifier.weight(1f), enabled = !busy, icon = R.drawable.ic_here)
+                    MainButton(stringResource(R.string.base_find), search, Modifier.weight(1f), enabled = !busy && words.isNotBlank(), icon = R.drawable.ic_find)
                 }
                 when {
                     here.locating -> Note(stringResource(R.string.departure_locating))
@@ -179,7 +180,7 @@ fun BasePicker(title: String, only: String? = null, same: (() -> Unit)? = null, 
                     Text(stringResource(R.string.base_regions_note), style = Lettering.note, color = colors.textSoft)
                     RegionChoice { pick(Base(it)) }
                 }
-                Text(stringResource(R.string.base_note), style = Lettering.note, color = colors.textSoft)
+                PicturedText(stringResource(R.string.base_note), R.drawable.ic_lock)
                 SideButton(stringResource(R.string.cancel), onClose, Modifier.fillMaxWidth())
             }
         }
