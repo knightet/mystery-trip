@@ -83,9 +83,9 @@ fun MissionCard(mission: Mission, model: TripViewModel, open: Boolean) {
                 Box(
                     Modifier
                         .size(40.dp)
-                        .background(colors.accent, CircleShape),
+                        .background(colors.point, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(painterResource(R.drawable.ic_check), null, tint = colors.onAccent) }
+                ) { Icon(painterResource(R.drawable.ic_check), null, tint = colors.onPoint) }
             }
         }
 

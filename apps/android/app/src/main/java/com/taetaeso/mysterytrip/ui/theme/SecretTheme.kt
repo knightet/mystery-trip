@@ -1,6 +1,7 @@
 package com.taetaeso.mysterytrip.ui.theme
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -11,6 +12,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.core.view.WindowCompat
 
 private val LocalPalette = staticCompositionLocalOf { Night }
@@ -46,6 +49,10 @@ fun SecretTheme(palette: Palette, darkTop: Boolean = palette.isNight, content: @
         )
     }
 }
+
+/** The sky over the whole screen. */
+@Composable
+fun Modifier.sky(): Modifier = background(Brush.verticalGradient(SecretTheme.colors.sky))
 
 /** So that ready-made Material parts such as the calendar match our own. */
 private fun Palette.toMaterial() = (if (isNight) darkColorScheme() else lightColorScheme()).copy(

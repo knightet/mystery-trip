@@ -191,7 +191,7 @@ fun <T> Options(options: List<Option<T>>, chosen: T, onChoose: (T) -> Unit) {
                     .heightIn(min = 56.dp)
                     .clip(FieldShape)
                     .background(colors.card)
-                    .border(1.dp, if (selected) colors.accent else colors.line, FieldShape)
+                    .border(1.dp, if (selected) colors.point else colors.line, FieldShape)
                     .selectable(selected, role = Role.RadioButton) { onChoose(option.value) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -200,14 +200,14 @@ fun <T> Options(options: List<Option<T>>, chosen: T, onChoose: (T) -> Unit) {
                 Box(
                     Modifier
                         .size(20.dp)
-                        .border(if (selected) 6.dp else 1.5.dp, if (selected) colors.accent else colors.textOff, CircleShape),
+                        .border(if (selected) 6.dp else 1.5.dp, if (selected) colors.point else colors.textOff, CircleShape),
                 )
                 Column(Modifier.weight(1f)) {
                     Text(option.name, style = Lettering.cardTitle)
                     Text(option.explanation, style = Lettering.note, color = colors.textSoft)
                 }
                 option.icon?.let {
-                    Icon(painterResource(it), null, Modifier.size(22.dp), tint = if (selected) colors.accent else colors.textOff)
+                    Icon(painterResource(it), null, Modifier.size(22.dp), tint = if (selected) colors.point else colors.textOff)
                 }
             }
         }

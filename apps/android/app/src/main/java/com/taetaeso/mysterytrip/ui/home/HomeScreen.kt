@@ -2,7 +2,6 @@ package com.taetaeso.mysterytrip.ui.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +50,7 @@ import com.taetaeso.mysterytrip.ui.parts.emphasized
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import com.taetaeso.mysterytrip.ui.theme.sky
 import kotlinx.coroutines.launch
 
 /**
@@ -85,7 +85,7 @@ fun HomeScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(SecretTheme.colors.background)
+            .sky()
             // Around the page and not in it, so that nothing scrolls up behind the clock of the phone.
             .safeDrawingPadding(),
     ) {

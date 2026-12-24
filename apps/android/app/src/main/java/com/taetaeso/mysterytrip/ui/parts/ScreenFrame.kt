@@ -1,6 +1,5 @@
 package com.taetaeso.mysterytrip.ui.parts
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import com.taetaeso.mysterytrip.ui.theme.sky
 
 /**
  * Headline, scrolling content, and buttons that stay at the bottom.
@@ -44,11 +44,10 @@ fun ScreenFrame(
     buttons: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = SecretTheme.colors
     Column(
         modifier
             .fillMaxSize()
-            .background(colors.background)
+            .sky()
             .safeDrawingPadding(),
     ) {
         top()

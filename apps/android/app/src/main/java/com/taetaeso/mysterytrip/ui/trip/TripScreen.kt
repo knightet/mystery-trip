@@ -1,7 +1,6 @@
 package com.taetaeso.mysterytrip.ui.trip
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +67,7 @@ import com.taetaeso.mysterytrip.ui.theme.Day
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.Night
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import com.taetaeso.mysterytrip.ui.theme.sky
 import java.time.LocalDate
 import kotlin.math.floor
 import kotlinx.coroutines.launch
@@ -158,7 +158,7 @@ private fun OnTheWay(model: TripViewModel, trip: TripPublic, onWayHome: () -> Un
     Column(
         Modifier
             .fillMaxSize()
-            .background(SecretTheme.colors.background)
+            .sky()
             .watchFinger(map)
             .safeDrawingPadding(),
     ) {
