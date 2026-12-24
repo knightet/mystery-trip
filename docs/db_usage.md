@@ -14,7 +14,7 @@ py -3.11 -m venv .venv
 - 실제 DB를 쓰려면 저장소 루트에 `.env`를 만들고 `DATABASE_URL=` 한 줄을 넣는다.
   값(Supabase Session pooler 주소)은 이태희가 팀 채팅이 아닌 **개인 메시지**로 따로 준다. `.env`는 커밋하지 않는다.
   - 비밀번호에 `@ # / ? :` 같은 글자가 있으면 주소에서는 `%40 %23 %2F %3F %3A`처럼 바꿔 써야 한다. 안 바꾸면 접속 주소가 깨진다.
-- `.env`가 없으면 `get_place_repo()`가 **가짜 개발용 데이터**(`apps/api/tests/fixtures/places_dev.json`, "가짜 장소 A 박물관" 같은 지어낸 장소 14곳)를 돌려주고 경고 로그를 남긴다.
+- `.env`가 없으면 `get_place_repo()`가 **가짜 개발용 데이터**(`apps/api/tests/fixtures/places_dev.json`, "가짜 장소 A 박물관" 같은 지어낸 장소 14곳)를 돌려주고 경고 로그를 남긴다. 모두 대전 장소라 이 상태로 서버를 켜면 코스는 나오지 않는다 (12/24부터 대전에서는 코스를 만들지 않는다).
 
 ## 2. 코드에서 부르기
 
@@ -68,7 +68,7 @@ repo = FakePlaceRepo.from_json(REPO_ROOT / "apps/api/tests/fixtures/places_dev.j
 | `repo.places(region=None, verified_only=True)` | `Place` 목록 (운영시간 `hours`, 휴무 `closures`, 미션 재료 `missions` 포함) |
 | `repo.place(place_id)` | `Place` 하나 (상태 상관없이) |
 | `repo.holidays()` | 공휴일 (2026-12-25, 2027-01-01) |
-| `repo.direct_routes(a=None, b=None)` | a에서 b로 바로 가는 차 (서울 포함). 없으면 대전에서 갈아탄다 (`app.validator.rides.plan_rides`) |
+| `repo.direct_routes(a=None, b=None)` | a에서 b로 바로 가는 차 (서울·인천·경기·강원 포함). 없으면 대전에서 갈아탄다 (`app.validator.rides.plan_rides`) |
 | `repo.transit_routes(region=None)` | 대전 ↔ 지역 교통 (가는 편·오는 편, 막차, 시각표 `departures`). 그날 다니는 차는 `app.timetable.runs_on(route, date)` |
 
 - 태그·미션 재료: `Place.tag_material`, `Place.story`, `Place.missions` (퀴즈는 `answer_verified=False`면 쓰지 않는다).

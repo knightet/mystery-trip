@@ -19,7 +19,7 @@ def test_seed_file_is_well_formed():
     assert courses, "예시 코스가 하나 이상 있어야 한다 (B7 대체 코스)"
     codes = [c["code"] for c in courses]
     assert len(codes) == len(set(codes))
-    regions = set(config.enabled_regions())
+    regions = set(config.start_regions())  # 대전·청주 코스도 남겨 두지만 새 여행에는 쓰지 않는다 (12/24)
     for c in courses:
         assert c["region"] in regions
         assert c["stops"] and all(s["stay_min"] > 0 for s in c["stops"])

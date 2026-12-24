@@ -12,7 +12,7 @@ from app.agent.prompt import (
     render_prompts,
     sunset_time,
 )
-from app.config import enabled_regions, load, rules
+from app.config import load, rules, start_regions
 from tests.agent.conftest import SAMPLE
 
 
@@ -23,7 +23,7 @@ def test_sample_loads_as_candidates(sample):
     assert sample.skipped == []  # DB(list_candidates)가 만든 샘플은 계약에 다 맞는다
     sample_regions = {c.region for c in sample.candidates}
     assert sample_regions  # 샘플에 지역이 하나는 있어야 한다
-    assert sample_regions <= set(enabled_regions())
+    assert sample_regions <= set(start_regions())
     assert all(c.fee_adult is not None for c in sample.candidates)
 
 

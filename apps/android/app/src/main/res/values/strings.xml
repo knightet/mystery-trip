@@ -365,6 +365,17 @@
     <string name="terminal_yesan_station">예산역</string>
     <string name="terminal_andong_station">안동역</string>
     <string name="terminal_cheongju_station">청주역</string>
+    <string name="terminal_incheon">인천종합터미널</string>
+    <string name="terminal_suwon">수원역</string>
+    <string name="terminal_pyeongtaek">평택역</string>
+    <string name="terminal_yangpyeong">양평역</string>
+    <string name="terminal_wonju_station">원주역</string>
+    <string name="terminal_wonju">원주종합버스터미널</string>
+    <string name="terminal_yeongwol">영월역</string>
+    <string name="terminal_mindungsan">민둥산역</string>
+    <string name="terminal_taebaek">태백역</string>
+    <string name="terminal_yuseong">유성복합터미널</string>
+    <string name="terminal_jecheon_bus">제천시외버스터미널</string>
 
     <!-- Where to start and end, and the stages of the way -->
     <string name="start_bases">어디서 출발하나요?</string>
@@ -387,6 +398,8 @@
     <string name="area_gangwon">강원</string>
     <string name="area_chungnam">대전/충남</string>
     <string name="area_chungbuk">충북</string>
+    <string name="area_jeonbuk">전북</string>
+    <string name="area_gyeongsang">경상</string>
     <string name="area_other">그 밖의 지역</string>
     <string name="area_empty">아직 준비하고 있어요</string>
     <string name="area_open">펼쳐짐</string>

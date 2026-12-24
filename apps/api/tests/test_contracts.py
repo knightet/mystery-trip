@@ -372,7 +372,8 @@ def test_categories_enabled_exactly_six(openapi):
 def test_regions_config(registry, openapi):
     cfg = load_json(CONFIG_DIR / "regions.json")
     names = [r["name_ko"] for r in cfg["regions"]]
-    assert names == ["대전", "서울", "공주", "세종", "부여", "청주", "논산", "금산", "옥천", "영동", "무주",
+    assert names == ["대전", "서울", "인천", "수원", "평택", "양평", "원주", "영월", "정선", "태백",
+                     "공주", "세종", "부여", "청주", "논산", "금산", "옥천", "영동", "무주",
                      "김제", "보령", "예산", "정읍", "남원", "밀양", "제천", "안동", "통영"]
     errs = errors_of(component_validator(registry, "RegionsResponse"), {"regions": cfg["regions"]})
     assert not errs, errs

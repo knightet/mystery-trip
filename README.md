@@ -2,13 +2,14 @@
 
 Mystery Trip sends travellers on a day trip without telling them where they are going.
 The app shows only a few keyword tags for the next stop. The place name and an optional mission open once you arrive.
-You choose where to start and where to end the day, in any of the 19 regions. Both are in Daejeon unless you change them.
+Every trip goes to one of 16 population-decline areas. You choose where to start and where to end the day, there or in
+12 other cities and counties. Both are in Daejeon unless you change them.
 Every course uses public transport only. No car is needed.
 The places come from a pool the team built from official sources. An AI puts courses together from that pool, and
 rule code checks each course before the user sees it.
 
 **Why (AI for Social Good).** Mystery Trip sends day trippers to smaller towns instead of the usual big cities.
-Sixteen of the 19 regions are population-decline areas designated by the Ministry of the Interior and Safety
+It only makes courses in 16 population-decline areas designated by the Ministry of the Interior and Safety
 ([list in force since 2026-10-20](https://www.mois.go.kr/frt/sub/a06/b06/populationDecline/screen.do)):
 
 - **Chungnam:** Gongju, Buyeo, Nonsan, Geumsan, Boryeong, Yesan
@@ -16,8 +17,9 @@ Sixteen of the 19 regions are population-decline areas designated by the Ministr
 - **Jeonbuk:** Muju, Gimje, Jeongeup, Namwon
 - **Gyeongbuk and Gyeongnam:** Andong, Miryang, Tongyeong
 
-The other three are Daejeon, Sejong and Cheongju. Daejeon is the transport hub: a trip between two other regions
-changes there. Before it builds a course, the server checks which regions can be visited and left again that day.
+A day can also start or end in Daejeon, Sejong, Cheongju, Seoul, Incheon, Suwon, Pyeongtaek, Yangpyeong, Wonju,
+Yeongwol, Jeongseon or Taebaek, but no course goes there. Daejeon is the transport hub: when no bus or train runs straight
+between two regions, the trip changes there. Before it builds a course, the server checks which regions can be visited and left again that day.
 Hiding the destination lets the app suggest towns that travellers
 might not pick on their own. Every course is built for buses and trains, so people without a car can join too.
 
@@ -144,7 +146,7 @@ cd apps/api
 | Method | Path | What |
 |---|---|---|
 | GET | `/health` | Server status |
-| GET | `/regions` | The 19 regions, and whether each has enough verified places to build courses |
+| GET | `/regions` | The 28 regions, which of them are only for starting and ending the day, and whether each of the others has enough verified places to build courses |
 | POST | `/courses/generate` | Conditions in, three validated course cards out (60-second limit) |
 | POST | `/trips` | Start a trip from a card; returns an 8-character share code |
 | GET | `/trips/{code}` | Trip state. Locked steps are hidden |
@@ -197,7 +199,7 @@ The app holds only one key, the Kakao native app key. Deployment steps are in [d
 | Kakao Mobility directions (transit and walking) | Directions to the open step, from a starting point to the first bus or train, and from the last one to the return point | Called on the server for each request and never stored. For a hidden stop, its name is never sent and the last stop to get off at is never shown |
 | MOLIT nationwide bus stop locations (국토교통부_전국 버스정류장 위치정보, data.go.kr 15067528) | Terminal and station coordinates for Gongju, Cheongju, Ganggyeong, Yeongdong, Muju and Gimje, and the BRT stop in Sejong (`data/terminals.csv`) | Public data. Stop number and collection date are in each row |
 | OpenStreetMap | Coordinates for the terminals and stations of the other regions and for the Daejeon departure points, entered by the team (`data/terminals.csv`) | © OpenStreetMap contributors, ODbL |
-| Intercity bus booking site (txbus.t-money.co.kr), Korail timetable, Buyeo County website | Bus and train departure times between Daejeon and every other region except Sejong (`db/seed/transit_timetable.json`) | Entered by the team. Every route has `source_url` and `checked_at` |
+| Intercity bus booking site (txbus.t-money.co.kr), Korail timetable, Buyeo County website | Bus and train departure times between Daejeon and every other region except Sejong (`db/seed/transit_timetable.json`), and most of those that do not pass through Daejeon (`db/seed/direct_routes.json`) | Entered by the team. Every route has `source_url` and `checked_at` |
 | Sejong BRT: Sejong bus information system (bis.sejong.go.kr) and Sejong City Transport Corporation (sctc.kr) | First and last buses, and how often they run | No official ride time is published, so the team timed buses on the live position map on 2026-12-22 |
 | Bus timetable site (transportation.asamaru.net) | Ride time from Buyeo to Daejeon (101 minutes) | Not an official value. The note in the data says so |
 | Public holidays | Entered by hand (`db/seed/holidays.sql`) | |

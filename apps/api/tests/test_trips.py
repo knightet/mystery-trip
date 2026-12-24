@@ -111,6 +111,14 @@ def test_create_trip_hides_locked_and_open_steps(client, registry, mode):  # noq
     assert client.get(f"/api/v1/trips/{data['share_code']}").json() == trip
 
 
+@pytest.mark.real_regions
+def test_tags_of_an_older_trip_do_not_name_its_region():
+    """대전은 이제 코스를 만들지 않지만 이미 만든 대전 여행의 태그에도 지역 이름이 나오면 안 된다."""
+    place = replace(FakePlaceRepo.from_json(FIX).places()[0], region="대전", name="어떤 곳",
+                    sub_tags=("대전 명소", "빵지순례"))
+    assert step_content.template_tags(place) == ["빵지순례"]
+
+
 def test_template_tags_and_missions(client):
     trip = client.trips.trips.load(start(client)["share_code"])
     s1, s2, s3 = trip.steps

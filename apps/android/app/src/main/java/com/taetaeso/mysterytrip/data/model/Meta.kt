@@ -15,7 +15,7 @@ data class Region(
     @SerialName("name_ko") val nameKo: String,
     @SerialName("name_en") val nameEn: String,
     val enabled: Boolean,
-    /** True for Seoul: a trip can start and end there, but never goes there. */
+    /** True for a region like Daejeon or Seoul: a trip can start and end there, but never goes there. */
     @SerialName("start_only") val startOnly: Boolean? = null,
 )
 

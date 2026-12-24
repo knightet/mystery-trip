@@ -96,9 +96,24 @@ def test_estimated_fare_is_marked(near):
 
 
 # ---------------------------------------------------------------- 서울은 출발·도착만
-def test_seoul_is_a_start_not_a_destination():
-    assert "서울" in config.start_regions() and "서울" not in config.enabled_regions()
-    assert set(config.start_regions()) - set(config.enabled_regions()) == {"서울"}
+DECLINE = {"공주", "부여", "논산", "금산", "보령", "예산", "옥천", "영동", "제천", "무주", "김제", "정읍",
+           "남원", "안동", "밀양", "통영"}  # 행안부 인구감소지역 고시 (2026-10-20 시행)
+
+
+@pytest.mark.real_regions
+def test_courses_are_only_made_in_population_decline_areas():
+    """떠나고 돌아오는 곳은 더 많지만 코스는 인구감소지역에서만 만든다 (12/24 이태희 요청)."""
+    assert set(config.enabled_regions()) == DECLINE
+    assert {"대전", "세종", "청주", "서울"} <= set(config.start_regions()) - DECLINE
+
+
+def test_every_start_has_a_ride_out_and_back(seed):
+    """출발지로만 더한 곳마다 인구감소지역으로 바로 오가는 차가 있어야 한다."""
+    pairs = {(r["from_region"], r["to_region"]) for r in seed.load()}
+    old = {"대전", "세종", "청주"}  # 대전 ↔ 지역 표(transit_routes)로 다닌다
+    for start in set(config.start_regions()) - DECLINE - old:
+        out = {b for a, b in pairs if a == start and b in DECLINE}
+        assert out & {a for a, b in pairs if b == start}, start
 
 
 def test_generate_from_seoul(client, near):  # noqa: F811
@@ -109,6 +124,16 @@ def test_generate_from_seoul(client, near):  # noqa: F811
     cards = r.json()["cards"]
     assert len(cards) == 3 and all(c.get("region") != "서울" for c in cards)
     assert {c["outbound_bus"]["from_terminal"] for c in cards} <= {"서울남부터미널", "서울역"}
+
+
+@pytest.mark.parametrize("address,region", [
+    ("인천 미추홀구 연남로 35", "인천"), ("경기 수원시 팔달구 덕영대로 924", "수원"),
+    ("강원특별자치도 원주시 북원로 1860", "원주"), ("경기도 양평군 양평읍 역전길 30", "양평"),
+    ("경북 안동시 경동로 1", "안동"), ("경상남도 밀양시 중앙로 62", "밀양"),
+    ("경남 통영시 광도면 죽림3로 1", "통영"),
+    ("경기 광주시 경안로 1", None), ("부산 동구 중앙대로 206", None)])
+def test_address_in_gyeonggi_gangwon_and_gyeongsang(address, region):
+    assert region_of(address, config.start_regions()) == region
 
 
 @pytest.mark.parametrize("address", ["서울 용산구 한강대로 405", "서울특별시 중구 세종대로 110"])
@@ -136,7 +161,8 @@ def test_seed_is_whole(seed):
     known = set(config.start_regions())
     assert {x for p in pairs for x in p} <= known
     assert {("서울", "대전"), ("대전", "서울"), ("공주", "부여"), ("부여", "논산"), ("김제", "정읍")} <= pairs
-    assert not any("대전" in p and "서울" not in p for p in pairs)  # 대전 ↔ 지역은 transit_routes에만 있다
+    # 대전 ↔ 코스 지역은 transit_routes에만 있다
+    assert not any("대전" in p and set(p) & {*DECLINE, "세종", "청주"} for p in pairs)
     for r in rows:
         c = seed.columns(r)
         assert c["minutes"] > 0 and c["fare"] and c["daily_count"] >= seed.MIN_DAILY

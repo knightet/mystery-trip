@@ -110,7 +110,7 @@ def step_material(seq: int, place: Place) -> StepMaterial:
 
 
 def _leaks(tag: str, place: Place) -> bool:
-    banned = name_parts(place.name) | set(config.enabled_regions())
+    banned = name_parts(place.name) | {*config.enabled_regions(), place.region}
     return (any(b and b in tag for b in banned)
             or any(b in tag.casefold() for b in english_parts(place.name_en)))
 
