@@ -24,6 +24,13 @@
 - 장소를 더하거나 이름을 바꾸면 `data/place_names_en.csv`(region,name,name_en)에도 한 줄 적는다. 이름은 DB의 `places.name`과 똑같이 쓴다.
 - 영어 이름은 로마자 + 뜻으로 적는다 (마곡사 → Magoksa Temple). 표에 없으면 영어 여행에서도 한국어 이름만 나온다.
 
+## 장소 사진
+
+- 도착한 장소의 이름 뒤에 깔 사진 주소는 `data/place_photos.csv`(region,name,photo_url,source_url,checked_at)에 적는다. 이름은 DB의 `places.name`과 똑같이 쓴다. 표에 없으면 앱은 사진 없이 보라색 배경을 보여 준다.
+- TourAPI `searchKeyword2`의 `firstimage`나 `detailImage2`의 `originimgurl` 가운데 **`cpyrhtDivCd`가 `Type1`(공공누리 제1유형, 출처 표시)인 것만** 쓴다. `Type3`은 고칠 수 없는 조건이라, 자르고 어둡게 덮는 이 화면에는 쓰지 않는다.
+- 사진 파일은 저장하지 않고 주소만 적는다 (`http://`는 `https://`로 바꿔 적는다). `source_url`에는 키를 넣지 않는다.
+- 꼭 눈으로 보고 넣는다. 관광공사 자료에 다른 곳 사진이 붙어 있기도 하다 (정읍 이오일스페이스에 고흥우주발사전망대 사진). 12/23에 209곳을 골랐다.
+
 ## 퀴즈에서 같은 답으로 볼 말
 
 - 말끝(김구입니다), 숫자·단위(5.6 = 5.6km), 긴 낱말의 작은 오타는 서버가 알아서 맞다고 본다 (`apps/api/app/services/answers.py`).

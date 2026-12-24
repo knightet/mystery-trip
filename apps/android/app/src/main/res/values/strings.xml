@@ -221,6 +221,7 @@
     <string name="trip_skip_title">이 장소를 건너뛸까요?</string>
     <string name="trip_skip_text">바로 다음 장소의 태그를 열어요. 건너뛴 장소로는 다시 돌아올 수 없어요</string>
     <string name="place_revealed">%1$d번째 장소 공개</string>
+    <string name="place_photo_by">사진: 한국관광공사</string>
     <string name="place_alight_stop">내리는 곳: %1$s</string>
     <string name="place_next">다음 장소로</string>
     <string name="place_finish">여행 마무리로</string>

@@ -1170,6 +1170,14 @@ components:
           description: 하차 정류장 (도시철도·도보 구간은 null일 수 있음)
         kakao_place_url:
           type: [string, 'null']
+        photo_url:
+          type: [string, 'null']
+          format: uri
+          pattern: '^https://'
+          description: |
+            이름 뒤에 깔 장소 사진의 주소 (12/23). 없는 장소는 null이고, 키가 없어도 같은 뜻이다.
+            모두 한국관광공사 TourAPI의 공공누리 제1유형 사진이다. 앱은 사진과 함께 출처(한국관광공사)를 적는다.
+            장소를 바로 알려 주므로 도착 전 단계에는 키 자체가 없다.
         missions:
           type: array
           items:

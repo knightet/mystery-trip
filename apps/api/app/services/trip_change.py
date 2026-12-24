@@ -452,7 +452,8 @@ def _new_steps(deps: TripDeps, trip: TripRecord, rest: Rest, stops: list[PlanSto
     made = {p.id: StepRecord(
         seq=0, place_id=p.id, status="LOCKED", planned_arrive_at=None, planned_leave_at=None, tags=tags,
         missions=missions, name=p.name, category=p.categories[0], lat=p.lat, lng=p.lng,
-        alight_stop=p.nearest_stop, kakao_place_url=p.kakao_place_url, name_en=p.name_en)
+        alight_stop=p.nearest_stop, kakao_place_url=p.kakao_place_url, name_en=p.name_en,
+        photo_url=p.photo_url)
         for p, (tags, missions) in zip(new, content, strict=True)}
     stays = {t.place_id: t for t in check.timeline if t.kind == "STAY"}
     first = rest.steps[0]
