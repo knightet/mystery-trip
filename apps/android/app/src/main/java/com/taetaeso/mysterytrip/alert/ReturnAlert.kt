@@ -7,6 +7,6 @@ interface ReturnAlert {
     /** Call it whenever the trip changes: the server may move the time. */
     fun watch(trip: TripPublic)
 
-    /** The trip is over. */
-    fun forget()
+    /** The trip [code] is over or gone. The alarm of another trip stays. */
+    fun forget(code: String)
 }

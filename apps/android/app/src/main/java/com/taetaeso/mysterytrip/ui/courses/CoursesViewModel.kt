@@ -72,7 +72,7 @@ class CoursesViewModel(
         working(Work.LEAVING) {
             val created = api.createTrip(TripCreateRequest(offer.generationId, card.index, offer.revealMode))
             bases.keep(created.shareCode, planner.start, planner.end)
-            diary.begin(created.shareCode, card)
+            diary.begin(created.shareCode, card, checkNotNull(planner.wish), created.trip.steps.size)
             tripCode = created.shareCode
         }
     }

@@ -44,7 +44,7 @@ class ArrivalTest {
 
     private object NoAlert : ReturnAlert {
         override fun watch(trip: TripPublic) = Unit
-        override fun forget() = Unit
+        override fun forget(code: String) = Unit
     }
 
     private val server = Server(

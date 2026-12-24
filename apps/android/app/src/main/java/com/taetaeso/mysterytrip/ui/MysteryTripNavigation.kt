@@ -14,11 +14,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.taetaeso.mysterytrip.data.TripDiary
+import com.taetaeso.mysterytrip.data.removeTrip
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.courses.CoursesScreen
 import com.taetaeso.mysterytrip.ui.generating.GeneratingScreen
 import com.taetaeso.mysterytrip.ui.home.BookingGuideScreen
 import com.taetaeso.mysterytrip.ui.home.HomeScreen
+import com.taetaeso.mysterytrip.ui.home.PlannedScreen
 import com.taetaeso.mysterytrip.ui.returning.ReturnScreen
 import com.taetaeso.mysterytrip.ui.start.StartScreen
 import com.taetaeso.mysterytrip.ui.summary.SummaryScreen
@@ -32,6 +34,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object Home
 @Serializable data object Start
 @Serializable data object Booking
+@Serializable data object PlannedList
 @Serializable data object Generating
 @Serializable data object Courses
 @Serializable data class Trip(val code: String)
@@ -56,33 +59,43 @@ private fun Screens(diary: TripDiary, wayHome: String?, onWayHomeShown: () -> Un
     val scope = rememberCoroutineScope()
     val nav = rememberNavController()
     val goHome: () -> Unit = { nav.popBackStack(Home, inclusive = false) }
-    // The server no longer knows this trip. An earlier one being gone says nothing about the one going on.
-    val loseTrip: (String) -> Unit = { code ->
+    // Takes one trip off this phone. Other trips and their notes stay.
+    val drop: (String) -> Unit = { code ->
         app.ways.forget(code)
         app.bases.forget(code)
-        if (code == diary.code) {
-            app.returnAlert.forget()
-            scope.launch { diary.clear() }
-        }
+        scope.launch { removeTrip(code, diary, app.returnAlert, app.tripApi) }
+    }
+    // The server no longer knows this trip.
+    val loseTrip: (String) -> Unit = { code ->
+        drop(code)
         goHome()
     }
+
+    val start: () -> Unit = { nav.navigate(Start) { launchSingleTop = true } }
+    // Opened on top of the list, so that going back returns to it.
+    val openFromList: (String) -> Unit = { nav.navigate(Trip(it)) { launchSingleTop = true } }
 
     NavHost(nav, startDestination = Home) {
         composable<Home> {
             SecretTheme(Night) {
                 HomeScreen(
-                    onStart = { nav.navigate(Start) { launchSingleTop = true } },
+                    onStart = start,
                     onGoOn = { nav.openFromHome(Trip(it)) },
+                    onPlanned = { nav.navigate(PlannedList) { launchSingleTop = true } },
                     onRemember = { nav.openFromHome(Summary(it)) },
                     onBooking = { nav.navigate(Booking) { launchSingleTop = true } },
+                    onDelete = drop,
                 )
             }
+        }
+        composable<PlannedList> {
+            SecretTheme(Night) { PlannedScreen(onBack = { nav.popBackStack() }, start, openFromList, drop) }
         }
         composable<Booking> {
             SecretTheme(Night) { BookingGuideScreen(onBack = { nav.popBackStack() }) }
         }
         composable<Start> {
-            SecretTheme(Night) { StartScreen(onBack = goHome, onNext = { nav.navigate(Generating) }) }
+            SecretTheme(Night) { StartScreen(onBack = { nav.popBackStack() }, onNext = { nav.navigate(Generating) }) }
         }
         composable<Generating> {
             // Going back from the courses returns to the form, not to the waiting screen.
@@ -98,7 +111,7 @@ private fun Screens(diary: TripDiary, wayHome: String?, onWayHomeShown: () -> Un
             TripScreen(
                 code,
                 onWayHome = { nav.navigate(Return(code)) { launchSingleTop = true } },
-                onFinished = { nav.openFromHome(Return(code)) },
+                onFinished = { nav.replace(Trip(code), with = Return(code)) },
                 onGone = { loseTrip(code) },
                 onHome = goHome,
             )
@@ -122,10 +135,12 @@ private fun Screens(diary: TripDiary, wayHome: String?, onWayHomeShown: () -> Un
 
     LaunchedEffect(wayHome) {
         if (wayHome == null) return@LaunchedEffect
-        val here = nav.currentBackStackEntry?.destination
-        if (here?.hasRoute<Return>() != true) {
+        val entry = nav.currentBackStackEntry
+        val here = entry?.destination
+        // The screens on show may be those of another trip.
+        if (here?.hasRoute<Return>() != true || entry.toRoute<Return>().code != wayHome) {
             // The app may have been closed since. Going back has to lead to the trip either way.
-            if (here?.hasRoute<Trip>() != true) nav.openFromHome(Trip(wayHome))
+            if (here?.hasRoute<Trip>() != true || entry.toRoute<Trip>().code != wayHome) nav.openFromHome(Trip(wayHome))
             nav.navigate(Return(wayHome))
         }
         onWayHomeShown()

@@ -1,9 +1,8 @@
 package com.taetaeso.mysterytrip.ui.start
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,10 +10,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taetaeso.mysterytrip.R
@@ -24,11 +19,11 @@ import com.taetaeso.mysterytrip.data.model.Intensity
 import com.taetaeso.mysterytrip.data.model.RevealMode
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.parts.MainButton
+import com.taetaeso.mysterytrip.ui.parts.Note
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
+import com.taetaeso.mysterytrip.ui.parts.SectionTitle
 import com.taetaeso.mysterytrip.ui.parts.dayText
 import com.taetaeso.mysterytrip.ui.parts.screenLanguage
-import com.taetaeso.mysterytrip.ui.theme.Lettering
-import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -70,34 +65,34 @@ fun StartForm(
         headline = stringResource(R.string.start_headline),
         note = stringResource(R.string.start_note),
         buttons = {
-            MainButton(stringResource(R.string.start_next), onNext, Modifier.weight(1f), enabled = problem == null)
+            MainButton(stringResource(R.string.start_next), onNext, Modifier.weight(1f), enabled = problem == null, icon = R.drawable.ic_hat)
         },
     ) {
-        Section(stringResource(R.string.start_bases))
+        SectionTitle(stringResource(R.string.start_bases), R.drawable.ic_go)
         BaseField(stringResource(R.string.start_base), wish.start, R.drawable.ic_here, empty = "") { picker = Picker.START }
         BaseField(stringResource(R.string.end_base), wish.end, R.drawable.ic_home, empty = stringResource(R.string.base_same)) { picker = Picker.END }
 
-        Section(stringResource(R.string.start_date))
-        PickField(daysAhead(today, wish.date), dayText(wish.date), R.drawable.ic_calendar) { picker = Picker.DATE }
+        SectionTitle(stringResource(R.string.start_date), R.drawable.ic_calendar)
+        PickField(daysAhead(today, wish.date), dayText(wish.date), R.drawable.ic_next) { picker = Picker.DATE }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PickField(stringResource(R.string.start_departure), wish.departAt.toString(), null, Modifier.weight(1f)) {
+            PickField(stringResource(R.string.start_departure), wish.departAt.toString(), R.drawable.ic_clock, Modifier.weight(1f)) {
                 picker = Picker.DEPARTURE
             }
-            PickField(stringResource(R.string.start_return), wish.returnAt.toString(), null, Modifier.weight(1f)) {
+            PickField(stringResource(R.string.start_return), wish.returnAt.toString(), R.drawable.ic_clock, Modifier.weight(1f)) {
                 picker = Picker.RETURN
             }
         }
         ProblemText(problem.takeIf { it != TripWish.Problem.NOBODY })
 
-        Section(stringResource(R.string.start_reveal))
+        SectionTitle(stringResource(R.string.start_reveal), R.drawable.ic_quiz)
         Options(
             catalog.revealModes.map {
-                Option(it.code, if (english) it.nameEn else it.nameKo, stringResource(it.code.explanation()))
+                Option(it.code, if (english) it.nameEn else it.nameKo, stringResource(it.code.explanation()), it.code.icon)
             },
             wish.revealMode,
         ) { onChange { copy(revealMode = it) } }
 
-        Section(stringResource(R.string.start_people))
+        SectionTitle(stringResource(R.string.start_people), R.drawable.ic_people)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PeopleCounter(stringResource(R.string.start_men), wish.men, { onChange { copy(men = it) } }, Modifier.weight(1f))
             PeopleCounter(stringResource(R.string.start_women), wish.women, { onChange { copy(women = it) } }, Modifier.weight(1f))
@@ -106,7 +101,7 @@ fun StartForm(
 
         BudgetSlider(wish.budget) { onChange { copy(budget = it) } }
 
-        Section(stringResource(R.string.start_pace))
+        SectionTitle(stringResource(R.string.start_pace), R.drawable.ic_pace)
         Options(
             catalog.intensities.map {
                 Option(it.code, if (english) it.nameEn else it.nameKo, stringResource(it.code.explanation()))
@@ -132,17 +127,6 @@ fun StartForm(
 }
 
 @Composable
-private fun Section(text: String) {
-    Text(
-        text,
-        Modifier
-            .padding(top = 6.dp)
-            .semantics { heading() },
-        style = Lettering.cardTitle,
-    )
-}
-
-@Composable
 private fun ProblemText(problem: TripWish.Problem?) {
     if (problem == null) return
     val text = when (problem) {
@@ -150,12 +134,7 @@ private fun ProblemText(problem: TripWish.Problem?) {
         TripWish.Problem.ALREADY_PAST -> R.string.problem_past
         TripWish.Problem.RETURNS_BEFORE_LEAVING -> R.string.problem_return
     }
-    Text(
-        stringResource(text),
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = Lettering.note,
-        color = SecretTheme.colors.warning,
-    )
+    Note(stringResource(text), warning = true)
 }
 
 @Composable
@@ -171,6 +150,15 @@ private fun Intensity.explanation() = when (this) {
     Intensity.NORMAL -> R.string.pace_normal
     Intensity.RELAXED -> R.string.pace_relaxed
 }
+
+/** How much is seen: everything, what the places are about, or nothing. */
+@get:DrawableRes
+val RevealMode.icon: Int
+    get() = when (this) {
+        RevealMode.FULL -> R.drawable.ic_eye
+        RevealMode.PARTIAL -> R.drawable.ic_tag
+        RevealMode.RANDOM -> R.drawable.ic_lock
+    }
 
 private fun RevealMode.explanation() = when (this) {
     RevealMode.FULL -> R.string.reveal_full

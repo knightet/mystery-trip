@@ -28,9 +28,12 @@ class PaletteTest {
                 "warning on card" to (p.warning to p.card),
                 "accent on background" to (p.accent to p.background),
                 "text on accent" to (p.onAccent to p.accent),
+                "text on point" to (p.onPoint to p.point),
                 "text on secret" to (p.onSecret to p.secret),
                 "number on the destination" to (Color.White to Destination),
-            )
+            ) + p.sky.flatMapIndexed { at, sky ->
+                listOf("text", "soft text", "accent", "warning").zip(listOf(p.text, p.textSoft, p.accent, p.warning)) { name, color -> "$name on sky $at" to (color to sky) }
+            }
             pairs.forEach { (name, colors) ->
                 val ratio = contrast(colors.first, colors.second)
                 assertTrue("$name is $ratio (night: ${p.isNight})", ratio >= 4.5f)

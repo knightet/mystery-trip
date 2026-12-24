@@ -54,9 +54,9 @@ fun OnRail(
         Box(
             Modifier
                 .size(circle)
-                .background(if (lit) colors.accent else colors.quiet, CircleShape),
+                .background(if (lit) colors.point else colors.quiet, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Icon(painterResource(icon), null, Modifier.size(circle * 0.6f), tint = if (lit) colors.onAccent else colors.text) }
+        ) { Icon(painterResource(icon), null, Modifier.size(circle * 0.6f), tint = if (lit) colors.onPoint else colors.text) }
         Column(
             Modifier
                 .weight(1f)
@@ -72,5 +72,5 @@ fun OnRail(
 @Composable
 fun StageText(title: String, note: String?) = Column {
     Text(title, style = Lettering.cardTitle)
-    if (note != null) Text(note, style = Lettering.note, color = SecretTheme.colors.textSoft)
+    if (note != null) Text(note.emphasized(), style = Lettering.note, color = SecretTheme.colors.textSoft)
 }

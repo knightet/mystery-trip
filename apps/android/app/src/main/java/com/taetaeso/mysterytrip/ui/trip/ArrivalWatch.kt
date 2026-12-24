@@ -10,9 +10,6 @@ import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +27,8 @@ import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.location.LocationAccess
 import com.taetaeso.mysterytrip.location.locationAccess
 import com.taetaeso.mysterytrip.location.positions
-import com.taetaeso.mysterytrip.ui.theme.Lettering
+import com.taetaeso.mysterytrip.ui.parts.AskDialog
+import com.taetaeso.mysterytrip.ui.parts.PicturedText
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 
 /**
@@ -58,11 +56,11 @@ fun ArrivalWatch(model: TripViewModel) {
     }
 
     when (access) {
-        LocationAccess.NOT_ALLOWED -> TurnOnCard(stringResource(R.string.arrival_not_allowed)) {
+        LocationAccess.NOT_ALLOWED -> TurnOnCard(stringResource(R.string.arrival_not_allowed), R.drawable.ic_here) {
             askedAt = SystemClock.elapsedRealtime()
             ask.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION))
         }
-        LocationAccess.SWITCHED_OFF -> TurnOnCard(stringResource(R.string.arrival_switched_off)) {
+        LocationAccess.SWITCHED_OFF -> TurnOnCard(stringResource(R.string.arrival_switched_off), R.drawable.ic_here) {
             activity.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
         }
         LocationAccess.ALLOWED -> {
@@ -70,9 +68,9 @@ fun ArrivalWatch(model: TripViewModel) {
             LaunchedEffect(lifecycle, model) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { activity.positions().collect(model::moved) }
             }
-            Text(
+            PicturedText(
                 stringResource(if (model.nearby) R.string.arrival_nearby else R.string.arrival_watching),
-                style = Lettering.note,
+                R.drawable.ic_here,
                 color = if (model.nearby) SecretTheme.colors.accent else SecretTheme.colors.textSoft,
             )
         }
@@ -87,20 +85,16 @@ fun ArrivalWatch(model: TripViewModel) {
 fun rememberArrive(model: TripViewModel): () -> Unit {
     var asking by rememberSaveable { mutableStateOf(false) }
     if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.arrive_ask_title), style = Lettering.button) },
-            text = { Text(stringResource(if (model.farAway) R.string.arrive_ask_far else R.string.arrive_ask_text), style = Lettering.body) },
-            confirmButton = {
-                TextButton({
-                    asking = false
-                    model.arrive()
-                }) { Text(stringResource(R.string.arrive_ask_yes), style = Lettering.cardTitle) }
-            },
-            dismissButton = {
-                TextButton({ asking = false }) { Text(stringResource(R.string.arrive_ask_no), style = Lettering.cardTitle) }
-            },
-        )
+        AskDialog(
+            stringResource(R.string.arrive_ask_title),
+            stringResource(if (model.farAway) R.string.arrive_ask_far else R.string.arrive_ask_text),
+            yes = stringResource(R.string.arrive_ask_yes),
+            no = stringResource(R.string.arrive_ask_no),
+            onNo = { asking = false },
+        ) {
+            asking = false
+            model.arrive()
+        }
     }
     return { if (model.nearby) model.arrive() else asking = true }
 }

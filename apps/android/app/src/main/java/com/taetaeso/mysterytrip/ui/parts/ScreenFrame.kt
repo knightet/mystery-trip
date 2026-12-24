@@ -1,7 +1,5 @@
 package com.taetaeso.mysterytrip.ui.parts
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,17 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
+import com.taetaeso.mysterytrip.ui.theme.sky
 
 /**
  * Headline, scrolling content, and buttons that stay at the bottom.
@@ -50,11 +44,10 @@ fun ScreenFrame(
     buttons: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = SecretTheme.colors
     Column(
         modifier
             .fillMaxSize()
-            .background(colors.background)
+            .sky()
             .safeDrawingPadding(),
     ) {
         top()
@@ -72,28 +65,40 @@ fun ScreenFrame(
     }
 }
 
-/** The part of [ScreenFrame] that scrolls: headline, note and content. For a screen that lays out the rest itself. */
+/**
+ * The part of [ScreenFrame] that scrolls: headline, note and content. For a screen that lays out the rest itself.
+ *
+ * @param aboveGone see [ToTopButton]
+ * @param onTop what else belongs to going back to the top
+ */
 @Composable
 fun FrameBody(
     headline: String,
     note: String?,
     modifier: Modifier = Modifier,
     topGap: Dp = 24.dp,
+    aboveGone: Boolean = false,
+    onTop: suspend () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = SecretTheme.colors
-    Column(
-        modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp)
-            .padding(top = topGap, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column {
-            Text(headline, Modifier.semantics { heading() }, style = Lettering.headline, color = colors.text)
-            if (note != null) Text(note, style = Lettering.note, color = colors.textSoft)
+    val scroll = rememberScrollState()
+    Box(modifier) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll)
+                .padding(horizontal = 18.dp)
+                .padding(top = topGap, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column {
+                Text(headline, Modifier.semantics { heading() }, style = Lettering.headline, color = colors.text)
+                if (note != null) Text(note.emphasized(), style = Lettering.note, color = colors.textSoft)
+            }
+            content()
         }
-        content()
+        ToTopButton(scroll, aboveGone, onTop)
     }
 }
 
@@ -118,21 +123,7 @@ private fun TopBar(title: String, onBack: (() -> Unit)?) {
         contentAlignment = Alignment.Center,
     ) {
         if (onBack != null) {
-            Surface(
-                onClick = onBack,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .size(48.dp)
-                    .padding(4.dp),
-                shape = CircleShape,
-                color = colors.card,
-                contentColor = colors.text,
-                border = BorderStroke(1.dp, colors.line),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back), Modifier.size(20.dp))
-                }
-            }
+            RoundButton(R.drawable.ic_back, stringResource(R.string.back), onBack, Modifier.align(Alignment.CenterStart))
         }
         Text(
             title,

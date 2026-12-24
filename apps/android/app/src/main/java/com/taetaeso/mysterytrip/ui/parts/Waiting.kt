@@ -13,9 +13,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.Failure
@@ -23,10 +20,10 @@ import com.taetaeso.mysterytrip.data.model.ServerTime
 import com.taetaeso.mysterytrip.mysteryTripApp
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.SecretTheme
-import kotlinx.coroutines.delay
 import java.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 
 /**
  * In place of a trip screen that has nothing to show yet: still asking, or it went wrong.
@@ -67,12 +64,7 @@ fun WaitingScreen(failure: Failure?, onRetry: () -> Unit, onGone: () -> Unit) {
 fun FailureText(failure: Failure?) {
     if (failure == null) return
     Column {
-        Text(
-            failure.message(),
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = Lettering.note,
-            color = SecretTheme.colors.warning,
-        )
+        Note(failure.message(), warning = true)
         FailureNumber(failure)
     }
 }

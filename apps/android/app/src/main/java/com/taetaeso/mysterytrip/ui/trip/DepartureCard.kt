@@ -2,7 +2,6 @@ package com.taetaeso.mysterytrip.ui.trip
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -11,26 +10,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import com.taetaeso.mysterytrip.R
 import com.taetaeso.mysterytrip.data.model.DepartureRoute
 import com.taetaeso.mysterytrip.data.model.Ride
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.inSeoul
+import com.taetaeso.mysterytrip.ui.parts.CardLabel
 import com.taetaeso.mysterytrip.ui.parts.FailureText
+import com.taetaeso.mysterytrip.ui.parts.Note
 import com.taetaeso.mysterytrip.ui.parts.OnRail
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.StageText
 import com.taetaeso.mysterytrip.ui.parts.duration
 import com.taetaeso.mysterytrip.ui.parts.isPast
+import com.taetaeso.mysterytrip.ui.parts.rideIcon
 import com.taetaeso.mysterytrip.ui.parts.terminal
 import com.taetaeso.mysterytrip.ui.start.BaseField
 import com.taetaeso.mysterytrip.ui.start.BasePicker
-import com.taetaeso.mysterytrip.ui.theme.Lettering
-import com.taetaeso.mysterytrip.ui.theme.SecretTheme
 
 /**
  * Which stage before the first place it is time for: 0 to the first ride, then one for each ride, then the way to
@@ -59,7 +56,7 @@ fun JourneyCard(model: TripViewModel, trip: TripPublic) {
     val now = stageNow(rides)
     var open by rememberSaveable(now) { mutableIntStateOf(now) }
     PlainCard {
-        Text(stringResource(R.string.journey_title), style = Lettering.chip, color = SecretTheme.colors.accent)
+        CardLabel(stringResource(R.string.journey_title), R.drawable.ic_go)
         val stage: @Composable (Int, Int, Boolean, @Composable () -> Unit, @Composable () -> Unit) -> Unit = { index, icon, last, head, body ->
             OnRail(icon, last, Modifier.clickable(enabled = open != index) { open = index }, lit = index == now) {
                 head()
@@ -68,7 +65,7 @@ fun JourneyCard(model: TripViewModel, trip: TripPublic) {
         }
         stage(0, R.drawable.ic_walk, rides.isEmpty(), { StartText(model, rides.firstOrNull()) }) { StartBody(model, trip, rides.firstOrNull()) }
         rides.forEachIndexed { index, ride ->
-            stage(index + 1, R.drawable.ic_ride, false, {
+            stage(index + 1, rideIcon(ride.mode), false, {
                 changeText(rides.getOrNull(index - 1), ride)?.let { Note(it) }
                 RideText(ride)
             }) {}
@@ -135,15 +132,6 @@ private fun endOf(way: DepartureRoute): String {
     val to = way.toTerminal?.let { terminal(it) } ?: stringResource(R.string.route_end_place)
     return way.arriveBy?.let { stringResource(R.string.departure_arrive_at, to, it.inSeoul()) } ?: to
 }
-
-/** A line that a screen reader reads out when it changes. */
-@Composable
-internal fun Note(text: String, warning: Boolean = false) = Text(
-    text,
-    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    style = Lettering.note,
-    color = if (warning) SecretTheme.colors.warning else SecretTheme.colors.textSoft,
-)
 
 /** Why there is no way. Only what the traveller can do something about gets words of its own. */
 fun DepartureRoute.reasonText(): Int = when (reason) {

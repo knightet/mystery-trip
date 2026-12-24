@@ -1,10 +1,8 @@
 package com.taetaeso.mysterytrip.ui.parts
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,14 +54,7 @@ fun LastRideBanner(leaveBy: ServerTime, urgent: Boolean, modifier: Modifier = Mo
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier
-                    .size(38.dp)
-                    .background(colors.accentSoft, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(R.drawable.ic_clock), null, Modifier.size(20.dp), tint = signal)
-            }
+            IconTile(R.drawable.ic_clock, tint = signal)
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(if (urgent) R.string.last_ride_now else R.string.last_ride_later),
@@ -71,13 +62,13 @@ fun LastRideBanner(leaveBy: ServerTime, urgent: Boolean, modifier: Modifier = Mo
                     color = if (urgent) colors.warning else colors.text,
                 )
                 Text(
-                    stringResource(R.string.last_ride_leave_by, leaveBy.inSeoul()),
+                    stringResource(R.string.last_ride_leave_by, leaveBy.inSeoul()).emphasized(),
                     style = Lettering.note,
                     color = colors.textSoft,
                 )
             }
             if (onClick != null) {
-                Text(stringResource(R.string.last_ride_show), style = Lettering.chip, color = signal)
+                Icon(painterResource(R.drawable.ic_next), stringResource(R.string.last_ride_show), Modifier.size(20.dp), tint = signal)
             }
         }
     }

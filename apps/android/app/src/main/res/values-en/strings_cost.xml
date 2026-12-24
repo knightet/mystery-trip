@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The budget is for transport alone. Admission and food are told apart from it. -->
 <resources>
-    <string name="start_budget_note">Bus and train fares only. Admission and food are extra</string>
+    <string name="start_budget_note">Bus and train fares only. **Admission and food are extra**</string>
     <string name="transport_each">%1$s each for transport</string>
     <string name="extra_cost">Admission (%1$s each) and food are extra</string>
-    <string name="extra_cost_free">No admission to pay. Food is extra</string>
-    <string name="extra_cost_menu">Once you arrive, menus and prices are on Kakao Map</string>
+    <string name="extra_cost_free">No admission. Food is extra</string>
+    <string name="extra_cost_menu">Menus and prices are on Kakao Map once you arrive</string>
     <string name="place_kakao">See it on Kakao Map</string>
 </resources>

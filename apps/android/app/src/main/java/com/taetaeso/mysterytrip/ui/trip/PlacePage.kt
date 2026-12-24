@@ -21,9 +21,7 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,12 +42,14 @@ import com.taetaeso.mysterytrip.data.model.StepStatus
 import com.taetaeso.mysterytrip.data.model.TripPublic
 import com.taetaeso.mysterytrip.data.model.TripStatus
 import com.taetaeso.mysterytrip.data.model.TripStep
-import com.taetaeso.mysterytrip.ui.parts.FactChip
+import com.taetaeso.mysterytrip.ui.parts.AskDialog
 import com.taetaeso.mysterytrip.ui.parts.FailureText
 import com.taetaeso.mysterytrip.ui.parts.LastRideBanner
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.SideButton
 import com.taetaeso.mysterytrip.ui.parts.StampCount
+import com.taetaeso.mysterytrip.ui.parts.ToTopButton
+import com.taetaeso.mysterytrip.ui.parts.emphasized
 import com.taetaeso.mysterytrip.ui.parts.isPast
 import com.taetaeso.mysterytrip.ui.theme.Lettering
 import com.taetaeso.mysterytrip.ui.theme.PhotoShade
@@ -66,6 +66,7 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
     val photoHeight = if (place.photoUrl == null) null else {
         (LocalConfiguration.current.screenHeightDp * PHOTO_SHARE).dp.coerceAtLeast(HeaderHeight)
     }
+    val scroll = rememberScrollState()
     val statusBar = with(LocalDensity.current) { WindowInsets.safeDrawing.getTop(this).toDp() }
     Column(
         Modifier
@@ -85,52 +86,50 @@ fun PlacePage(model: TripViewModel, trip: TripPublic, place: TripStep.Revealed, 
                 .windowInsetsTopHeight(WindowInsets.safeDrawing)
                 .then(if (photoHeight == null) Modifier.background(colors.secret) else Modifier),
         )
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            NameHeader(place, photoHeight, credit = photo != null)
+        Box(Modifier.weight(1f)) {
             Column(
                 Modifier
-                    .offset(y = -SheetOverlap)
-                    .fillMaxWidth()
-                    .background(colors.background, RoundedCornerShape(topStart = SheetOverlap, topEnd = SheetOverlap))
-                    .windowInsetsPadding(sides)
-                    .padding(start = 18.dp, end = 18.dp, top = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .fillMaxSize()
+                    .verticalScroll(scroll),
             ) {
-                place.alightStop?.let { FactChip(stringResource(R.string.place_alight_stop, it)) }
-                StampCount(trip.stamps)
-                if (place.status == StepStatus.ARRIVED && place.missions.isNotEmpty()) {
-                    val how = if (place.missions.size > 1) R.string.mission_choose else R.string.mission_optional
-                    Text(stringResource(how), style = Lettering.body)
+                NameHeader(place, photoHeight, credit = photo != null)
+                Column(
+                    Modifier
+                        .offset(y = -SheetOverlap)
+                        .fillMaxWidth()
+                        .background(colors.background, RoundedCornerShape(topStart = SheetOverlap, topEnd = SheetOverlap))
+                        .windowInsetsPadding(sides)
+                        .padding(start = 18.dp, end = 18.dp, top = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    StampCount(trip.stamps)
+                    if (place.status == StepStatus.ARRIVED && place.missions.isNotEmpty()) {
+                        val how = if (place.missions.size > 1) R.string.mission_choose else R.string.mission_optional
+                        Text(stringResource(how).emphasized(), style = Lettering.body)
+                    }
+                    place.missions.forEach { mission ->
+                        MissionCard(mission, model, open = place.status == StepStatus.ARRIVED)
+                    }
+                    // It leads out of the app, so the missions come first.
+                    KakaoMapButton(place, trip.region)
+                    LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
+                    if (!model.sealed) ChangeButton(model, trip)
                 }
-                place.missions.forEach { mission ->
-                    MissionCard(mission, model, open = place.status == StepStatus.ARRIVED)
-                }
-                // It leads out of the app, so the missions come first.
-                KakaoMapButton(place, trip.region)
-                LastRideBanner(trip.leaveLastPlaceBy, urgent = trip.returnAlertAt.isPast(), onClick = onWayHome)
-                if (!model.sealed) ChangeButton(model, trip)
             }
+            ToTopButton(scroll)
         }
         var asking by rememberSaveable { mutableStateOf(false) }
         if (asking) {
-            AlertDialog(
-                onDismissRequest = { asking = false },
-                title = { Text(stringResource(R.string.mission_skip_title), style = Lettering.button) },
-                text = { Text(stringResource(R.string.mission_skip_text), style = Lettering.body) },
-                confirmButton = {
-                    TextButton({
-                        asking = false
-                        model.skipStep()
-                    }) { Text(stringResource(R.string.mission_skip_yes), style = Lettering.cardTitle) }
-                },
-                dismissButton = {
-                    TextButton({ asking = false }) { Text(stringResource(R.string.cancel), style = Lettering.cardTitle) }
-                },
-            )
+            AskDialog(
+                stringResource(R.string.mission_skip_title),
+                stringResource(R.string.mission_skip_text),
+                yes = stringResource(R.string.mission_skip_yes),
+                no = stringResource(R.string.cancel),
+                onNo = { asking = false },
+            ) {
+                asking = false
+                model.skipStep()
+            }
         }
         // What went wrong with a mission is said on its card. The rest is said here, where it can be seen without scrolling.
         if (model.failure != null && place.missions.none { it.missionId == model.sent }) {

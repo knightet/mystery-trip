@@ -27,4 +27,12 @@ class StringsTest {
 
         assertEquals(shape("values"), shape("values-en"))
     }
+
+    @Test
+    fun `bold words have a mark before and after them, in both languages`() {
+        fun marked(folder: String) = strings(folder).filterValues { "**" in it }
+
+        assertEquals(marked("values").keys, marked("values-en").keys)
+        (marked("values").values + marked("values-en").values).forEach { assertEquals(it, 1, it.split("**").size % 2) }
+    }
 }

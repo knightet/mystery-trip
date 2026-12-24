@@ -79,7 +79,7 @@ class ReturnViewModel(
             if (now.status != TripStatus.FINISHED) now = api.advanceTrip(code)
         }
         trip = now
-        alert.forget()
+        alert.forget(code)
         over = true
     }
 

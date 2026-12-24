@@ -11,8 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taetaeso.mysterytrip.R
@@ -31,8 +29,10 @@ import com.taetaeso.mysterytrip.ui.map.lines
 import com.taetaeso.mysterytrip.ui.map.pins
 import com.taetaeso.mysterytrip.ui.parts.MainButton
 import com.taetaeso.mysterytrip.ui.parts.NumberBadge
+import com.taetaeso.mysterytrip.ui.parts.PicturedText
 import com.taetaeso.mysterytrip.ui.parts.PlainCard
 import com.taetaeso.mysterytrip.ui.parts.ScreenFrame
+import com.taetaeso.mysterytrip.ui.parts.SectionTitle
 import com.taetaeso.mysterytrip.ui.parts.StampCount
 import com.taetaeso.mysterytrip.ui.parts.WaitingScreen
 import com.taetaeso.mysterytrip.ui.parts.dayText
@@ -64,7 +64,7 @@ private fun Memories(summary: TripSummary, ways: Map<Int, StepRoute>, kept: Past
         headline = stringResource(if (summary.complete) R.string.summary_headline else R.string.summary_headline_partly),
         note = stringResource(R.string.summary_visited, dayText(LocalDate.parse(summary.tripDate)), region, summary.visited),
         top = { PlaceMap(summary.pins, lines = summary.pins.lines(ways)) },
-        buttons = { MainButton(stringResource(R.string.summary_next), onNext, Modifier.weight(1f)) },
+        buttons = { MainButton(stringResource(R.string.summary_next), onNext, Modifier.weight(1f), icon = R.drawable.ic_home) },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             StampCount(summary.stamps)
@@ -81,35 +81,21 @@ private fun Memories(summary: TripSummary, ways: Map<Int, StepRoute>, kept: Past
         kept?.course?.let { course ->
             PlainCard {
                 Row {
-                    Text(
-                        stringResource(R.string.summary_cost),
-                        Modifier.weight(1f),
-                        style = Lettering.body,
-                        color = colors.textSoft,
+                    PicturedText(
+                        stringResource(R.string.summary_cost), R.drawable.ic_won, Modifier.weight(1f), Lettering.body, tint = colors.accent,
                     )
                     Text(course.perPerson(R.string.per_person), style = Lettering.cardTitle)
                 }
                 ExtraCost(course.cost)
             }
         }
-        Section(stringResource(R.string.summary_places))
+        SectionTitle(stringResource(R.string.summary_places), R.drawable.ic_flag)
         summary.steps.sortedBy { it.seq }.forEach { Place(it, catalog.category(it.category, english)) }
         if (!kept?.notes.isNullOrEmpty()) {
-            Section(stringResource(R.string.summary_notes))
+            SectionTitle(stringResource(R.string.summary_notes), R.drawable.ic_pencil)
             kept.notes.values.forEach { PlainCard { Text(it, style = Lettering.body) } }
         }
     }
-}
-
-@Composable
-private fun Section(text: String) {
-    Text(
-        text,
-        Modifier
-            .padding(top = 6.dp)
-            .semantics { heading() },
-        style = Lettering.cardTitle,
-    )
 }
 
 @Composable

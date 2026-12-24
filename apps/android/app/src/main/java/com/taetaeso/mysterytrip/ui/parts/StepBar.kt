@@ -45,7 +45,7 @@ fun StepBar(total: Int, finished: Int, modifier: Modifier = Modifier, filled: Fl
                     Modifier
                         .fillMaxHeight()
                         .fillMaxWidth(part)
-                        .background(colors.accent),
+                        .background(colors.point),
                 )
             }
         }

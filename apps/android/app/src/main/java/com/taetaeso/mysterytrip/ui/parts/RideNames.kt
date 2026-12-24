@@ -1,5 +1,6 @@
 package com.taetaeso.mysterytrip.ui.parts
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -57,6 +58,14 @@ fun rideModeText(nameKo: String): Int? = rideModes[nameKo]
 
 @StringRes
 fun terminalText(nameKo: String): Int? = terminals[nameKo]
+
+/** What runs on rails looks like it. Everything else is a bus. */
+@DrawableRes
+fun rideIcon(nameKo: String): Int = when (nameKo) {
+    "KTX·열차" -> R.drawable.ic_train
+    "도시철도" -> R.drawable.ic_subway
+    else -> R.drawable.ic_bus
+}
 
 /** A name we do not know yet is shown the way the server sent it. */
 @Composable
