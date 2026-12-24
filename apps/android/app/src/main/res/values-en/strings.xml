@@ -276,14 +276,13 @@
 
     <!-- Summary -->
     <string name="summary_headline">Mystery Trip complete!</string>
-    <string name="summary_headline_partly">Trip finished</string>
+    <string name="summary_course">%1$s course</string>
     <string name="summary_visited">%1$s in %2$s, places visited: %3$d</string>
     <string name="summary_badge">%1$s badge</string>
     <string name="summary_cost">Transport</string>
     <string name="summary_places">Places of the day</string>
     <string name="summary_notes">What you wrote</string>
     <string name="summary_stamp">Stamp earned</string>
-    <string name="summary_not_visited">Skipped</string>
     <string name="summary_next">Back to start</string>
     <string name="home_booking">Booking tickets</string>
     <string name="home_booking_note">**Book ahead** for trains and intercity buses</string>

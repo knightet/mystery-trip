@@ -225,7 +225,7 @@ private fun Memory(trip: PastTrip, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(tripTo(trip.region), Modifier.weight(1f), style = Lettering.cardTitle)
-        Text(stringResource(R.string.home_past_note, trip.visited, trip.stamps), style = Lettering.note, color = SecretTheme.colors.textSoft)
+        Text(stringResource(R.string.home_past_note, trip.stopCount, trip.stamps), style = Lettering.note, color = SecretTheme.colors.textSoft)
     }
 }
 
@@ -234,6 +234,10 @@ private const val ShownFirst = 3
 
 /** The days of the week, from Sunday on. */
 private val Week = List(7) { DayOfWeek.SUNDAY.plus(it.toLong()) }
+
+/** As many places as the trip shows when it is opened. */
+internal val PastTrip.stopCount: Int
+    get() = stops ?: course?.let { it.places?.size ?: it.categorySequence?.size } ?: visited
 
 internal val PastTrip.day: LocalDate get() = LocalDate.parse(date)
 

@@ -4,6 +4,7 @@ import com.taetaeso.mysterytrip.data.model.RouteLeg
 import com.taetaeso.mysterytrip.data.model.RouteMode
 import com.taetaeso.mysterytrip.data.model.StepRoute
 import com.taetaeso.mysterytrip.data.model.TripPublic
+import com.taetaeso.mysterytrip.data.model.TripSummary
 import com.taetaeso.mysterytrip.ui.guide.Track
 import com.taetaeso.mysterytrip.ui.trip.heading
 
@@ -63,6 +64,17 @@ fun List<Pin>.lines(routes: Map<Int, StepRoute> = emptyMap()): Lines {
         else walked += listOf(Spot(from.lat, from.lng)) + along + Spot(to.lat, to.lng)
     }
     return Lines(walked, order)
+}
+
+/**
+ * Through the whole course. A way in [routes] began at the last place visited, so it only fits between two places that
+ * were both visited. Next to a place passed by there is just the order.
+ */
+fun TripSummary.lines(routes: Map<Int, StepRoute>): Lines {
+    val gone = steps.sortedBy { it.seq }.zipWithNext()
+        .filter { (from, to) -> from.arrivedAt != null && to.arrivedAt != null }
+        .map { (_, to) -> to.seq }
+    return pins.lines(routes.filterKeys { it in gone })
 }
 
 private fun RouteLeg.stretch() = Stretch(spots, onFoot = mode == RouteMode.WALK)
