@@ -14,8 +14,8 @@ val WhereIAm = Color(0xFF2F7BFF)
 /** Where the way leads, on the map. Nothing else there is red. */
 val Destination = Color(0xFFD32F2F)
 
-/** Behind white words on a photo, dark enough to read them on snow. */
-val PhotoShade = Color(0x99000000)
+/** Behind white words on a photo. The photo still shows through; any lighter and small words get lost on a white one. */
+val PhotoShade = Color(0x80000000)
 
 /** Every colour a screen may use. Screens never write a colour value themselves. */
 @Immutable
