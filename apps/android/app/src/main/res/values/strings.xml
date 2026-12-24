@@ -138,6 +138,19 @@
     <string name="generating_failed">코스를 만들지 못했어요</string>
     <string name="generating_change">조건 바꾸기</string>
 
+    <!-- Tips while the courses are being made, see WaitingTips -->
+    <string name="tip_title">여행 팁</string>
+    <string name="tip_next">다음 팁 보기</string>
+    <string name="tip_hats">모자는 **셋 다 열어 봐도** 돼요.\n비교해 보고 하나를 고르세요</string>
+    <string name="tip_redraw">마음에 드는 코스가 없으면\n**다시 뽑기**를 눌러 보세요</string>
+    <string name="tip_tickets">기차·시외·고속버스 표는\n코스를 고른 뒤 **미리 예매**하면 좋아요</string>
+    <string name="tip_location">위치를 켜 두면 도착했을 때\n장소가 **저절로 열려요**</string>
+    <string name="tip_guide">**길 안내 시작**을 누르면\n가는 길을 화면과 음성으로 알려 드려요</string>
+    <string name="tip_mission">미션은 **하나만** 해도 도장을 받아요.\n안 해도 괜찮아요</string>
+    <string name="tip_change">여행 중에 마음이 바뀌면\n**AI에게 말해서** 남은 장소를 바꿀 수 있어요</string>
+    <string name="tip_alert">알림을 켜 두면 **막차를 놓치지 않게**\n돌아갈 시간을 알려 드려요</string>
+    <string name="tip_past">여행 중에 화면을 **오른쪽으로 밀면**\n지나온 장소를 다시 볼 수 있어요</string>
+
     <!-- Courses -->
     <string name="courses_headline">모자 하나를 골라 주세요</string>
     <string name="courses_how">모자를 눌러 보세요. **셋 다 열어 봐도** 돼요</string>

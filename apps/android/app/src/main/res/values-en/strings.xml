@@ -135,6 +135,19 @@
     <string name="generating_failed">We could not make your courses</string>
     <string name="generating_change">Change the plan</string>
 
+    <!-- Tips while the courses are being made, see WaitingTips -->
+    <string name="tip_title">Travel tip</string>
+    <string name="tip_next">Next tip</string>
+    <string name="tip_hats">You can **open all three hats**. Compare them, then pick one</string>
+    <string name="tip_redraw">No course you like? Try **Draw again**</string>
+    <string name="tip_tickets">Once you have a course, **book ahead** for trains and intercity buses</string>
+    <string name="tip_location">With location on, a place **opens by itself** when you get there</string>
+    <string name="tip_guide">Press **Start guidance** to be shown and told the way</string>
+    <string name="tip_mission">**One mission** is enough for a stamp. You can also just go on</string>
+    <string name="tip_change">Changed your mind on the way? **Tell the AI** to swap a stop that is still ahead</string>
+    <string name="tip_alert">With notifications on, we tell you when to leave so you **catch the last ride**</string>
+    <string name="tip_past">During the trip, **swipe right** to look back at earlier places</string>
+
     <!-- Courses -->
     <string name="courses_headline">Pick one hat</string>
     <string name="courses_how">Tap a hat to look inside. **You can open all three**</string>
