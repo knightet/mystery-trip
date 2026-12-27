@@ -131,6 +131,8 @@ course, the server checks which regions can be visited and left again that day.
 
 **The AI proposes. Code decides.**
 
+The app calls an OpenAI model (GPT-6 Luna) through the OpenAI API for the four jobs in the left column.
+
 | The AI | Code |
 |---|---|
 | Puts courses together, using only place IDs the server hands it | Picks the regions you can reach and leave the same day |
