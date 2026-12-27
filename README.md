@@ -8,6 +8,8 @@ really works.**
 You choose your hours and budget and pick one of three hats. On the way you see only clues and directions. The name of
 each place opens when you arrive.
 
+**[Watch the 3-minute demo video](https://www.youtube.com/watch?v=-wv9O_Ql1Do)**
+
 | Pick a hat | Follow the clues | Arrive, and the name opens |
 |---|---|---|
 | <img src="docs/screenshots/2-hats.png" width="220" alt="Three hats, one for each course"> | <img src="docs/screenshots/4-on-the-way.png" width="220" alt="Map with a red pin, keyword tags and the way to the next place"> | <img src="docs/screenshots/6-arrived.png" width="220" alt="A photo and the name of the place, with optional missions and a stamp"> |
@@ -17,11 +19,9 @@ deployment), 민태홍 (Android app, UX, demo).
 
 ## Links
 
-<!-- Put the video link here before submission -->
-
 | What | Where |
 |---|---|
-| Demo video | To be added before the submission deadline |
+| Demo video | [Watch on YouTube](https://www.youtube.com/watch?v=-wv9O_Ql1Do) (3 minutes) |
 | Android app (APK) | [Download MysteryTrip-v1.0.apk](https://github.com/knightet/mystery-trip/releases/download/v1.0/MysteryTrip-v1.0.apk) (Android 8.0 or later) · [how to install](https://github.com/knightet/mystery-trip/releases/tag/v1.0) |
 | Try it without a phone | [Two minutes in the browser](#try-it-without-a-phone) |
 | Live API | [API docs, no login](https://mystery-trip-api.onrender.com/docs) · [health check](https://mystery-trip-api.onrender.com/health) |
