@@ -194,7 +194,7 @@ Counted on 24 December 2026, from our own test runs:
 | Courses the app planned in population-decline areas, 21 to 24 December | over 1,200 |
 | of those, with a local restaurant or café | 100% |
 | of those, with three hours or more from the first arrival to the last departure | 90% |
-| Automated tests passing | 1,331 server, 202 app |
+| Automated tests passing (server count updated 27 December) | 1,333 server, 202 app |
 
 The course numbers leave out runs that used ready-made or code-found courses in place of the AI's. They do include
 courses that code repaired, and early runs of our code-only planner.
@@ -202,6 +202,8 @@ courses that code repaired, and early runs of our code-only planner.
 What we cannot claim yet:
 
 - These are **plans, not visits**. We have not measured visitors or spending.
+- We completed a full trip in the app on a real phone, but have not travelled a course in person. Most other app testing was on
+  an emulator.
 - We have no pass rate on held-out conditions. The 20 conditions are written ([`eval/cases.json`](eval/cases.json)) but
   not yet run.
 - The nine areas added on 24 December have been tested much less than the others.
@@ -384,7 +386,7 @@ Values go in a local `.env` (never committed) or in the Render dashboard. [`.env
 |---|---|
 | `DATABASE_URL` | Server and data scripts (Supabase session pooler) |
 | `LLM_API_KEY`, `LLM_MODEL`, `LLM_MAX_OUTPUT_TOKENS` | Course generator. The model name lives only here, never in code |
-| `TMAP_APP_KEY` | Travel times for demo legs |
+| `TMAP_APP_KEY` | Optional: travel times for demo legs. Not used so far |
 | `KAKAO_REST_API_KEY` | Directions, the search for a start or return point, and the Kakao place id lookup in `scripts/ingest` |
 | `TRIP_CHAT` | Turns on changing the plan by chat |
 | `DEMO_DATE`, `DEMO_REGION` | Fix the date and region for demos ([docs/deploy.md](docs/deploy.md)) |
@@ -417,7 +419,7 @@ coordinates: © OpenStreetMap contributors, ODbL. The app's AI model is from Ope
 | Team place pool (the first five regions researched by hand before the contest, the other 23 added during it, mostly from TourAPI) | Places, categories, opening hours, closed days, fees, missions | Every row has `source_url` and `checked_at`. Only places marked 검증완료 (verified) are used in courses |
 | TourAPI, Korea Tourism Organization (한국관광공사), via data.go.kr | Coordinates (`mapx`/`mapy`), place overviews, opening hours, closed days and fees for many places, and photos of 346 places (`data/place_photos.csv`, addresses only, each photo looked at before it was added) | The photos are shown only after arrival, with their source. Credited as "TourAPI (한국관광공사)" under KOGL Type 1 (공공누리 제1유형, attribution) |
 | Kakao Local API | Only `kakao_place_id` and `place_url` are stored | Names, coordinates and directions from Kakao are never stored. The search for a start or return point is live and its results are dropped. The map is shown live in the app |
-| TMAP public transit (SK open API) | Travel times for demo legs | Cached for less than 24 hours. Every other leg uses a distance estimate |
+| TMAP public transit (SK open API) | Built as an option for demo legs, but not used so far | Inside a town we use local bus times where buses are rare, and distance estimates everywhere else |
 | Kakao Mobility directions (transit and walking) | Directions to the open step, from a starting point to the first bus or train, and from the last one to the return point | Called on the server for each request and never stored. For a hidden stop, its name is never sent and the last stop to get off at is never shown |
 | MOLIT nationwide bus stop locations (국토교통부_전국 버스정류장 위치정보, data.go.kr 15067528) | Terminal and station coordinates for Gongju, Cheongju, Ganggyeong, Yeongdong, Muju and Gimje, and the BRT stop in Sejong (`data/terminals.csv`) | Public data. Stop number and collection date are in each row |
 | OpenStreetMap | Coordinates for the terminals and stations of the other regions and for the Daejeon departure points, entered by the team (`data/terminals.csv`) | © OpenStreetMap contributors, ODbL |
