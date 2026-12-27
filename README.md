@@ -17,12 +17,12 @@ deployment), 민태홍 (Android app, UX, demo).
 
 ## Links
 
-<!-- C: put the two links here before submission -->
+<!-- Put the video link here before submission -->
 
 | What | Where |
 |---|---|
 | Demo video | To be added before the submission deadline |
-| Android app (APK) | To be added before the submission deadline |
+| Android app (APK) | [Download MysteryTrip-v1.0.apk](https://github.com/knightet/mystery-trip/releases/download/v1.0/MysteryTrip-v1.0.apk) (Android 8.0 or later) · [how to install](https://github.com/knightet/mystery-trip/releases/tag/v1.0) |
 | Try it without a phone | [Two minutes in the browser](#try-it-without-a-phone) |
 | Live API | [API docs, no login](https://mystery-trip-api.onrender.com/docs) · [health check](https://mystery-trip-api.onrender.com/health) |
 
