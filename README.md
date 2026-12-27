@@ -425,5 +425,3 @@ coordinates: © OpenStreetMap contributors, ODbL. The app's AI model is from Ope
 | Public holidays | Entered by hand (`db/seed/holidays.sql`) | |
 
 </details>
-
-The team has not chosen a license for the code yet.
