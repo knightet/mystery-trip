@@ -213,6 +213,7 @@ What we cannot claim yet:
 ## Try it without a phone
 
 This uses the live server and takes about two minutes. If the first call is slow, the server is waking up.
+Right after waking up, the first answer may use ready-made courses. Run it once more to see the AI's own.
 
 1. Open the [API docs](https://mystery-trip-api.onrender.com/docs), choose **POST /api/v1/courses/generate**, then
    **Try it out**. Paste this body and choose **Execute**. The answer usually takes 10 to 25 seconds.
